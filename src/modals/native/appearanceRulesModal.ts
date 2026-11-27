@@ -5,7 +5,7 @@ import Sortable from 'sortablejs';
 import { SearchPopover } from '../popovers/searchPopover';
 import { IconPickerPopover } from '../popovers/iconPickerPopover';
 import { ColorPickerPopover } from '../popovers/colorPopover';
-import { PortalsView, VIEW_TYPE_PORTALS } from '../../view';
+import { PortalsView } from '../../view';
 import { ConfirmModal } from '../confirmModal';
 import { sortStringsNaturally } from '../../utils/sortHelpers';
 
@@ -88,12 +88,9 @@ export class AppearanceRulesModal extends Modal {
                     this.plugin.settings.appearanceRules = [];
                     await this.plugin.saveData(this.plugin.settings);
 
-                    // Surgical refresh
-                    this.app.workspace.getLeavesOfType(VIEW_TYPE_PORTALS).forEach(leaf => {
-                        if (leaf.view instanceof PortalsView) {
-                            leaf.view.refreshFileAppearances();
-                        }
-                    });
+                    // One intent: the tree patches rows in place, and the change
+                    // shows up in captures as intent:tree:appearance.
+                    this.plugin.renderBus.invalidate('tree:appearance', { reason: 'appearance rules cleared' });
                     this.plugin.refreshAltRightPanelContent();
 
                     new Notice('All appearance rules cleared.');
@@ -107,10 +104,10 @@ export class AppearanceRulesModal extends Modal {
             .addEventListener('click', () => {
                 new Notice('Appearance rules saved.');
                 this.plugin.settings.appearanceRules = this.rules;
-                this.app.workspace.getLeavesOfType(VIEW_TYPE_PORTALS).forEach(leaf => {
-                    if (leaf.view instanceof PortalsView) {
-                        leaf.view.refreshFileAppearances();
-                    }
+                // Persist first: this path previously updated the setting and the
+                // rows but never wrote data.json.
+                void this.plugin.saveData(this.plugin.settings).then(() => {
+                    this.plugin.renderBus.invalidate('tree:appearance', { reason: 'appearance rules saved' });
                 });
                 this.plugin.refreshAltRightPanelContent();
         });
