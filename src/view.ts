@@ -2016,6 +2016,7 @@ export class PortalsView extends ItemView {
     private renderTabBar(parent: HTMLElement, replaceTarget?: HTMLElement): void {
         this.destroyTabBarSortables();
         // Tab bar
+        const previousScrollLeft = replaceTarget?.scrollLeft ?? 0;
         const tabBar = activeDocument.createElement('div');
         tabBar.className = 'portals-tab-bar';
         if (replaceTarget?.parentElement === parent) parent.replaceChild(tabBar, replaceTarget);
@@ -2170,12 +2171,20 @@ export class PortalsView extends ItemView {
         this.sortableInstances.push(unifiedSortable);
                     
 
-        window.setTimeout(() => {
-            const activeTab = tabBar.querySelector('.portals-tab.is-active');
-            if (activeTab) {
-                activeTab.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
-            }
-        }, 0);
+        // A chrome render replaces the bar in place, so keep the horizontal
+        // position the user had. Set it now, not in a timeout: the bar would
+        // otherwise paint once at scrollLeft 0 and jump back on the next frame.
+        if (replaceTarget) {
+            tabBar.scrollLeft = previousScrollLeft;
+        } else {
+            // Full render: centre the active tab, after layout settles.
+            window.setTimeout(() => {
+                const activeTab = tabBar.querySelector('.portals-tab.is-active');
+                if (activeTab) {
+                    activeTab.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
+                }
+            }, 0);
+        }
     }
 
     private renderTreeScope() {
