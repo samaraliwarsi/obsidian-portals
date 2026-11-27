@@ -28,6 +28,15 @@ await build({
     logLevel: 'warning',
     outExtension: { '.js': '.mjs' },
     alias: { obsidian: path.join(root, 'test/stubs/obsidian.ts') },
+    // The real probe file flips between stub and recorder; pin tests to a no-op.
+    plugins: [{
+        name: 'probe-stub',
+        setup(build) {
+            build.onResolve({ filter: /\/probe$/ }, () => ({
+                path: path.join(root, 'test/stubs/probe.ts'),
+            }));
+        },
+    }],
 });
 
 console.log('test bundles written to test/.build');

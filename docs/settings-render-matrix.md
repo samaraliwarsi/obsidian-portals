@@ -4,6 +4,10 @@ Every setting that changes what is on screen: what it should invalidate, what it
 does now, and the exact console call to verify it. Run the capture, change the
 setting, read `report()`.
 
+Tab-level settings (`tabNameDisplay`, `tabIconPosition`, `compactTabs`, stack
+settings, quick-tab badge) now emit `intent:chrome` — the tab bar and side strips
+only. Rows below still describe the original `all` behaviour where it applies.
+
 Status: `ok` verified · `wired` verified through a narrow intent · `?` untested ·
 `gap` known limitation.
 
