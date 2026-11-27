@@ -120,11 +120,14 @@ export class RenderBus {
         const views = this.plugin.getPortalsViews();
         switch (intent) {
             case 'all':
-            case 'chrome':
                 for (const view of views) view.saveTreeScroll();
                 for (const view of views) view.render('all');
                 // rebuildAltSidePanels also refreshes the content pane.
                 this.plugin.rebuildAltSidePanels();
+                break;
+            case 'chrome':
+                // Tab bar and side strips only; the tree and panels stay mounted.
+                for (const view of views) view.renderChrome();
                 break;
             case 'tree:structure':
                 for (const view of views) {

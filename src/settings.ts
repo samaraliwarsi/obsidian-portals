@@ -19,6 +19,17 @@ const SETTING_INTENT: Partial<Record<string, RenderIntent>> = {
     showFilePreview: 'tree:structure',
     showFileInfoBar: 'tree:structure',
     showTaskProgress: 'tree:appearance',
+    // Tab bar and side strips only: these never change the tree or panel contents.
+    tabNameDisplay: 'chrome',
+    tabIconPosition: 'chrome',
+    compactTabs: 'chrome',
+    stackIconPosition: 'chrome',
+    hideStackNames: 'chrome',
+    showStackCount: 'chrome',
+    stackIconAccent: 'chrome',
+    stackAutoCollapse: 'chrome',
+    showQuickTabNumbersOnTabs: 'chrome',
+    showInactiveTabNames: 'chrome',
 };
 
 export interface SpacesSettings {

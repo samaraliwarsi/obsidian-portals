@@ -119,6 +119,26 @@ export class AltSidePanelView extends ItemView {
         this.contentArea.setCssProps({ '--space-border-color': accent ?? '' });
     }
 
+    // Strip-only update for chrome renders: labels, colours, icon position and
+    // compact sizing, without recreating the content pane.
+    public updateStrip(): void {
+        const header = this.contentEl.querySelector<HTMLElement>('.portals-secondary-header');
+        const strip = this.contentEl.querySelector<HTMLElement>('.portals-split-tabs');
+        if (!header || !strip) {
+            this.refresh();
+            return;
+        }
+        const compact = this.plugin.settings.compactTabs;
+        header.toggleClass('portals-compact-tabs', compact);
+        strip.toggleClass('portals-compact-tabs', compact);
+        updateSideTabs(strip, {
+            activeTabId: this.activeTabId,
+            rootColor: this.getRootAccentColor(),
+            nameDisplay: this.plugin.settings.tabNameDisplay,
+            iconPosition: this.plugin.settings.tabIconPosition,
+        });
+    }
+
     // Selecting a tab updates the strip in place; it never rebuilds the panel.
     private switchTab(tabId: string): void {
         if (tabId === this.activeTabId) return;

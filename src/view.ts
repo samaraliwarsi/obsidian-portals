@@ -1701,6 +1701,44 @@ export class PortalsView extends ItemView {
         this.renderFullScope();
     }
 
+    // Rebuild the chrome only: portal tab bar and both side strips. The tree and
+    // panel contents stay mounted, which is what tab-level settings should touch.
+    public renderChrome(): void {
+        if (this.isDraggingTab) return;
+        this.hideTooltip(0);
+
+        const tabBar = this.containerEl.querySelector<HTMLElement>('.portals-tab-bar');
+        const parent = tabBar?.parentElement;
+        if (!tabBar || !parent) {
+            // Not mounted (or a partial state): fall back to the safe path.
+            this.render('all');
+            return;
+        }
+        this.renderTabBar(parent, tabBar);
+
+        const rootColor = (() => {
+            if (!this.plugin.settings.pinVaultRoot || !this.plugin.tabColorsDriveSummaries()) return null;
+            const rootSpace = this.plugin.settings.spaces.find(s => s.path === '/' && s.type === 'folder');
+            const color = rootSpace?.color;
+            return color && color !== 'transparent' ? color : null;
+        })();
+
+        const header = this.containerEl.querySelector<HTMLElement>('.portals-secondary-header');
+        if (header) header.toggleClass('portals-compact-tabs', this.plugin.settings.compactTabs);
+        const strip = header?.querySelector<HTMLElement>('.portals-split-tabs');
+        if (strip) {
+            strip.toggleClass('portals-compact-tabs', this.plugin.settings.compactTabs);
+            updateSideTabs(strip, {
+                activeTabId: this.plugin.settings.activeSplitTab,
+                rootColor,
+                nameDisplay: this.plugin.settings.tabNameDisplay,
+                iconPosition: this.plugin.settings.tabIconPosition,
+            });
+        }
+
+        this.plugin.updateAltSidePanelStrips();
+    }
+
     private renderFullScope() {
         if (this.isDraggingTab) return;
         this.hideTooltip(0);
@@ -1960,11 +1998,21 @@ export class PortalsView extends ItemView {
 
     // The tab bar is chrome: it can be rebuilt without touching the tree or
     // the side panels. `replaceTarget` keeps its position in a chrome-only render.
-    private renderTabBar(parent: HTMLElement, replaceTarget?: HTMLElement): void {
-        if (this.tabBarSortables.length > 0) {
-            this.tabBarSortables.forEach(s => s.destroy());
-            this.tabBarSortables = [];
+    // Tab-bar sortables are tracked twice: in their own list (so a chrome render
+    // can tear them down) and in sortableInstances (so closing the view does).
+    // Destroying through both lists is what produced "Cannot set properties of
+    // null" — the second destroy ran against an already-detached element.
+    private destroyTabBarSortables(): void {
+        for (const instance of this.tabBarSortables) {
+            const index = this.sortableInstances.indexOf(instance);
+            if (index !== -1) this.sortableInstances.splice(index, 1);
+            instance.destroy();
         }
+        this.tabBarSortables = [];
+    }
+
+    private renderTabBar(parent: HTMLElement, replaceTarget?: HTMLElement): void {
+        this.destroyTabBarSortables();
         // Tab bar
         const tabBar = activeDocument.createElement('div');
         tabBar.className = 'portals-tab-bar';

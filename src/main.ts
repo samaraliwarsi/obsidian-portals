@@ -892,6 +892,12 @@ export default class PortalsPlugin extends Plugin {
         }
     }
 
+    public updateAltSidePanelStrips(): void {
+        for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_ALT_SIDE_PANEL)) {
+            if (leaf.view instanceof AltSidePanelView) leaf.view.updateStrip();
+        }
+    }
+
     public getPortalsViews(): PortalsView[] {
         return this.app.workspace.getLeavesOfType(VIEW_TYPE_PORTALS)
             .map(leaf => leaf.view)

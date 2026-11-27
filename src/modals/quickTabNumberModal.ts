@@ -60,7 +60,7 @@ export class SetQuickTabNumberModal extends PortalsModal {
             }
 
             this.space.quickTabNumber = newNumber;
-            void this.plugin.saveSettings().then(() => this.onSave());
+            void this.plugin.saveSettings('chrome', { reason: 'quick tab number' }).then(() => this.onSave());
             this.close();
         };
     }
