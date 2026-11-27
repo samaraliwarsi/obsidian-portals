@@ -29,3 +29,5 @@ src/styles/mainSidebarStyles.css
 
 # exclude dsh-code-index
 .dsh-code-index
+# test bundles
+test/.build

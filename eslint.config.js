@@ -38,6 +38,6 @@ export default [
 
   // Ignored files
   {
-    ignores: ['main.js', '*.config.js', '*.mjs', 'node_modules/', '.git/'],
+    ignores: ['main.js', '*.config.js', '*.mjs', 'node_modules/', '.git/', 'test/.build/'],
   },
 ];

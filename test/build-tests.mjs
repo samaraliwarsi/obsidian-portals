@@ -1,0 +1,31 @@
+// Bundles the unit tests with esbuild so node:test can run them directly.
+// esbuild is already a dev dependency; this keeps the test path dependency-free.
+import { build } from 'esbuild';
+import path from 'node:path';
+import { rm, mkdir } from 'node:fs/promises';
+
+const root = process.cwd();
+const entries = [
+    'test/renderBus.test.ts',
+    'test/sortHelpers.test.ts',
+    'test/taskParser.test.ts',
+    'test/fileItemFactory.test.ts',
+];
+
+await rm(path.join(root, 'test/.build'), { recursive: true, force: true });
+await mkdir(path.join(root, 'test/.build'), { recursive: true });
+
+await build({
+    entryPoints: entries,
+    outdir: path.join(root, 'test/.build'),
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    target: 'node20',
+    sourcemap: false,
+    logLevel: 'warning',
+    outExtension: { '.js': '.mjs' },
+    alias: { obsidian: path.join(root, 'test/stubs/obsidian.ts') },
+});
+
+console.log('test bundles written to test/.build');
