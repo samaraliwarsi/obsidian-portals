@@ -1,0 +1,293 @@
+[
+  {
+    "label": "tab icon change",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:17:16.290Z"
+  },
+  {
+    "label": "tab icon change",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:17:44.827Z"
+  },
+  {
+    "label": "tab icon remove",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:18:01.341Z"
+  },
+  {
+    "label": "tab color remove",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:18:27.650Z"
+  },
+  {
+    "label": "tab color change",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:18:44.430Z"
+  },
+  {
+    "label": "tab name change",
+    "seconds": 15,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:19:16.130Z"
+  },
+  {
+    "label": "tab name reset",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:19:45.997Z"
+  },
+  {
+    "label": "stack name reset",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:20:13.909Z"
+  },
+  {
+    "label": "stack icon reset",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:20:37.707Z"
+  },
+  {
+    "label": "stack icon change",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:20:55.476Z"
+  },
+  {
+    "label": "stack color change",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:21:11.895Z"
+  },
+  {
+    "label": "stack color reset",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:21:26.282Z"
+  },
+  {
+    "label": "remove from stack",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:21:53.825Z"
+  },
+  {
+    "label": "delet stack",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:22:11.677Z"
+  },
+  {
+    "label": "stack toggle open",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:22:44.175Z"
+  },
+  {
+    "label": "stack drag",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:23:34.671Z"
+  },
+  {
+    "label": "stack tab",
+    "seconds": 10,
+    "rows": [],
+    "at": "2026-11-27T16:23:52.737Z"
+  },
+  {
+    "label": "drag tab",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:24:07.476Z"
+  },
+  {
+    "label": "Add to stack",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:24:49.870Z"
+  },
+  {
+    "label": "Add portal",
+    "seconds": 10,
+    "rows": [
+      {
+        "intent": "intent:chrome",
+        "count": 1,
+        "medianMs": 0,
+        "p95Ms": 0,
+        "maxMs": 0,
+        "jumps": 0
+      }
+    ],
+    "at": "2026-11-27T16:25:04.353Z"
+  }
+]

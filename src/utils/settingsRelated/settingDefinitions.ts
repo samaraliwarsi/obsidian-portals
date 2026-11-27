@@ -792,7 +792,7 @@ function renderPinnedVaultAppearance(setting: Setting, tab: SpacesSettingTab): v
     iconBtn.addEventListener('click', () => {
         new IconPickerModal(tab.app, plugin.phosphorProvider, plugin.lucideProvider, plugin, (iconKey: string) => {
             plugin.settings.customIcons[rootCompositeKey] = iconKey;
-            void plugin.saveSettings().then(() => refreshIcon());
+            void plugin.saveSettings('chrome', { reason: 'tab icon changed' }).then(() => refreshIcon());
         }).open();
     });
 
@@ -885,7 +885,11 @@ function renderAddPortalButton(setting: Setting, tab: SpacesSettingTab): void {
             // Rebuild the active-tabs list in place. The declarative settings API
             // builds each control once, so without this the new row (and its
             // controls) only appeared after leaving and re-entering settings.
-            void plugin.saveSettings().then(() => tab.activeTabsRefresher?.());
+            // First portal also switches the tree from empty to a space; later
+            // ones only add a tab.
+            const firstPortal = plugin.settings.spaces.length === 1;
+            void plugin.saveSettings(firstPortal ? 'all' : 'chrome', { reason: 'portal added from settings' })
+                .then(() => tab.activeTabsRefresher?.());
         }).open();
     });
 }
@@ -993,7 +997,7 @@ function renderActiveTabsSection(setting: Setting, tab: SpacesSettingTab): void 
                         // Reflect the choice on the row itself; this list is not
                         // re-rendered after a save.
                         plugin.renderCustomIcon(iconBtn, compositeKey, iconKey);
-                        void plugin.saveSettings();
+                        void plugin.saveSettings('chrome', { reason: 'tab icon changed' });
                     }
                 ).open();
             });

@@ -295,7 +295,7 @@ export class ContextMenuFactory {
             .onClick(() => {
                 new IconPickerModal(view.app, view.plugin.phosphorProvider, view.plugin.lucideProvider, view.plugin, (iconKey) => {
                     view.plugin.settings.customIcons[compositeKey] = iconKey;
-                    void view.plugin.saveSettings().then(() => {
+                    void view.plugin.saveSettings('chrome', { reason: 'tab appearance' }).then(() => {
                         view.refreshTabBarVisuals();
                     });
                 }).open();
@@ -306,7 +306,7 @@ export class ContextMenuFactory {
                 .setIcon('trash')
                 .onClick(() => {
                     delete view.plugin.settings.customIcons[compositeKey];
-                    void view.plugin.saveSettings().then(() => {
+                    void view.plugin.saveSettings('chrome', { reason: 'tab appearance' }).then(() => {
                         view.refreshTabBarVisuals();
                     });
                 })
@@ -324,11 +324,14 @@ export class ContextMenuFactory {
                     new ColorPickerModal(view.app, view.plugin, dummyEl, (color: string) => {
                         view.saveTreeScroll();
                         space.color = color;
-                        void view.plugin.saveSettings().then(() => {
+                        // In Portals style with summaries enabled the tree draws these
+                        // colours too, so that case still needs a full repaint.
+                        const intent = view.plugin.tabColorsDriveSummaries() ? 'all' : 'chrome';
+                        void view.plugin.saveSettings(intent, { reason: 'tab colour changed' }).then(() => {
                             view.refreshTabBarVisuals();
                         });
                     }, () => {
-                        view.render();
+                        view.renderChrome();
                     }, space.color).open();
                 }));
             if (space.color && space.color !== 'transparent') {
@@ -338,7 +341,8 @@ export class ContextMenuFactory {
                     .onClick(() => {
                         view.saveTreeScroll();
                         space.color = 'transparent';
-                        void view.plugin.saveSettings();
+                        const intent = view.plugin.tabColorsDriveSummaries() ? 'all' : 'chrome';
+                        void view.plugin.saveSettings(intent, { reason: 'tab colour reset' });
                     }));
             }
         }
@@ -361,7 +365,7 @@ export class ContextMenuFactory {
                         .onClick(() => {
                             space.stackId = stack.id;
                             view.rebuildTabBarOrder();
-                            void view.plugin.saveSettings();
+                            void view.plugin.saveSettings('chrome', { reason: 'tab appearance' });
                         }));
                 }
             });
@@ -377,7 +381,7 @@ export class ContextMenuFactory {
                     if (!view.plugin.settings.tabBarOrder.includes(compositeKey)) {
                         view.plugin.settings.tabBarOrder.push(compositeKey);
                     }
-                    void view.plugin.saveSettings();
+                    void view.plugin.saveSettings('chrome', { reason: 'tab appearance' });
                 }));
         }
 
@@ -400,7 +404,7 @@ export class ContextMenuFactory {
             .onClick(() => {
                 new RenamePortalModal(view.app, stack.name, (newName: string) => {
                     stack.name = newName.trim() || 'Stack';
-                    void view.plugin.saveSettings();
+                    void view.plugin.saveSettings('chrome', { reason: 'tab appearance' });
                 }).open();
             }));
         const stackKey = `stack:${stack.id}`;
@@ -410,7 +414,7 @@ export class ContextMenuFactory {
             .onClick(() => {
                 new IconPickerModal(view.app, view.plugin.phosphorProvider, view.plugin.lucideProvider, view.plugin, (iconKey) => {
                     view.plugin.settings.customIcons[stackKey] = iconKey;
-                    void view.plugin.saveSettings().then(() => {
+                    void view.plugin.saveSettings('chrome', { reason: 'tab appearance' }).then(() => {
                         view.refreshTabBarVisuals();
                     });
                 }).open();
@@ -421,7 +425,7 @@ export class ContextMenuFactory {
                 .setIcon('trash')
                 .onClick(() => {
                     delete view.plugin.settings.customIcons[stackKey];
-                    void view.plugin.saveSettings().then(() => {
+                    void view.plugin.saveSettings('chrome', { reason: 'tab appearance' }).then(() => {
                         view.refreshTabBarVisuals();
                     });
                 }));
@@ -434,11 +438,11 @@ export class ContextMenuFactory {
                 const dummyEl = createDiv();
                 new ColorPickerModal(view.app, view.plugin,  dummyEl, (color: string) => {
                     stack.color = color;
-                    void view.plugin.saveSettings().then(() => {
+                    void view.plugin.saveSettings('chrome', { reason: 'tab appearance' }).then(() => {
                         view.refreshTabBarVisuals();
                     });
                 }, () => { 
-                    view.render();
+                    view.renderChrome();
                 }, stack.color).open();
             }));
 
@@ -448,7 +452,7 @@ export class ContextMenuFactory {
                 .setIcon('undo')
                 .onClick(() => {
                     stack.color = 'transparent';
-                    void view.plugin.saveSettings().then(() => {
+                    void view.plugin.saveSettings('chrome', { reason: 'tab appearance' }).then(() => {
                         view.refreshTabBarVisuals();
                     });
                 }));
@@ -465,7 +469,7 @@ export class ContextMenuFactory {
                 portalsInStack.forEach(s => delete s.stackId);
                 view.plugin.settings.portalStacks = view.plugin.settings.portalStacks.filter(s => s.id !== stack.id);
                 view.plugin.settings.tabBarOrder = view.plugin.settings.tabBarOrder.filter(entry => entry !== `stack:${stack.id}`);
-                void view.plugin.saveSettings();
+                void view.plugin.saveSettings('chrome', { reason: 'tab appearance' });
             }));
 
         menu.showAtPosition({ x: event.clientX, y: event.clientY });

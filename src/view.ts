@@ -719,7 +719,7 @@ export class PortalsView extends ItemView {
         const at = order.indexOf(entry);
         if (at !== -1) order[at] = `stack:${stackId}`;
         this.rebuildTabBarOrder();
-        void this.plugin.saveSettings().then(() => this.render());
+        void this.plugin.saveSettings('chrome', { reason: 'tab changed' });
     }
 
     private renderStackHeader(parent: HTMLElement, stack: PortalStack) {
@@ -772,7 +772,7 @@ export class PortalsView extends ItemView {
                 }
             }
             stack.collapsed = !stack.collapsed;
-            void this.plugin.saveSettings().then(() => this.render());
+            void this.plugin.saveSettings('chrome', { reason: 'tab changed' });
         });
 
         // Context menu for stack management
@@ -807,7 +807,7 @@ export class PortalsView extends ItemView {
         }
         if (JSON.stringify(newOrder) !== JSON.stringify(this.plugin.settings.tabBarOrder)) {
             this.plugin.settings.tabBarOrder = newOrder;
-            await this.plugin.saveSettings();
+            await this.plugin.saveSettings('chrome', { reason: 'tab order changed' });
         }
     }
 
@@ -1130,7 +1130,9 @@ export class PortalsView extends ItemView {
             if (this.plugin.settings.spaces.length === 1 && !this.plugin.settings.pinVaultRoot) {
                 this.plugin.settings.selectedSpace = { path, type };
             }
-            void this.plugin.saveSettings();
+            // The first portal also decides what the tree shows.
+            const first = this.plugin.settings.spaces.length === 1;
+            void this.plugin.saveSettings(first ? 'all' : 'chrome', { reason: 'portal added' });
         }).open();
     }
 
@@ -1275,14 +1277,14 @@ export class PortalsView extends ItemView {
             } else {
                 delete space.displayName;
             }
-            void this.plugin.saveSettings().then(() => this.render());
+            void this.plugin.saveSettings('chrome', { reason: 'tab changed' });
         }).open();
     }
 
     public resetPortalName(space: SpaceConfig) {
         this.saveTreeScroll();
         delete space.displayName;
-        void this.plugin.saveSettings().then(() => this.render());
+        void this.plugin.saveSettings('chrome', { reason: 'tab changed' });
     }
 
     private getDefaultSpaceName(space: SpaceConfig): string {
