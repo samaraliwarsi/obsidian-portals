@@ -13,7 +13,7 @@ put a render call are wrong now.
                               ├─ 'all'            -> PortalsView.render('all')
                               ├─ 'tree:structure' -> PortalsView.render('tree')
                               ├─ 'tree:appearance'-> patch rows in place
-                              ├─ 'chrome'         -> full rebuild (placeholder)
+                              ├─ 'chrome'         -> tab bar + side strips only
                               └─ 'panel'          -> side panel rebuild
                                         │
                               Rows / panel factories draw the DOM
@@ -41,7 +41,8 @@ flush()   // run due work now (used for interactive clicks)
 cancel()  // drop the queue (view closed)
 ```
 
-Five intents, each with its own quiet period. Entries carry a `dueAt`, so a slow
+Five intents, each with its own quiet period. `chrome` rebuilds the portal tab bar and
+both side-tab strips in place; the tree and panel contents stay mounted. Entries carry a `dueAt`, so a slow
 intent (journal, 2s) never holds back a fast one (tree, 120ms). The bus defers
 while any view reports `isBusy()` — that is, while renaming or dragging.
 
