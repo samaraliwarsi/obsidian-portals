@@ -45,6 +45,7 @@ export class PortalsView extends ItemView {
     private currentSecondaryPanel: HTMLElement | null = null;
     private currentSplitter: HTMLElement | null = null;
     private sortableInstances: Sortable[] = [];
+    private tabBarSortables: Sortable[] = [];
     private isDraggingTab: boolean = false;
     public floatingBtnCollapseTooltipShown = false;
     public floatingBtnSectionTooltipShown = false;
@@ -1732,164 +1733,10 @@ export class PortalsView extends ItemView {
             if (this.sortableInstances.length > 0) {
                 this.sortableInstances.forEach(s => s.destroy());
                 this.sortableInstances = [];
+                this.tabBarSortables = [];
             }
 
-            // Tab bar
-            const tabBar = container.createDiv({ cls: 'portals-tab-bar' });
-            tabBar.toggleClass('portals-compact-tabs', this.plugin.settings.compactTabs);
-
-            const tabBarItems: TabBarItem[] = [];
-            const seenCompositeKeys = new Set<string>();
-            const seenStackIds = new Set<string>();
-
-            for (const entry of this.plugin.settings.tabBarOrder) {
-                if (entry.startsWith('stack:')) {
-                    const stackId = entry.slice(6);
-                    const stack = this.plugin.settings.portalStacks.find(s => s.id === stackId);
-                    const portals = this.plugin.settings.spaces.filter(s => s.stackId === stackId);
-                    if (stack) {
-                        tabBarItems.push({ type: 'stack-group', stack, portals });
-                        seenStackIds.add(stackId);
-                    }
-                } else {
-                    const colonIndex = entry.indexOf(':');
-                    if (colonIndex === -1) continue;
-                    const type = entry.slice(0, colonIndex) as 'folder' | 'tag';
-                    const path = entry.slice(colonIndex + 1);
-                    const compositeKey = `${type}:${path}`;
-                    if (seenCompositeKeys.has(compositeKey)) continue;
-
-                    const space = this.plugin.settings.spaces.find(s => s.type === type && s.path === path && !s.stackId);
-                    if (space) {
-                        tabBarItems.push({ type: 'portal', space });
-                        seenCompositeKeys.add(compositeKey);
-                    }
-                }
-            }
-            
-            for (const stack of this.plugin.settings.portalStacks) {
-                if (!seenStackIds.has(stack.id)) {
-                    const portals = this.plugin.settings.spaces.filter(s => s.stackId === stack.id);
-                    tabBarItems.push({ type: 'stack-group', stack, portals });
-                }
-                
-            }
-            for (const space of this.plugin.settings.spaces) {
-                if (space.stackId) continue;
-                const compositeKey = `${space.type}:${space.path}`;
-                if (!seenCompositeKeys.has(compositeKey)) {
-                    tabBarItems.push({ type: 'portal', space });
-                    seenCompositeKeys.add(compositeKey);
-                }
-            }
-
-            // render all items 
-            for (const item of tabBarItems) {
-                if (item.type === 'stack-group') {
-                    const groupDiv = tabBar.createDiv({ cls: 'portals-stack-group' });
-                    groupDiv.dataset.stackId = item.stack.id;
-                    if (item.stack.color && item.stack.color !== 'transparent') {
-                        groupDiv.setCssProps({ '--stack-accent-color': item.stack.color });
-                    }
-                    if (!item.stack.collapsed) {
-                        groupDiv.classList.add('is-expanded');
-                    } else {
-                        groupDiv.classList.remove('is-expanded');
-                    }
-
-                    this.renderStackHeader(groupDiv, item.stack);
-
-                    if (!item.stack.collapsed) {
-                        for (const space of item.portals) {
-                            this.renderPortalTab(groupDiv, space);
-                        }
-                    }
-
-                    const stackSortable = new Sortable(groupDiv, {
-                        animation: 150,
-                        delay: 400,
-                        delayOnTouchOnly: true,
-                        touchStartThreshold: 5,
-                        scrollSensitivity: 30,
-                        draggable: '.portals-tab-stacked',
-                        //forceFallback: true,
-                        fallbackClass: 'portals-sortable-fallback',
-                        onStart: () => {
-                            this.isDraggingTab = true;
-                        },
-                        onEnd: (_evt: SortableEvent) => {
-                            void (async () => {
-                                window.setTimeout(() => {
-                                    window.requestAnimationFrame(() => {
-                                        void (async () => {
-                                            const newPortalOrder: SpaceConfig[] = [];
-                                            for (const child of Array.from(groupDiv.children)) {
-                                                const el = child as HTMLElement;
-                                                if (el.classList.contains('portals-tab') && !el.classList.contains('portals-stack-header-tab')) {
-                                                    const path = el.dataset.path;
-                                                    const type = el.dataset.type as 'folder' | 'tag';
-                                                    const space = this.plugin.settings.spaces.find(s => s.path === path && s.type === type);
-                                                    if (space) {
-                                                        space.stackId = item.stack.id;
-                                                        newPortalOrder.push(space);
-                                                    }
-                                                }
-                                            }
-                                            const otherSpaces = this.plugin.settings.spaces.filter(s => s.stackId !== item.stack.id);
-                                            const currentOrder = this.plugin.settings.spaces.filter(s => s.stackId === item.stack.id);
-                                            if (JSON.stringify(newPortalOrder) !== JSON.stringify(currentOrder)) {
-                                                this.plugin.settings.spaces = [...otherSpaces, ...newPortalOrder];
-                                                await this.plugin.saveData(this.plugin.settings);
-                                            }
-                                            this.isDraggingTab = false;
-                                        })();
-                                    });
-                                }, 180);
-                            })();
-                        }
-                    });
-                    this.sortableInstances.push(stackSortable);
-                } else {
-                    this.renderPortalTab(tabBar, item.space);
-                }
-            }
-
-            const unifiedSortable = new Sortable(tabBar, {
-                group: 'portals-tab-bar',
-                draggable: '.portals-tab:not(.portals-stack-group .portals-tab), .portals-stack-group',
-                animation: 150,
-                delay: 200,
-                delayOnTouchOnly: true,
-                touchStartThreshold: 5,
-                scrollSensitivity: 30,
-                direction: 'horizontal',
-                swapThreshold: 0.5,
-                invertSwap: true,
-                //forceFallback: true,
-                fallbackClass: 'portals-sortable-fallback',
-                onStart: () => {
-                    this.isDraggingTab = true;
-                },
-                onEnd: (_evt: SortableEvent) => {
-                    void (async () => {
-                        window.setTimeout(() => {
-                            void (async () => {
-                                await this.updateTabBarOrderFromDOM(tabBar);
-                                this.isDraggingTab = false;
-                            })();
-                        }, 180);
-                    })();
-                }
-            });
-            this.sortableInstances.push(unifiedSortable);
-                        
-
-            window.setTimeout(() => {
-                const activeTab = tabBar.querySelector('.portals-tab.is-active');
-                if (activeTab) {
-                    activeTab.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
-                }
-            }, 0);
+            this.renderTabBar(container);
 
                 // --- Split pane layout with tabs ---
                 const splitContainer = container.createDiv({ cls: 'portals-split-container' });
@@ -2109,6 +1956,176 @@ export class PortalsView extends ItemView {
     private renderFloatingButtons(mainPanel: HTMLElement): void {
         mainPanel.querySelectorAll('.portals-floating-btn').forEach(el => el.remove());
         new FloatingButtonsRenderer(this.app, this.plugin, this).render(mainPanel);
+    }
+
+    // The tab bar is chrome: it can be rebuilt without touching the tree or
+    // the side panels. `replaceTarget` keeps its position in a chrome-only render.
+    private renderTabBar(parent: HTMLElement, replaceTarget?: HTMLElement): void {
+        if (this.tabBarSortables.length > 0) {
+            this.tabBarSortables.forEach(s => s.destroy());
+            this.tabBarSortables = [];
+        }
+        // Tab bar
+        const tabBar = activeDocument.createElement('div');
+        tabBar.className = 'portals-tab-bar';
+        if (replaceTarget?.parentElement === parent) parent.replaceChild(tabBar, replaceTarget);
+        else parent.prepend(tabBar);
+        tabBar.toggleClass('portals-compact-tabs', this.plugin.settings.compactTabs);
+
+        const tabBarItems: TabBarItem[] = [];
+        const seenCompositeKeys = new Set<string>();
+        const seenStackIds = new Set<string>();
+
+        for (const entry of this.plugin.settings.tabBarOrder) {
+            if (entry.startsWith('stack:')) {
+                const stackId = entry.slice(6);
+                const stack = this.plugin.settings.portalStacks.find(s => s.id === stackId);
+                const portals = this.plugin.settings.spaces.filter(s => s.stackId === stackId);
+                if (stack) {
+                    tabBarItems.push({ type: 'stack-group', stack, portals });
+                    seenStackIds.add(stackId);
+                }
+            } else {
+                const colonIndex = entry.indexOf(':');
+                if (colonIndex === -1) continue;
+                const type = entry.slice(0, colonIndex) as 'folder' | 'tag';
+                const path = entry.slice(colonIndex + 1);
+                const compositeKey = `${type}:${path}`;
+                if (seenCompositeKeys.has(compositeKey)) continue;
+
+                const space = this.plugin.settings.spaces.find(s => s.type === type && s.path === path && !s.stackId);
+                if (space) {
+                    tabBarItems.push({ type: 'portal', space });
+                    seenCompositeKeys.add(compositeKey);
+                }
+            }
+        }
+        
+        for (const stack of this.plugin.settings.portalStacks) {
+            if (!seenStackIds.has(stack.id)) {
+                const portals = this.plugin.settings.spaces.filter(s => s.stackId === stack.id);
+                tabBarItems.push({ type: 'stack-group', stack, portals });
+            }
+            
+        }
+        for (const space of this.plugin.settings.spaces) {
+            if (space.stackId) continue;
+            const compositeKey = `${space.type}:${space.path}`;
+            if (!seenCompositeKeys.has(compositeKey)) {
+                tabBarItems.push({ type: 'portal', space });
+                seenCompositeKeys.add(compositeKey);
+            }
+        }
+
+        // render all items 
+        for (const item of tabBarItems) {
+            if (item.type === 'stack-group') {
+                const groupDiv = tabBar.createDiv({ cls: 'portals-stack-group' });
+                groupDiv.dataset.stackId = item.stack.id;
+                if (item.stack.color && item.stack.color !== 'transparent') {
+                    groupDiv.setCssProps({ '--stack-accent-color': item.stack.color });
+                }
+                if (!item.stack.collapsed) {
+                    groupDiv.classList.add('is-expanded');
+                } else {
+                    groupDiv.classList.remove('is-expanded');
+                }
+
+                this.renderStackHeader(groupDiv, item.stack);
+
+                if (!item.stack.collapsed) {
+                    for (const space of item.portals) {
+                        this.renderPortalTab(groupDiv, space);
+                    }
+                }
+
+                const stackSortable = new Sortable(groupDiv, {
+                    animation: 150,
+                    delay: 400,
+                    delayOnTouchOnly: true,
+                    touchStartThreshold: 5,
+                    scrollSensitivity: 30,
+                    draggable: '.portals-tab-stacked',
+                    //forceFallback: true,
+                    fallbackClass: 'portals-sortable-fallback',
+                    onStart: () => {
+                        this.isDraggingTab = true;
+                    },
+                    onEnd: (_evt: SortableEvent) => {
+                        void (async () => {
+                            window.setTimeout(() => {
+                                window.requestAnimationFrame(() => {
+                                    void (async () => {
+                                        const newPortalOrder: SpaceConfig[] = [];
+                                        for (const child of Array.from(groupDiv.children)) {
+                                            const el = child as HTMLElement;
+                                            if (el.classList.contains('portals-tab') && !el.classList.contains('portals-stack-header-tab')) {
+                                                const path = el.dataset.path;
+                                                const type = el.dataset.type as 'folder' | 'tag';
+                                                const space = this.plugin.settings.spaces.find(s => s.path === path && s.type === type);
+                                                if (space) {
+                                                    space.stackId = item.stack.id;
+                                                    newPortalOrder.push(space);
+                                                }
+                                            }
+                                        }
+                                        const otherSpaces = this.plugin.settings.spaces.filter(s => s.stackId !== item.stack.id);
+                                        const currentOrder = this.plugin.settings.spaces.filter(s => s.stackId === item.stack.id);
+                                        if (JSON.stringify(newPortalOrder) !== JSON.stringify(currentOrder)) {
+                                            this.plugin.settings.spaces = [...otherSpaces, ...newPortalOrder];
+                                            await this.plugin.saveData(this.plugin.settings);
+                                        }
+                                        this.isDraggingTab = false;
+                                    })();
+                                });
+                            }, 180);
+                        })();
+                    }
+                });
+                this.tabBarSortables.push(stackSortable);
+                this.sortableInstances.push(stackSortable);
+            } else {
+                this.renderPortalTab(tabBar, item.space);
+            }
+        }
+
+        const unifiedSortable = new Sortable(tabBar, {
+            group: 'portals-tab-bar',
+            draggable: '.portals-tab:not(.portals-stack-group .portals-tab), .portals-stack-group',
+            animation: 150,
+            delay: 200,
+            delayOnTouchOnly: true,
+            touchStartThreshold: 5,
+            scrollSensitivity: 30,
+            direction: 'horizontal',
+            swapThreshold: 0.5,
+            invertSwap: true,
+            //forceFallback: true,
+            fallbackClass: 'portals-sortable-fallback',
+            onStart: () => {
+                this.isDraggingTab = true;
+            },
+            onEnd: (_evt: SortableEvent) => {
+                void (async () => {
+                    window.setTimeout(() => {
+                        void (async () => {
+                            await this.updateTabBarOrderFromDOM(tabBar);
+                            this.isDraggingTab = false;
+                        })();
+                    }, 180);
+                })();
+            }
+        });
+        this.tabBarSortables.push(unifiedSortable);
+        this.sortableInstances.push(unifiedSortable);
+                    
+
+        window.setTimeout(() => {
+            const activeTab = tabBar.querySelector('.portals-tab.is-active');
+            if (activeTab) {
+                activeTab.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
+            }
+        }, 0);
     }
 
     private renderTreeScope() {
