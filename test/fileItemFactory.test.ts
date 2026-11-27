@@ -34,3 +34,16 @@ test('numbers count as words, empty content is zero', () => {
     assert.equal(countWords('   '), 0);
     assert.equal(countWords(''), 0);
 });
+test('tables and callouts count their text, not their syntax', () => {
+    assert.equal(countWords('| a | b |\n| - | - |'), 2);
+    assert.equal(countWords('> [!note] Title'), 2);
+});
+
+test('inline code and CJK text are counted', () => {
+    assert.equal(countWords('run `const x` now'), 4);
+    assert.equal(countWords('你好 世界'), 2);
+});
+
+test('underscored identifiers stay one word', () => {
+    assert.equal(countWords('snake_case name'), 2);
+});

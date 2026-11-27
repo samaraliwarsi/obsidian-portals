@@ -10,6 +10,8 @@ const entries = [
     'test/sortHelpers.test.ts',
     'test/taskParser.test.ts',
     'test/fileItemFactory.test.ts',
+    'test/dateHelpers.test.ts',
+    'test/tagHelpers.test.ts',
 ];
 
 await rm(path.join(root, 'test/.build'), { recursive: true, force: true });

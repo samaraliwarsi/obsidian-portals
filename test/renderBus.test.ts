@@ -99,3 +99,29 @@ test('cancel drops queued work', () => {
     bus.flush();
     assert.equal(calls.all, 0);
 });
+test('a slow intent does not hold back a fast one', () => {
+    const { bus, calls } = harness();
+    bus.invalidate('tree:appearance', { afterMs: 0 });
+    bus.invalidate('panel', { tabId: 'journal', afterMs: 10000 });
+    bus.flush();
+    assert.equal(calls.patches, 1, 'appearance ran');
+    assert.deepEqual(calls.panels, [], 'panel still queued');
+    bus.cancel();
+});
+
+test('a later afterMs pushes the merged deadline out', () => {
+    const { bus, calls } = harness();
+    bus.invalidate('tree:structure', { afterMs: 0 });
+    bus.invalidate('tree:structure', { afterMs: 10000 });
+    bus.flush();
+    assert.equal(calls.tree, 0, 'not due yet');
+    bus.cancel();
+});
+
+test('reason and tabId do not create extra queue entries', () => {
+    const { bus, calls } = harness();
+    bus.invalidate('panel', { tabId: 'journal', reason: 'first', afterMs: 0 });
+    bus.invalidate('panel', { tabId: 'journal', reason: 'second', afterMs: 0 });
+    bus.flush();
+    assert.deepEqual(calls.panels, ['journal']);
+});
