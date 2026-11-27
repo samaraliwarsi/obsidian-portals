@@ -80,6 +80,27 @@ All local-time, so assertions use `getFullYear/getMonth/getDate` rather than ISO
 | other shapes | object/number → `[]` | malformed frontmatter breaking portals |
 | empty array | `[]` | — |
 
+## sectionsRenderer.test.ts — grouping and visibility
+
+The grouping logic was extracted from `renderSections` so it can be asserted
+without a DOM: `filterVisibleSections(sections, hiddenItems)` is now exported and
+used by both the caller and the tests. `buildSections` stays private and runs
+through a typed cast.
+
+Tests use `test/stubs/rows.ts` because importing the real `Rows` pulls in the
+menu/modal graph; grouping never calls it.
+
+| Test | Checks | Guards against |
+|---|---|---|
+| extension grouping | one section per extension, `.md (Markdown)` label, others upper-cased | sections merging or a stray dot label |
+| per-space preferences | a portal's `spaceSectionPrefs` criterion overrides the global one | a folder ignoring its own section settings |
+| missing property | grouped under `none` with label "No value" | files without the property vanishing |
+| array values | joined into one key (`x, y`) | one note per array item |
+| sort inside a section | name asc/desc honoured | sections ignoring the sort setting |
+| unknown criterion | no sections | leftover grouping from a removed criterion |
+| hidden files | a section whose files are all hidden is dropped | empty headers with nothing under them |
+| early exits | `enableSections` off, or a single section, returns false | headers drawn for a single group |
+
 ## Reading a run
 
 ```

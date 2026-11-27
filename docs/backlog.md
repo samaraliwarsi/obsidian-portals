@@ -26,7 +26,6 @@ a reason it was deferred.
 | Item | Why deferred | Effort |
 |---|---|---|
 | In-app harness (`render-harness.md`) | the manual matrix still covers the paths; unit tests cover logic | 1–2 days |
-| Unit tests for `sectionsRenderer` grouping | needs mocked metadata cache; lower value than the current four suites | half a day |
 
 ## Documentation
 

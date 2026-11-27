@@ -5,10 +5,16 @@ import { Rows } from '../pipeline/rows';
 
 type SectionKey = string;   // e.g. '.md', 'propValue'
 
-interface Section {
+export interface Section {
     key: SectionKey;
     label: string;          // display text for the section
     files: TFile[];
+}
+
+// Drop sections whose files are all hidden: hiding the only file in a section
+// must not leave an empty header behind.
+export function filterVisibleSections(sections: Section[], hiddenItems: Record<string, boolean>): Section[] {
+    return sections.filter(section => section.files.some(file => !hiddenItems[file.path]));
 }
 
 function getFrontmatterProperty(frontmatter: unknown, key: string): unknown {
@@ -35,8 +41,7 @@ export class SectionRenderer {
         // Build sections based on the active criterion, dropping any that end up
         // with no visible files (hiding the only file must not leave an empty
         // header behind).
-        const sections = this.buildSections(app, plugin, files)
-            .filter(section => section.files.some(f => !plugin.settings.hiddenItems[f.path]));
+        const sections = filterVisibleSections(this.buildSections(app, plugin, files), plugin.settings.hiddenItems);
 
         for (const section of sections) {
             for (const f of section.files) {

@@ -12,6 +12,7 @@ const entries = [
     'test/fileItemFactory.test.ts',
     'test/dateHelpers.test.ts',
     'test/tagHelpers.test.ts',
+    'test/sectionsRenderer.test.ts',
 ];
 
 await rm(path.join(root, 'test/.build'), { recursive: true, force: true });
@@ -34,6 +35,10 @@ await build({
         setup(build) {
             build.onResolve({ filter: /\/probe$/ }, () => ({
                 path: path.join(root, 'test/stubs/probe.ts'),
+            }));
+            // sectionsRenderer only needs grouping logic; Rows drags in the UI graph.
+            build.onResolve({ filter: /\/pipeline\/rows$/ }, () => ({
+                path: path.join(root, 'test/stubs/rows.ts'),
             }));
         },
     }],
