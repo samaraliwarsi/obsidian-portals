@@ -55,6 +55,21 @@ export class RenderBus {
         this.arm();
     }
 
+    // Resolve once nothing is queued and one frame has been drawn. Tests and the
+    // harness wait on this instead of a fixed timeout.
+    idle(): Promise<void> {
+        return new Promise(resolve => {
+            const poll = () => {
+                if (this.queue.size > 0) {
+                    window.setTimeout(poll, 16);
+                    return;
+                }
+                window.requestAnimationFrame(() => resolve());
+            };
+            poll();
+        });
+    }
+
     // Drop everything queued. Used when the last view closes.
     cancel(): void {
         if (this.timer !== null) {

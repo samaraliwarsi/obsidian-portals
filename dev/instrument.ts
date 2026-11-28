@@ -322,6 +322,26 @@ class RenderStats {
 
 export const renderStats = new RenderStats();
 
+export interface HarnessReport {
+    intent: string;
+    count: number;
+    medianMs?: number;
+    jumps?: number;
+}
+
+export interface HarnessHandle {
+    enabled: boolean;
+    enable(): void;
+    disable(): void;
+    reset(): void;
+    snapshot(): unknown[];
+    report(): HarnessReport[];
+}
+
+export function getProbeHandle(): HarnessHandle {
+    return renderStats;
+}
+
 export function beginRender(surface: RenderSurface, options?: ProbeOptions): RenderToken | null {
     return renderStats.begin(surface, options);
 }

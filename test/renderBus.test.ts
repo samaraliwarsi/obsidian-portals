@@ -6,6 +6,7 @@ import { RenderBus } from '../src/pipeline/renderBus';
 (globalThis as unknown as { window: unknown }).window = {
     setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
     clearTimeout: (id: number) => clearTimeout(id as unknown as NodeJS.Timeout),
+    requestAnimationFrame: (cb: () => void) => setTimeout(cb, 0),
 };
 
 interface Harness {
@@ -90,6 +91,18 @@ test('work is deferred while a view is busy and runs afterwards', () => {
     busy.value = false;
     bus.flush();
     assert.equal(calls.tree, 1, 'runs once the view is free');
+});
+
+test('idle resolves immediately when nothing is queued', async () => {
+    const { bus } = harness();
+    await bus.idle();
+});
+
+test('idle waits for a deferred entry to run', async () => {
+    const { bus, calls } = harness();
+    bus.invalidate('tree:structure', { afterMs: 20 });
+    await bus.idle();
+    assert.equal(calls.tree, 1);
 });
 
 test('cancel drops queued work', () => {

@@ -1,0 +1,252 @@
+// Dev-only scenario runner for the render pipeline.
+//
+// It runs inside Obsidian, drives the same entry points the UI uses, and asserts
+// on the recorder instead of on pixels. It refuses to touch anything unless the
+// current vault contains PORTALS-HARNESS-VAULT, so it can never run against a
+// real vault by accident.
+//
+// Enable once per vault from the developer console:
+//     localStorage.setItem('portals-harness', '1')  // then reload the plugin
+// Disable: localStorage.removeItem('portals-harness')
+
+import { Notice, Platform, TFolder } from 'obsidian';
+import type PortalsPlugin from '../main';
+import type { PortalsView } from '../view';
+import { getProbeHandle, type HarnessReport } from '../pipeline/probe';
+
+const HARNESS_FLAG = 'portals-harness';
+const MARKER = 'PORTALS-HARNESS-VAULT';
+const MANY = 'folder-b/many';
+const MANY_RENAMED = 'folder-b/many-renamed';
+
+interface Scenario {
+    id: string;
+    title: string;
+    setup?(plugin: PortalsPlugin, view: PortalsView): Promise<void>;
+    run(plugin: PortalsPlugin, view: PortalsView): Promise<void>;
+    cleanup?(plugin: PortalsPlugin, view: PortalsView): Promise<void>;
+    expect(report: HarnessReport[], events: unknown[]): string[];
+}
+
+function count(report: HarnessReport[], intent: string): number {
+    return report.find(entry => entry.intent === intent)?.count ?? 0;
+}
+
+function total(report: HarnessReport[]): number {
+    return report.reduce((sum, entry) => sum + entry.count, 0);
+}
+
+// --- shared helpers -------------------------------------------------------
+
+function ensureSpace(plugin: PortalsPlugin, path: string, type: 'folder' | 'tag'): void {
+    if (plugin.settings.spaces.some(space => space.type === type && space.path === path)) return;
+    plugin.settings.spaces.push({ path, type, icon: type === 'folder' ? 'folder' : 'tag', color: 'transparent' });
+    if (!plugin.settings.tabBarOrder.includes(`${type}:${path}`)) {
+        plugin.settings.tabBarOrder.push(`${type}:${path}`);
+    }
+}
+
+async function selectAndMount(plugin: PortalsPlugin, view: PortalsView, path: string): Promise<void> {
+    plugin.settings.selectedSpace = { path, type: 'folder' };
+    view.render('all');
+}
+
+function flush(plugin: PortalsPlugin): Promise<void> {
+    plugin.renderBus.flush();
+    return plugin.renderBus.idle();
+}
+
+// --- scenarios ------------------------------------------------------------
+
+const scenarios: Scenario[] = [
+    {
+        id: 'S1',
+        title: 'tree-only render',
+        run: async (_plugin, view) => { view.render('tree'); },
+        expect: report => {
+            const failures: string[] = [];
+            if (count(report, 'view:tree') !== 1) failures.push(`view:tree was ${count(report, 'view:tree')}, expected 1`);
+            if (count(report, 'view:all') !== 0) failures.push(`view:all was ${count(report, 'view:all')}, expected 0`);
+            return failures;
+        },
+    },
+    {
+        id: 'S2',
+        title: 'switch portal renders the tree once',
+        setup: async plugin => {
+            ensureSpace(plugin, 'folder-a', 'folder');
+            ensureSpace(plugin, 'folder-b', 'folder');
+            await selectAndMount(plugin, plugin.getPortalsViews()[0]!, 'folder-a');
+        },
+        run: async plugin => {
+            plugin.settings.selectedSpace = { path: 'folder-b', type: 'folder' };
+            plugin.renderBus.invalidate('tree:structure', { skipScrollSave: true, reason: 'harness portal switch' });
+            await flush(plugin);
+        },
+        expect: report => {
+            const failures: string[] = [];
+            if (count(report, 'view:tree') !== 1) failures.push(`view:tree was ${count(report, 'view:tree')}, expected 1`);
+            if (count(report, 'view:all') !== 0) failures.push(`view:all was ${count(report, 'view:all')}, expected 0`);
+            return failures;
+        },
+    },
+    {
+        id: 'S3',
+        title: 'renaming a folder with 13 descendants does not cascade',
+        setup: async (plugin, view) => {
+            ensureSpace(plugin, 'folder-b', 'folder');
+            await selectAndMount(plugin, view, 'folder-b');
+            // A previous aborted run may have left the folder renamed.
+            const renamed = plugin.app.vault.getAbstractFileByPath(MANY_RENAMED);
+            if (renamed instanceof TFolder) {
+                await plugin.app.fileManager.renameFile(renamed, MANY);
+                view.render('all');
+            }
+        },
+        run: async plugin => {
+            const folder = plugin.app.vault.getAbstractFileByPath(MANY);
+            if (!(folder instanceof TFolder)) throw new Error(`${MANY} missing`);
+            await plugin.app.fileManager.renameFile(folder, MANY_RENAMED);
+            await plugin.renderBus.idle();
+        },
+        cleanup: async plugin => {
+            const renamed = plugin.app.vault.getAbstractFileByPath(MANY_RENAMED);
+            if (renamed instanceof TFolder) await plugin.app.fileManager.renameFile(renamed, MANY);
+        },
+        expect: report => {
+            const failures: string[] = [];
+            const clinic = count(report, 'panel:clinic');
+            if (clinic > 1) failures.push(`panel:clinic rendered ${clinic}× for one rename (cascade)`);
+            if (count(report, 'view:all') !== 0) failures.push(`view:all was ${count(report, 'view:all')}, expected 0`);
+            return failures;
+        },
+    },
+    {
+        id: 'S4',
+        title: 'folder colour change patches in place',
+        setup: async (plugin, view) => {
+            ensureSpace(plugin, 'folder-a', 'folder');
+            await selectAndMount(plugin, view, 'folder-a');
+        },
+        run: async (plugin, view) => {
+            plugin.settings.customColors['folder-a'] = '#ff0000';
+            try {
+                if (!view.updateSummaryElement({ path: 'folder-a' })) {
+                    throw new Error('folder-a row not mounted: the patch never ran');
+                }
+            } finally {
+                delete plugin.settings.customColors['folder-a'];
+                view.updateSummaryElement({ path: 'folder-a' });
+            }
+        },
+        expect: report => total(report) === 0 ? [] : [`expected no render events, saw ${total(report)}`],
+    },
+    {
+        id: 'S5',
+        title: 'chrome setting does not rebuild the view',
+        run: async plugin => { await plugin.saveSettings('chrome', { reason: 'harness' }); },
+        expect: report => {
+            const failures: string[] = [];
+            if (count(report, 'view:all') !== 0) failures.push(`view:all was ${count(report, 'view:all')}, expected 0`);
+            if (count(report, 'intent:chrome') < 1) failures.push('no intent:chrome was recorded');
+            if (count(report, 'panel:content') !== 0) failures.push(`panel:content was ${count(report, 'panel:content')}, expected 0`);
+            return failures;
+        },
+    },
+];
+
+export function harnessEnabled(): boolean {
+    try {
+        return activeDocument.defaultView?.localStorage?.getItem(HARNESS_FLAG) === '1';
+    } catch {
+        return false;
+    }
+}
+
+export function registerHarness(plugin: PortalsPlugin): void {
+    if (!harnessEnabled()) return;
+    plugin.addCommand({
+        id: 'run-render-harness',
+        name: 'Run render harness',
+        callback: () => { void runHarness(plugin); },
+    });
+}
+
+export async function runHarness(plugin: PortalsPlugin): Promise<void> {
+    if (Platform.isMobile) {
+        new Notice('Render harness is desktop only.');
+        return;
+    }
+    const view = plugin.getPortalsViews()[0];
+    if (!view) {
+        new Notice('Open a Portals view before running the harness.');
+        return;
+    }
+    if (!plugin.app.vault.getAbstractFileByPath(MARKER)) {
+        new Notice(`Open the fixture vault (${MARKER} missing here).`);
+        return;
+    }
+    const handle = getProbeHandle();
+    if (!handle) {
+        new Notice('Recorder not installed. Run npm run probe:on and rebuild.');
+        return;
+    }
+
+    const results: { id: string; title: string; failures: string[]; report: HarnessReport[] }[] = [];
+    for (const scenario of scenarios) {
+        const failures: string[] = [];
+        let report: HarnessReport[] = [];
+        try {
+            if (scenario.setup) await scenario.setup(plugin, view);
+            handle.reset();
+            handle.enable();
+            await scenario.run(plugin, view);
+            await plugin.renderBus.idle();
+            report = handle.report();
+            failures.push(...scenario.expect(report, handle.snapshot()));
+        } catch (error) {
+            failures.push(`threw: ${String(error)}`);
+        } finally {
+            // Keep the fixture vault reusable even after a failed run.
+            try {
+                if (scenario.cleanup) await scenario.cleanup(plugin, view);
+            } catch {
+                // Cleanup failures are reported by the next run's setup.
+            }
+            handle.disable();
+            // Drop anything the scenario or its cleanup queued, so it cannot be
+            // counted against the next scenario.
+            plugin.renderBus.cancel();
+            await plugin.renderBus.idle();
+        }
+        results.push({ id: scenario.id, title: scenario.title, failures, report });
+    }
+
+    const summary = {
+        at: new Date().toISOString(),
+        vault: plugin.app.vault.getName(),
+        results,
+    };
+    try {
+        await plugin.app.vault.adapter.mkdir('.portals-harness');
+    } catch {
+        // Already exists (or cannot be created): the write below reports the truth.
+    }
+    try {
+        await plugin.app.vault.adapter.write('.portals-harness/results.json', JSON.stringify(summary, null, 2));
+    } catch {
+        // Results are a convenience; the notice below is the primary report.
+    }
+
+    // Console gets the full JSON so a failure can be copied without a screenshot.
+    (window as unknown as { __portalsHarnessResult?: unknown }).__portalsHarnessResult = summary;
+    console.log('[portals harness] results', summary);
+    console.log("[portals harness] copy with: copy(JSON.stringify(__portalsHarnessResult, null, 2))");
+
+    const failed = results.filter(entry => entry.failures.length > 0);
+    new Notice(failed.length === 0
+        ? `Render harness: all ${results.length} scenarios passed.`
+        : `Render harness: ${failed.length}/${results.length} failed.\n`
+          + failed.map(entry => `${entry.id}: ${entry.failures.join('; ')}`).join('\n'),
+    12000);
+}

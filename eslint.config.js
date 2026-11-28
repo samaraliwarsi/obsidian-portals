@@ -25,6 +25,14 @@ export default [
     },
   },
 
+  // Dev-only TypeScript (probe template, harness): allow underscore parameters.
+  {
+    files: ['dev/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
+  },
+
   // Plain JavaScript / MJS files (no type information) – no Obsidian type‑aware rules
   {
     files: ['**/*.js', '**/*.mjs'],
@@ -38,6 +46,6 @@ export default [
 
   // Ignored files
   {
-    ignores: ['main.js', '*.config.js', '*.mjs', 'node_modules/', '.git/', 'test/.build/'],
+    ignores: ['main.js', '*.config.js', '*.mjs', 'node_modules/', '.git/', 'test/.build/', 'dev/harness/fixtures/'],
   },
 ];

@@ -10,10 +10,11 @@
     "build": "npm run build:css && tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
     "test": "node test/build-tests.mjs && node --test test/.build/*.test.mjs",
     "probe:on": "cp dev/instrument.ts src/pipeline/probe.ts",
-    "probe:off": "git checkout HEAD -- src/pipeline/probe.ts",
+    "probe:off": "cp dev/probe-stub.ts src/pipeline/probe.ts",
     "version": "node version-bump.mjs && git add manifest.json versions.json",
     "lint": "eslint .",
-    "lint:css": "stylelint 'src/styles/**/*.css'"
+    "lint:css": "stylelint 'src/styles/**/*.css'",
+    "harness:install": "node scripts/harness-install.mjs"
   },
   "keywords": [],
   "author": "samaraliwarsi",

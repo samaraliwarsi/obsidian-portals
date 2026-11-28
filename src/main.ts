@@ -17,6 +17,7 @@ import { getDaysDifference, parseLocalDate } from './utils/dateHelpers';
 import type { Frontmatter } from './types';
 import { RemindersStartupModal } from './modals/native/remindersStartupModal';
 import { RenderBus } from './pipeline/renderBus';
+import { registerHarness } from './dev/harness';
 import type { InvalidateOptions, RenderIntent } from './pipeline/renderBus';
 
 interface AppWithInternalPlugins extends App {
@@ -89,6 +90,8 @@ export default class PortalsPlugin extends Plugin {
                 this.bookmarksListenerRef = onBookmarksChange;
             }
         }
+
+        registerHarness(this);
 
         this.app.workspace.onLayoutReady(() => {
             // The metadata cache is not ready during onload, so the reminder map

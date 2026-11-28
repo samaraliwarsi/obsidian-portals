@@ -1,7 +1,26 @@
-# Render harness (design, not yet built)
+# Render harness
 
-A plan for turning the manual regression matrix into something that runs itself. Written
-down so it can be picked up cold later.
+**Built (first increment):** in-process runner, guard, `RenderBus.idle()`, fixture
+vault and two plumbing scenarios (S1 tree-only render, S2 chrome setting). The rest
+of this document is the design it follows, with the decisions taken during
+implementation noted inline.
+
+## Decisions taken
+
+- **Marker file, not folder:** `dev/harness/fixtures/vault/PORTALS-HARNESS-VAULT`
+  is a committed file at the fixture vault root. The runner refuses to start unless
+  it is present, so it cannot run against a real vault.
+- **Gate:** `localStorage.setItem('portals-harness', '1')` then reload the plugin.
+  No env var, no separate build step; the command never registers otherwise.
+- **Structural assertions only:** intent counts and jumps. Timings are written to the
+  result JSON but never asserted.
+- **Generated state is ignored:** `dev/harness/fixtures/vault/.obsidian/` holds the
+  installed plugin and `data.json`; `npm run harness:install` writes them, git
+  ignores them.
+- **`RenderBus.idle()`** exists and is unit-tested; scenarios never use fixed sleeps.
+- **Recorder contract:** `getProbeHandle()` in `src/pipeline/probe.ts` returns null
+  in the stub, the live stats in `dev/instrument.ts`. The harness needs
+  `npm run probe:on` to see any events.
 
 ## Goal
 
@@ -94,16 +113,16 @@ print PASS/FAIL and write summary.json
 
 ## Entry point
 
+Implemented in `src/dev/harness.ts`:
+
 ```ts
-// dev only: never registered in a release build
-if (process.env.PORTALS_HARNESS) {
-    this.addCommand({
-        id: 'run-render-harness',
-        name: 'Run render harness',
-        callback: () => runHarness(this),
-    });
+if (localStorage.getItem('portals-harness') === '1') {
+    plugin.addCommand({ id: 'run-render-harness', name: 'Run render harness', callback: () => void runHarness(plugin) });
 }
 ```
+
+Run it in the fixture vault only: `npm run build && npm run harness:install`, open
+`dev/harness/fixtures/vault`, set the flag, reload the plugin, run the command.
 
 ## External driver (option B)
 
@@ -118,6 +137,16 @@ node scripts/run-harness.mjs
 ```
 
 Roughly 150 lines, and the piece most likely to break on an Obsidian update.
+
+## Implemented scenarios
+
+| id | Scenario | Assertion |
+|---|---|---|
+| S1 | tree-only render | `view:tree === 1`, `view:all === 0` |
+| S2 | switch portal | `view:tree === 1`, `view:all === 0` |
+| S3 | rename folder with 13 descendants | `panel:clinic <= 1`, `view:all === 0`; fixture restored by `cleanup` |
+| S4 | folder colour change | **no render events** (in-place patch) |
+| S5 | chrome setting | `intent:chrome` recorded, `view:all === 0`, `panel:content === 0` |
 
 ## Assertions worth writing first
 
