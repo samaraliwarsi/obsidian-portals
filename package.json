@@ -14,7 +14,10 @@
     "version": "node version-bump.mjs && git add manifest.json versions.json",
     "lint": "eslint .",
     "lint:css": "stylelint 'src/styles/**/*.css'",
-    "harness:install": "node scripts/harness-install.mjs"
+    "harness:install": "node scripts/harness-install.mjs",
+    "check:probe": "node scripts/check-probe-stub.mjs",
+    "harness:prepare": "npm run probe:on && npm run build && npm run harness:install && npm run probe:off",
+    "verify": "npm run check:probe && npm run build && npm test"
   },
   "keywords": [],
   "author": "samaraliwarsi",

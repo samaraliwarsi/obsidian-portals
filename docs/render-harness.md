@@ -121,8 +121,15 @@ if (localStorage.getItem('portals-harness') === '1') {
 }
 ```
 
-Run it in the fixture vault only: `npm run build && npm run harness:install`, open
-`dev/harness/fixtures/vault`, set the flag, reload the plugin, run the command.
+Run it in the fixture vault only:
+
+```bash
+npm run harness:prepare   # recorder build → install into fixture → restore stub
+```
+
+Open `dev/harness/fixtures/vault`, set the flag, reload the plugin, run the command.
+`harness:prepare` restores the stub in the same command so the repo never sits
+with the recorder installed (see `probe-incident.md`).
 
 ## External driver (option B)
 
