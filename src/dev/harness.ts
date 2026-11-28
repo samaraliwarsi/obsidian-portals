@@ -46,8 +46,8 @@ function ensureSpace(plugin: PortalsPlugin, path: string, type: 'folder' | 'tag'
     }
 }
 
-async function selectAndMount(plugin: PortalsPlugin, view: PortalsView, path: string): Promise<void> {
-    plugin.settings.selectedSpace = { path, type: 'folder' };
+async function selectAndMount(plugin: PortalsPlugin, view: PortalsView, path: string, type: 'folder' | 'tag' = 'folder'): Promise<void> {
+    plugin.settings.selectedSpace = { path, type };
     view.render('all');
 }
 
@@ -144,6 +144,28 @@ const scenarios: Scenario[] = [
         expect: report => total(report) === 0 ? [] : [`expected no render events, saw ${total(report)}`],
     },
     {
+        id: 'S6',
+        title: '100-note tag portal renders the tree once',
+        setup: async (plugin, view) => {
+            ensureSpace(plugin, 'perf', 'tag');
+            if (!plugin.app.vault.getAbstractFileByPath('generated/many/note-001.md')) {
+                throw new Error('generated corpus missing: run npm run harness:install');
+            }
+            await selectAndMount(plugin, view, 'folder-a', 'folder');
+        },
+        run: async plugin => {
+            plugin.settings.selectedSpace = { path: 'perf', type: 'tag' };
+            plugin.renderBus.invalidate('tree:structure', { skipScrollSave: true, reason: 'harness perf switch' });
+            await flush(plugin);
+        },
+        expect: report => {
+            const failures: string[] = [];
+            if (count(report, 'view:tree') !== 1) failures.push(`view:tree was ${count(report, 'view:tree')}, expected 1`);
+            if (count(report, 'view:all') !== 0) failures.push(`view:all was ${count(report, 'view:all')}, expected 0`);
+            return failures;
+        },
+    },
+    {
         id: 'S5',
         title: 'chrome setting does not rebuild the view',
         run: async plugin => { await plugin.saveSettings('chrome', { reason: 'harness' }); },
@@ -223,6 +245,8 @@ export async function runHarness(plugin: PortalsPlugin): Promise<void> {
         }
         results.push({ id: scenario.id, title: scenario.title, failures, report });
     }
+
+    results.sort((a, b) => a.id.localeCompare(b.id));
 
     const summary = {
         at: new Date().toISOString(),
