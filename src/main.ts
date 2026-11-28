@@ -253,9 +253,18 @@ export default class PortalsPlugin extends Plugin {
             }
         };
 
+        // A folder rename fires once per descendant file (13 notes → 14 events).
+        // The bus would collapse them, but only after they have all been queued
+        // and recorded; this keeps it to one request per event batch.
+        let treeRefreshQueued = false;
         const debouncedTreeRefresh = () => {
-            this.renderBus.invalidate('tree:structure', { reason: 'tree refresh' });
-        }
+            if (treeRefreshQueued) return;
+            treeRefreshQueued = true;
+            queueMicrotask(() => {
+                treeRefreshQueued = false;
+                this.renderBus.invalidate('tree:structure', { reason: 'tree refresh' });
+            });
+        };
         // =================================================
         // FOCUS LISTENER
         // =================================================

@@ -144,7 +144,7 @@ Roughly 150 lines, and the piece most likely to break on an Obsidian update.
 |---|---|---|
 | S1 | tree-only render | `view:tree === 1`, `view:all === 0` |
 | S2 | switch portal | `view:tree === 1`, `view:all === 0` |
-| S3 | rename folder with 13 descendants | `panel:clinic <= 1`, `view:all === 0`; fixture restored by `cleanup` |
+| S3 | rename folder with 13 descendants | `panel:clinic <= 1`, `intent:tree:structure <= 2`, `view:all === 0`; fixture restored by `cleanup` |
 | S4 | folder colour change | **no render events** (in-place patch) |
 | S5 | chrome setting | `intent:chrome` recorded, `view:all === 0`, `panel:content === 0` |
 

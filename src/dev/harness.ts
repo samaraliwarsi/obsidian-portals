@@ -117,6 +117,8 @@ const scenarios: Scenario[] = [
             const failures: string[] = [];
             const clinic = count(report, 'panel:clinic');
             if (clinic > 1) failures.push(`panel:clinic rendered ${clinic}× for one rename (cascade)`);
+            const requests = count(report, 'intent:tree:structure');
+            if (requests > 2) failures.push(`rename fired ${requests} tree requests; expected 1–2`);
             if (count(report, 'view:all') !== 0) failures.push(`view:all was ${count(report, 'view:all')}, expected 0`);
             return failures;
         },
