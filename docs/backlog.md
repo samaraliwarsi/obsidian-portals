@@ -25,7 +25,7 @@ a reason it was deferred.
 
 | Item | Why deferred | Effort |
 |---|---|---|
-| In-app harness (`render-harness.md`) | the manual matrix still covers the paths; unit tests cover logic | 1–2 days |
+| CDP driver for unattended harness runs | the in-process harness covers local runs; this only removes the click | 1 day |
 
 ## Documentation
 
