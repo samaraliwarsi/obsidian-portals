@@ -25,6 +25,12 @@ a reason it was deferred.
 |---|---|---|
 | CDP driver for unattended harness runs | the in-process harness covers local runs; this only removes the click | 1 day |
 
+## Open observations (not reproduced)
+
+| Report | Status |
+|---|---|
+| Move file from the context menu occasionally showed no immediate update (test vault, once) | not reproducible; suspect another operation still holding the render queue. Re-open if seen again with a capture. |
+
 ## Documentation
 
 - `settings-render-matrix.md` observations for tab-level settings now read

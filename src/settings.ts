@@ -140,7 +140,8 @@ export const DEFAULT_SETTINGS: SpacesSettings = {
     selectedSpace: null,
     replaceFileExplorer: false,
     pinVaultRoot: false,
-    filePaneColorStyle: 'gradient',
+    // Neutral by default; gradient/solid tint the file pane and are opt-in.
+    filePaneColorStyle: 'none',
     tabColorEnabled: true,
     portalsTabColorsToSummaries: true,
     sortBy: 'name',
