@@ -144,6 +144,52 @@ const scenarios: Scenario[] = [
         expect: report => total(report) === 0 ? [] : [`expected no render events, saw ${total(report)}`],
     },
     {
+        id: 'S7',
+        title: 'hiding an item rebuilds the tree once',
+        setup: async (plugin, view) => {
+            ensureSpace(plugin, 'folder-a', 'folder');
+            delete plugin.settings.hiddenItems['folder-a/two.md'];
+            await selectAndMount(plugin, view, 'folder-a');
+        },
+        run: async (_plugin, view) => {
+            await view.hideItem('folder-a/two.md', true);
+        },
+        cleanup: async plugin => {
+            delete plugin.settings.hiddenItems['folder-a/two.md'];
+            await plugin.saveSettings('tree:structure', { reason: 'harness cleanup' });
+        },
+        expect: report => {
+            const failures: string[] = [];
+            if (count(report, 'view:tree') !== 1) failures.push(`view:tree was ${count(report, 'view:tree')}, expected 1`);
+            if (count(report, 'view:all') !== 0) failures.push(`view:all was ${count(report, 'view:all')}, expected 0`);
+            return failures;
+        },
+    },
+    {
+        id: 'S8',
+        title: 'adding a note renders the tree once',
+        setup: async (plugin, view) => {
+            ensureSpace(plugin, 'folder-a', 'folder');
+            const leftover = plugin.app.vault.getAbstractFileByPath('folder-a/harness-note.md');
+            if (leftover) await plugin.app.vault.delete(leftover);
+            await selectAndMount(plugin, view, 'folder-a');
+        },
+        run: async plugin => {
+            await plugin.app.vault.create('folder-a/harness-note.md', '# harness');
+            await plugin.renderBus.idle();
+        },
+        cleanup: async plugin => {
+            const created = plugin.app.vault.getAbstractFileByPath('folder-a/harness-note.md');
+            if (created) await plugin.app.vault.delete(created);
+        },
+        expect: report => {
+            const failures: string[] = [];
+            if (count(report, 'view:tree') !== 1) failures.push(`view:tree was ${count(report, 'view:tree')}, expected 1`);
+            if (count(report, 'view:all') !== 0) failures.push(`view:all was ${count(report, 'view:all')}, expected 0`);
+            return failures;
+        },
+    },
+    {
         id: 'S6',
         title: '100-note tag portal renders the tree once',
         setup: async (plugin, view) => {

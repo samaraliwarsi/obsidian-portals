@@ -137,6 +137,7 @@ export class AltSidePanelView extends ItemView {
             nameDisplay: this.plugin.settings.tabNameDisplay,
             iconPosition: this.plugin.settings.tabIconPosition,
         });
+        this.applySpaceAccent();
     }
 
     // Selecting a tab updates the strip in place; it never rebuilds the panel.

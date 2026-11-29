@@ -856,6 +856,15 @@ export default class PortalsPlugin extends Plugin {
         }, 150);
     }
 
+    // Bookmarks and hidden both list folders as well as files; their panels only
+    // rebuild when asked, so tree changes leave them stale otherwise.
+    public refreshFolderLists(): void {
+        for (const tabId of ['bookmarks', 'hidden']) {
+            this.refreshSidePortal(tabId);
+            if (this.settings.alternateActiveTab === tabId) this.refreshAltRightPanelContent(tabId);
+        }
+    }
+
     public refreshSidePortal(tabId: string): void {
         // left bottom panel
         if (this.settings.activeSplitTab === tabId) {

@@ -485,6 +485,9 @@ export class PortalsActions {
                     plugin.refreshSidePortal(plugin.settings.alternateActiveTab);
                 } else if (!view.updateSummaryElement({ path })) {
                     view.plugin.renderBus.invalidate('tree:structure', { reason: 'icon change' });
+                } else {
+                    // Bookmarks/hidden list folders too, in their own containers.
+                    view.plugin.refreshFolderLists();
                 }
                 new Notice(`Icon set for ${displayName}`);
             });
@@ -501,6 +504,8 @@ export class PortalsActions {
             plugin.refreshSidePortal(plugin.settings.alternateActiveTab);
         } else if (!view.updateSummaryElement({ path })) {
             view.plugin.renderBus.invalidate('tree:structure', { reason: 'icon removed' });
+        } else {
+            view.plugin.refreshFolderLists();
         }
         new Notice('Custom icon removed');
     }
@@ -535,6 +540,8 @@ export class PortalsActions {
             void plugin.saveData(plugin.settings).then(() => {
                 if (!view.updateSummaryElement({ path: folder.path })) {
                     view.plugin.renderBus.invalidate('tree:structure', { reason: 'folder colour change' });
+                } else {
+                    view.plugin.refreshFolderLists();
                 }
             });
         }, () => {
@@ -575,6 +582,8 @@ export class PortalsActions {
         void plugin.saveData(plugin.settings).then(() => {
             if (!view.updateSummaryElement({ path: folder.path })) {
                 view.plugin.renderBus.invalidate('tree:structure', { reason: 'folder colour reset' });
+            } else {
+                view.plugin.refreshFolderLists();
             }
         });
     }

@@ -158,6 +158,8 @@ Roughly 150 lines, and the piece most likely to break on an Obsidian update.
 | S4 | folder colour change | **no render events** (in-place patch) |
 | S5 | chrome setting | `intent:chrome` recorded, `view:all === 0`, `panel:content === 0` |
 | S6 | 100-note tag portal | `view:tree === 1`, `view:all === 0`; needs the generated corpus |
+| S7 | hide an item | `view:tree === 1`, `view:all === 0`; cleanup unhides |
+| S8 | add a note to the open portal | `view:tree === 1`, `view:all === 0`; cleanup deletes |
 
 ## Assertions worth writing first
 

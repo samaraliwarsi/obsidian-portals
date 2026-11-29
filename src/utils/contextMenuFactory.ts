@@ -324,10 +324,10 @@ export class ContextMenuFactory {
                     new ColorPickerModal(view.app, view.plugin, dummyEl, (color: string) => {
                         view.saveTreeScroll();
                         space.color = color;
-                        // In Portals style with summaries enabled the tree draws these
-                        // colours too, so that case still needs a full repaint.
-                        const intent = view.plugin.tabColorsDriveSummaries() ? 'all' : 'chrome';
-                        void view.plugin.saveSettings(intent, { reason: 'tab colour changed' }).then(() => {
+                        // Reverted to a single full repaint: narrowing this to chrome (or
+                        // chrome + tree) left side panels inconsistent. Reported as a bug
+                        // rather than shipped half-updated.
+                        void view.plugin.saveSettings('all', { reason: 'tab colour changed' }).then(() => {
                             view.refreshTabBarVisuals();
                         });
                     }, () => {
@@ -341,8 +341,7 @@ export class ContextMenuFactory {
                     .onClick(() => {
                         view.saveTreeScroll();
                         space.color = 'transparent';
-                        const intent = view.plugin.tabColorsDriveSummaries() ? 'all' : 'chrome';
-                        void view.plugin.saveSettings(intent, { reason: 'tab colour reset' });
+                        void view.plugin.saveSettings('all', { reason: 'tab colour reset' });
                     }));
             }
         }

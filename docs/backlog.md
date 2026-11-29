@@ -7,9 +7,7 @@ a reason it was deferred.
 
 | Item | Why deferred | Effort |
 |---|---|---|
-| `AppearanceRulesModal` → `invalidate('tree:appearance')` instead of calling `refreshFileAppearances()` directly | works today; the change is for observability (it would appear in captures) | 10 min |
-| Tab colour while summaries are enabled: `chrome` + `tree:structure` instead of `all` | correctness first; two intents need testing together | 1 h |
-| Virtualise large tag portals (100+ files ≈ 50–70 ms build) | structural change; current cost is acceptable | 1–2 days |
+| Virtualise large tag portals | harness S6 measures ~19 ms for 100 rows, so this only matters at several hundred | 1–2 days |
 | Panel scroll across restarts | session-only was accepted; persisting invites stale offsets | 2 h |
 
 ## Modals and popovers

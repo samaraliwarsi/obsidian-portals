@@ -149,6 +149,8 @@ export class RenderBus {
                     if (!options.skipScrollSave) view.saveTreeScroll();
                     view.render('tree');
                 }
+                // Folder lists in the side panels render independently of the tree.
+                this.plugin.refreshFolderLists();
                 break;
             case 'tree:appearance':
                 this.patchRows(views, options.files);

@@ -1195,6 +1195,7 @@ export class PortalsView extends ItemView {
     public async hideItem(key: string, silent = false) {
         this.plugin.settings.hiddenItems[key] = true;
         await this.plugin.saveSettings('tree:structure', { reason: 'hidden items changed' });
+        this.plugin.refreshSidePortal('hidden');
         this.plugin.refreshAltRightPanelContent('hidden');
         if (!silent) new Notice('Item hidden');
     }
@@ -1202,6 +1203,7 @@ export class PortalsView extends ItemView {
     public async unhideItem(key: string) {
         delete this.plugin.settings.hiddenItems[key];
         await this.plugin.saveSettings('tree:structure', { reason: 'hidden items changed' });
+        this.plugin.refreshSidePortal('hidden');
         this.plugin.refreshAltRightPanelContent('hidden');
         new Notice(`Unhidden: ${key}`);
     }
@@ -1209,6 +1211,7 @@ export class PortalsView extends ItemView {
     public async unhideAllItems() {
         this.plugin.settings.hiddenItems = {};
         await this.plugin.saveSettings('tree:structure', { reason: 'hidden items changed' });
+        this.plugin.refreshSidePortal('hidden');
         this.plugin.refreshAltRightPanelContent('hidden');
         new Notice('All items unhidden');
     }

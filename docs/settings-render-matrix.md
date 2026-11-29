@@ -15,21 +15,21 @@ Status: `ok` verified · `wired` verified through a narrow intent · `?` unteste
 
 | Setting | Capture command | Should invalidate | Observed | Status |
 |---|---|---|---|---|
-| `spaces` add/remove | `capture("S-add-portal", 10)` | `all` | full rebuild | ok |
-| `tabBarOrder` | `capture("S-reorder-portal-tabs", 10)` | `chrome` | full rebuild | ok |
-| `portalStacks` add/remove/collapse | `capture("S-stack-collapse", 10)` | `chrome` | full rebuild | ok |
-| `tabNameDisplay` | `capture("S-tab-name-display", 10)` | `chrome` | full rebuild | ok |
-| `tabColorEnabled` | `capture("S-tab-colors", 10)` | `chrome` | full rebuild | ok |
-| `tabIconPosition` | `capture("S-tab-icon-position", 10)` | `chrome` | full rebuild | ok |
-| `stackIconPosition` | `capture("S-stack-icon-position", 10)` | `chrome` | full rebuild | ? inferred |
-| `hideStackNames` | `capture("S-hide-stack-names", 10)` | `chrome` | full rebuild | ? inferred |
-| `showStackCount` | `capture("S-stack-count", 10)` | `chrome` | full rebuild | ? inferred |
-| `stackIconAccent` | `capture("S-stack-accent", 10)` | `chrome` | full rebuild | ? inferred |
-| `stackAutoCollapse` | `capture("S-stack-auto-collapse", 10)` | none (behaviour) | full rebuild | ok |
-| `compactTabs` | `capture("S-compact-tabs", 10)` | `chrome` | full rebuild | ? partial |
-| `showQuickTabNumbersOnTabs` | `capture("S-quick-tab-badge", 10)` | `chrome` | full rebuild | ok |
-| `customIcons` tab/stack | `capture("S-custom-icon", 10)` | `chrome` | `refreshTabBarVisuals` | ok |
-| `customColors` tab/stack | `capture("S-custom-color", 10)` | `chrome` | `refreshTabBarVisuals` | ok |
+| `spaces` add/remove | `capture("S-add-portal", 10)` | `chrome` (first portal: `all`) | `intent:chrome` | ok |
+| `tabBarOrder` | `capture("S-reorder-portal-tabs", 10)` | `chrome` | `intent:chrome` | ok |
+| `portalStacks` add/remove/collapse | `capture("S-stack-collapse", 10)` | `chrome` | `intent:chrome` | ok |
+| `tabNameDisplay` | `capture("S-tab-name-display", 10)` | `chrome` | `intent:chrome` | ok |
+| `tabColorEnabled` | `capture("S-tab-colors", 10)` | `all` (also recolours summaries) | `intent:all` | ok |
+| `tabIconPosition` | `capture("S-tab-icon-position", 10)` | `chrome` | `intent:chrome` | ok |
+| `stackIconPosition` | `capture("S-stack-icon-position", 10)` | `chrome` | `intent:chrome` | ok |
+| `hideStackNames` | `capture("S-hide-stack-names", 10)` | `chrome` | `intent:chrome` | ok |
+| `showStackCount` | `capture("S-stack-count", 10)` | `chrome` | `intent:chrome` | ok |
+| `stackIconAccent` | `capture("S-stack-accent", 10)` | `chrome` | `intent:chrome` | ok |
+| `stackAutoCollapse` | `capture("S-stack-auto-collapse", 10)` | `chrome` | `intent:chrome` | ok |
+| `compactTabs` | `capture("S-compact-tabs", 10)` | `chrome` | `intent:chrome` | ok |
+| `showQuickTabNumbersOnTabs` | `capture("S-quick-tab-badge", 10)` | `chrome` | `intent:chrome` | ok |
+| `customIcons` tab/stack | `capture("S-custom-icon", 10)` | `chrome` | `intent:chrome` | ok |
+| `customColors` tab/stack | `capture("S-custom-color", 10)` | `all` — narrowed intents left side panels inconsistent, reported | `intent:all` | ok |
 
 ## Side tab strips (left and right)
 

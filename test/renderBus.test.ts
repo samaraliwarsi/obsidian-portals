@@ -31,6 +31,7 @@ function harness(): Harness {
         rebuildAltSidePanels: () => {},
         refreshSidePortal: (id: string) => { calls.panels.push(id); },
         refreshAltRightPanelContent: (id: string) => { calls.alt.push(id); },
+        refreshFolderLists: () => {},
     };
     return { bus: new RenderBus(plugin as never), calls, busy };
 }
