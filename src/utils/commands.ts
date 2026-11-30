@@ -169,6 +169,10 @@ export function registerAllCommands (plugin: PortalsPlugin) {
         id: 'open-alt-side-panel',
         name: 'Open right side panel (alt side portal)',
         callback: () => {
+            if (!plugin.settings.sidePanelEnabled) {
+                new Notice('Side portals are disabled. Enable them in Portals settings.');
+                return;
+            }
             const rightSplit = plugin.app.workspace.rightSplit;
             if (!rightSplit) return;
             if (rightSplit.collapsed) rightSplit.expand();

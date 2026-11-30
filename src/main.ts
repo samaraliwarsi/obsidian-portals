@@ -94,6 +94,9 @@ export default class PortalsPlugin extends Plugin {
         registerHarness(this);
 
         this.app.workspace.onLayoutReady(() => {
+            // A restored workspace can bring the right panel back even though side
+            // portals are switched off; the toggle is global.
+            this.closeAltSidePanelsIfDisabled();
             // The metadata cache is not ready during onload, so the reminder map
             // built there is empty and the panel shows nothing until a change.
             this.rebuildReminderDatesCache();

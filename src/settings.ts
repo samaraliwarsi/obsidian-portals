@@ -151,6 +151,8 @@ export const DEFAULT_SETTINGS: SpacesSettings = {
     secondaryPanelHeight: 200,
     lastExpandedHeight: 200,
     secondaryPanelCollapsed: false,
+    // Bottom-left side portal (Recent, Bookmarks…). On by default: it is part of
+    // the main view, not a separate panel the plugin opens on its own.
     sidePanelEnabled: true,
     recentFilesList: [],
     splitViewTabs: ['recent', 'context-notes', 'bookmarks', 'journal', 'hidden', 'properties', 'trash', 'reminders'], // left by default
@@ -219,8 +221,8 @@ export const DEFAULT_SETTINGS: SpacesSettings = {
     enableAutoBackup: false,
     backupFolderPath: '',
     toggleSettingsSync: true,
-    alternateSideTabs: [],
-    alternateActiveTab: '',
+    alternateSideTabs: ['recent'],
+    alternateActiveTab: 'recent',
     registerPortalsInCmdPalette: true,
     reminderProperty: 'remind_at',
     previousReminderProperty: '',
@@ -312,6 +314,10 @@ export class SpacesSettingTab extends PluginSettingTab {
         }
         if (key === 'sidePanelEnabled' && value === false) {
             this.plugin.settings.secondaryPanelCollapsed = true;
+        }
+        if (key === 'sidePanelEnabled' && value === true) {
+            // Switching side portals back on should show the panel, not a 42px strip.
+            this.plugin.settings.secondaryPanelCollapsed = false;
         }
         if (key === 'enableContextNotes' && value === false) {
             this.plugin.settings.contextNoteFollowActive = 'off';
