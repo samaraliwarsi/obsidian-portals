@@ -153,6 +153,21 @@ export class TreeEventHelpers {
         });
     }
 
+    // External drops choose a free name in the target folder: "photo.png",
+    // "photo 1.png", "photo 2.png"…
+    static uniqueChildPath(exists: (path: string) => boolean, folderPath: string, name: string): string {
+        const join = (candidate: string) => folderPath ? `${folderPath}/${candidate}` : candidate;
+        if (!exists(join(name))) return join(name);
+        const dot = name.lastIndexOf('.');
+        const stem = dot > 0 ? name.slice(0, dot) : name;
+        const extension = dot > 0 ? name.slice(dot) : '';
+        for (let i = 1; i < 1000; i++) {
+            const candidate = join(`${stem} ${i}${extension}`);
+            if (!exists(candidate)) return candidate;
+        }
+        return join(name);
+    }
+
     static attachDragStart(
         el: HTMLElement,
         path: string

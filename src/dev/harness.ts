@@ -212,6 +212,65 @@ const scenarios: Scenario[] = [
         },
     },
     {
+        id: 'S9',
+        title: 'moving a file renders the tree once',
+        setup: async (plugin, view) => {
+            ensureSpace(plugin, 'folder-a', 'folder');
+            ensureSpace(plugin, 'folder-b', 'folder');
+            // Restore the fixture if a previous run died mid-move.
+            const stray = plugin.app.vault.getAbstractFileByPath('folder-b/two.md');
+            if (stray) await plugin.app.vault.rename(stray, 'folder-a/two.md');
+            await selectAndMount(plugin, view, 'folder-a');
+        },
+        run: async plugin => {
+            const file = plugin.app.vault.getAbstractFileByPath('folder-a/two.md');
+            if (!file) throw new Error('folder-a/two.md missing');
+            await plugin.app.vault.rename(file, 'folder-b/two.md');
+            await plugin.renderBus.idle();
+        },
+        cleanup: async plugin => {
+            const moved = plugin.app.vault.getAbstractFileByPath('folder-b/two.md');
+            if (moved) await plugin.app.vault.rename(moved, 'folder-a/two.md');
+        },
+        expect: report => {
+            const failures: string[] = [];
+            if (count(report, 'view:tree') !== 1) failures.push(`view:tree was ${count(report, 'view:tree')}, expected 1`);
+            if (count(report, 'view:all') !== 0) failures.push(`view:all was ${count(report, 'view:all')}, expected 0`);
+            return failures;
+        },
+    },
+    {
+        id: 'S10',
+        title: 'renaming a non-markdown file refreshes the tree',
+        setup: async (plugin, view) => {
+            ensureSpace(plugin, 'folder-a', 'folder');
+            for (const path of ['folder-a/harness.png', 'folder-a/harness-renamed.png']) {
+                const leftover = plugin.app.vault.getAbstractFileByPath(path);
+                if (leftover) await plugin.app.vault.delete(leftover);
+            }
+            await plugin.app.vault.createBinary('folder-a/harness.png', new Uint8Array([137, 80, 78, 71]).buffer);
+            await selectAndMount(plugin, view, 'folder-a');
+        },
+        run: async plugin => {
+            const image = plugin.app.vault.getAbstractFileByPath('folder-a/harness.png');
+            if (!image) throw new Error('folder-a/harness.png missing');
+            await plugin.app.vault.rename(image, 'folder-a/harness-renamed.png');
+            await plugin.renderBus.idle();
+        },
+        cleanup: async plugin => {
+            for (const path of ['folder-a/harness.png', 'folder-a/harness-renamed.png']) {
+                const leftover = plugin.app.vault.getAbstractFileByPath(path);
+                if (leftover) await plugin.app.vault.delete(leftover);
+            }
+        },
+        expect: report => {
+            const failures: string[] = [];
+            if (count(report, 'view:tree') !== 1) failures.push(`view:tree was ${count(report, 'view:tree')}, expected 1`);
+            if (count(report, 'view:all') !== 0) failures.push(`view:all was ${count(report, 'view:all')}, expected 0`);
+            return failures;
+        },
+    },
+    {
         id: 'S5',
         title: 'chrome setting does not rebuild the view',
         run: async plugin => { await plugin.saveSettings('chrome', { reason: 'harness' }); },

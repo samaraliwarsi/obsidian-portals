@@ -160,6 +160,8 @@ Roughly 150 lines, and the piece most likely to break on an Obsidian update.
 | S6 | 100-note tag portal | `view:tree === 1`, `view:all === 0`; needs the generated corpus |
 | S7 | hide an item | `view:tree === 1`, `view:all === 0`; cleanup unhides |
 | S8 | add a note to the open portal | `view:tree === 1`, `view:all === 0`; cleanup deletes |
+| S9 | move a file to another folder | `view:tree === 1`, `view:all === 0`; cleanup moves it back |
+| S10 | rename a non-markdown file | `view:tree === 1`, `view:all === 0`; catches the missing image branch |
 
 ## Assertions worth writing first
 

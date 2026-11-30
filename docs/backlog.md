@@ -29,7 +29,7 @@ a reason it was deferred.
 
 | Report | Status |
 |---|---|
-| Move file from the context menu occasionally showed no immediate update (test vault, once) | not reproducible; suspect another operation still holding the render queue. Re-open if seen again with a capture. |
+| Move file showed no immediate update for the first attempts (test vault) | **Fixed**: pressing Enter in the inline rename without changing the name skipped cleanup, leaving `renaming = true`; `isBusy()` then deferred every render until an unrelated click. Both rename paths now clean up on the unchanged-name return, and `isBusy()` self-heals a stale flag. |
 
 ## Documentation
 

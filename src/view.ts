@@ -21,6 +21,7 @@ import { destroContextRenderer, destroySidePanelRenderer, getContextRenderer, re
 import { AltSidePanelView, VIEW_TYPE_ALT_SIDE_PANEL } from './renderers/RightSideView';
 import { getFrontmatterTags } from './utils/tagHelpers';
 import { beginRender, endRender } from './pipeline/probe';
+import { TreeEventHelpers } from './utils/treeEventHelpers';
 import { Rows } from './pipeline/rows';
 
 const MIN_EXPANDED_HEIGHT = 150;
@@ -1693,6 +1694,11 @@ export class PortalsView extends ItemView {
 
     // True while a rebuild would destroy a node the user is interacting with.
     public isBusy(): boolean {
+        // Self-heal a stale rename flag: if the input is gone, nothing is being
+        // edited, and a stuck flag would defer every render indefinitely.
+        if (this.renaming && !this.containerEl.querySelector('.portals-inline-rename')) {
+            this.renaming = false;
+        }
         return this.renaming || this.isDraggingTab;
     }
 
@@ -2392,6 +2398,30 @@ export class PortalsView extends ItemView {
                 e.preventDefault();
                 e.stopPropagation();
                 el.removeClass('drag-over');
+
+                // External drop (OS, another app): the payload is files, not a
+                // Portals drag path. Import them into this folder.
+                const incoming = Array.from(e.dataTransfer?.files ?? []);
+                if (incoming.length > 0) {
+                    let added = 0;
+                    for (const dropped of incoming) {
+                        const target = TreeEventHelpers.uniqueChildPath(
+                            candidate => this.app.vault.getAbstractFileByPath(candidate) !== null,
+                            folder.path,
+                            dropped.name,
+                        );
+                        try {
+                            await this.app.vault.createBinary(target, await dropped.arrayBuffer());
+                            added++;
+                        } catch (error) {
+                            console.error('Import failed:', error);
+                            new Notice(`Failed to import ${dropped.name}`);
+                        }
+                    }
+                    if (added > 0) new Notice(`Added ${added} file(s) to ${folder.name}`);
+                    return;
+                }
+
                 const filePath = e.dataTransfer?.getData('text/plain');
                 if (!filePath) return;
                 const file = this.app.vault.getAbstractFileByPath(filePath);

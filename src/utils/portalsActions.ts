@@ -663,7 +663,7 @@ export class PortalsActions {
 
         const input = PortalsActions.createRenameInput(base, (newBase) => {
             (async () => {
-                if (!newBase || newBase === base) return;
+                if (!newBase || newBase === base) { cleanup(); return; }
                 let newName: string;
                 if (isMd) newName = newBase + '.' + file.extension;
                 else newName = hideExtension ? newBase + '.' + file.extension : newBase;
@@ -725,7 +725,7 @@ export class PortalsActions {
 
         const input = PortalsActions.createRenameInput(folder.name, (newName) => {
             (async () => {
-                if (!newName || newName === folder.name) return;
+                if (!newName || newName === folder.name) { cleanup(); return; }
                 const parent = folder.parent?.path || '';
                 const newPath = parent ? `${parent}/${newName}` : newName;
                 view.saveTreeScroll();

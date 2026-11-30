@@ -367,6 +367,12 @@ export default class PortalsPlugin extends Plugin {
                     debouncedTreeRefresh();
 
                     refreshPanelsCoalesced();
+                } else {
+                    // Non-markdown files (images, canvases, bases) are rows too. This
+                    // branch was missing, so a renamed image kept its old path in the
+                    // tree and drag/drop silently resolved to nothing.
+                    debouncedTreeRefresh();
+                    refreshPanelsCoalesced();
                 }
 
                 // 2. Recent files & journal marks logic (moved from separated block)

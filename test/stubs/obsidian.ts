@@ -19,6 +19,16 @@ export class TFolder extends TAbstractFile {
 
 export const Platform = { isMobile: false };
 
+export class Component {
+    registerEvent(ref: unknown): void { void ref; }
+    registerDomEvent(): void { /* no-op */ }
+    registerInterval(id: number): void { void id; }
+}
+
+export const MarkdownRenderer = {
+    render: async (): Promise<void> => { /* no-op */ },
+};
+
 export class Notice {
     constructor(message?: string) { void message; }
 }
