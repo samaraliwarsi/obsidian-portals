@@ -350,7 +350,11 @@ export class ContextMenuFactory {
         menu.addItem(item => item
             .setTitle('Add to new stack')
             .setIcon('stack')
-            .onClick(() => view.createNewStackWithPortal(space)));
+            .onClick(() => {
+                view.createNewStackWithPortal(space);
+                // Submenus do not always dismiss themselves on mobile.
+                menu.hide();
+            }));
 
         const otherStacks = view.plugin.settings.portalStacks.filter(s => s.id !== space.stackId);
         if (otherStacks.length > 0) {
@@ -364,7 +368,10 @@ export class ContextMenuFactory {
                         .onClick(() => {
                             space.stackId = stack.id;
                             view.rebuildTabBarOrder();
-                            void view.plugin.saveSettings('chrome', { reason: 'tab appearance' });
+                            // Close once the stack assignment is committed: on mobile
+                            // a submenu item can leave both menus on screen.
+                            void view.plugin.saveSettings('chrome', { reason: 'tab appearance' })
+                                .then(() => menu.hide());
                         }));
                 }
             });
@@ -380,7 +387,8 @@ export class ContextMenuFactory {
                     if (!view.plugin.settings.tabBarOrder.includes(compositeKey)) {
                         view.plugin.settings.tabBarOrder.push(compositeKey);
                     }
-                    void view.plugin.saveSettings('chrome', { reason: 'tab appearance' });
+                    void view.plugin.saveSettings('chrome', { reason: 'tab appearance' })
+                        .then(() => menu.hide());
                 }));
         }
 
