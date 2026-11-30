@@ -229,7 +229,7 @@ export const DEFAULT_SETTINGS: SpacesSettings = {
     reminderTabNotification: true,
     reminderTreeIndicator: 'dynamic',
     reminderSectionStates: { overdue: true, today: true, upcoming: true, later: true },
-    reminderStartupNotification: 'notice',
+    reminderStartupNotification: 'none',
     autoCollapseTree: false,
     dateDisplayFormat: 'YYYY-MM-DD',
     appearanceRules: [],
