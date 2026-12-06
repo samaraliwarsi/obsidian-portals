@@ -8,3 +8,7 @@ export function getLocalItem(key: string): string | null {
 export function setLocalItem(key: string, value: string): void {
     _ls?.setItem(key, value);
 }
+
+export function removeLocalItem(key: string): void {
+    _ls?.removeItem(key);
+}

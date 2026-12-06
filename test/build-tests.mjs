@@ -13,6 +13,7 @@ const entries = [
     'test/dateHelpers.test.ts',
     'test/tagHelpers.test.ts',
     'test/treeEventHelpers.test.ts',
+    'test/deviceDensity.test.ts',
     'test/sectionsRenderer.test.ts',
 ];
 

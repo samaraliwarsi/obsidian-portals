@@ -84,7 +84,7 @@ export class AltSidePanelView extends ItemView {
         this.contentEl.empty();
 
         const header = this.contentEl.createDiv({ cls: 'portals-secondary-header' });
-        header.toggleClass('portals-compact-tabs', this.plugin.settings.compactTabs);
+        header.toggleClass('portals-compact-tabs', this.plugin.compactTabsOn());
         const tabContainer = header.createDiv({ cls: 'portals-split-tabs' });
 
         this.stripSortable = renderSideTabs(tabContainer, this.plugin, {
@@ -93,7 +93,7 @@ export class AltSidePanelView extends ItemView {
             rootColor: this.getRootAccentColor(),
             nameDisplay: this.plugin.settings.tabNameDisplay,
             iconPosition: this.plugin.settings.tabIconPosition,
-            compact: this.plugin.settings.compactTabs,
+            compact: this.plugin.compactTabsOn(),
             showTooltip: (text, el, delay) => this.mainView?.showTooltip(text, el, delay),
             hideTooltip: (delay) => this.mainView?.hideTooltip(delay),
             onSelect: (tabId) => this.switchTab(tabId),
@@ -128,7 +128,7 @@ export class AltSidePanelView extends ItemView {
             this.refresh();
             return;
         }
-        const compact = this.plugin.settings.compactTabs;
+        const compact = this.plugin.compactTabsOn();
         header.toggleClass('portals-compact-tabs', compact);
         strip.toggleClass('portals-compact-tabs', compact);
         updateSideTabs(strip, {
@@ -180,7 +180,7 @@ export class AltSidePanelView extends ItemView {
     private applyActiveTab(activeTabId: string): void {
         // Header-level look lives outside the tabs, so sync it on every refresh
         // rather than only when the strip is rebuilt.
-        const compact = this.plugin.settings.compactTabs;
+        const compact = this.plugin.compactTabsOn();
         const header = this.contentEl.querySelector<HTMLElement>('.portals-secondary-header');
         if (header) header.toggleClass('portals-compact-tabs', compact);
 

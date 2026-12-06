@@ -1,4 +1,5 @@
-import { Notice, Platform, TFolder, ToggleComponent, type Setting, type SettingDefinitionItem, type SettingGroupItem } from "obsidian";
+import { Notice, Platform, TFolder, ToggleComponent, setIcon, type Setting, type SettingDefinitionItem, type SettingGroupItem } from "obsidian";
+import { clearDeviceOverride, readDeviceOverride, writeDeviceOverride, type DeviceDensityKey } from "../deviceDensity";
 import { DEFAULT_SETTINGS, type SpacesSettings, type SpacesSettingTab } from "../../settings";
 import { IconPickerModal } from "../../modals/native/iconPicker";
 import { AddPortalModal } from "../../modals/addPortalModal";
@@ -42,7 +43,7 @@ function buildExplorerPage(tab: SpacesSettingTab): SettingDefinitionItem[] {
         {
             name: 'Compact tree view',
             desc: 'Reduce vertical spacing and summary heights in the folder or tag tree. Does not apply to side portal.',
-            control: { type: 'toggle', key: 'compactTree' }
+            render: (setting) => renderDeviceDensityToggle(setting, tab, 'compactTree')
         },
         {
             name: 'Auto-collapse folders and tags',
@@ -154,7 +155,7 @@ function buildPortalTabsPage(tab: SpacesSettingTab): SettingDefinitionItem[] {
                 {
                     name: 'Compact tabs',
                     desc: 'Reduce padding and font size for portal, side portal tabs and stack headers.',
-                    control: { type: 'toggle', key: 'compactTabs' }
+                    render: (setting) => renderDeviceDensityToggle(setting, tab, 'compactTabs')
                 },
                 {
                     name: 'Tab name display',
@@ -891,6 +892,54 @@ function renderAddPortalButton(setting: Setting, tab: SpacesSettingTab): void {
             void plugin.saveSettings(firstPortal ? 'all' : 'chrome', { reason: 'portal added from settings' })
                 .then(() => tab.activeTabsRefresher?.());
         }).open();
+    });
+}
+
+// Density settings can be synced or kept per device. Cloud-check = the value is
+// in data.json; cloud-off = it lives in localStorage and the global key is
+// removed, so a bigger screen can stay compact without shrinking the laptop.
+function renderDeviceDensityToggle(setting: Setting, tab: SpacesSettingTab, key: DeviceDensityKey): void {
+    const plugin = tab.plugin;
+    setting.controlEl.empty();
+    const effective = (): boolean => readDeviceOverride(key) ?? plugin.settings[key];
+
+    const toggle = new ToggleComponent(setting.controlEl);
+    toggle.setValue(effective());
+    toggle.onChange(async (next) => {
+        if (readDeviceOverride(key) !== null) {
+            writeDeviceOverride(key, next);
+            plugin.renderBus.invalidate(key === 'compactTabs' ? 'chrome' : 'tree:structure', { reason: 'device density' });
+            return;
+        }
+        await tab.setControlValue(key, next);
+    });
+
+    const cloud = setting.controlEl.createEl('button', { cls: 'clickable-icon portals-cloud-toggle' });
+    const paint = () => {
+        const local = readDeviceOverride(key) !== null;
+        setIcon(cloud, local ? 'cloud-off' : 'cloud-check');
+        cloud.setAttribute('aria-label', local
+            ? 'This device only — click to sync with other devices'
+            : 'Synced — click to keep this device only');
+    };
+    paint();
+
+    cloud.addEventListener('click', () => {
+        const local = readDeviceOverride(key);
+        const settings = plugin.settings as unknown as Record<string, unknown>;
+        if (local === null) {
+            // Keep the synced value in data.json: other devices may still use it.
+            // This device simply stops reading it, and writes nothing to disk.
+            writeDeviceOverride(key, effective());
+        } else {
+            // Taking the device value back into the synced settings.
+            settings[key] = local;
+            clearDeviceOverride(key);
+            void plugin.saveData(plugin.settings);
+        }
+        paint();
+        toggle.setValue(effective());
+        plugin.renderBus.invalidate(key === 'compactTabs' ? 'chrome' : 'tree:structure', { reason: 'device density mode' });
     });
 }
 

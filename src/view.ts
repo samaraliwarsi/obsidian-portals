@@ -496,7 +496,7 @@ export class PortalsView extends ItemView {
 
         const filePlus = summary.createSpan({ cls: 'portals-action-icons' });
         this.plugin.renderPluginIcon(filePlus, 'file-plus' );
-        if (this.plugin.settings.compactTree) {
+        if (this.plugin.compactTreeOn()) {
             filePlus.addClass('portals-action-icons-compact');
         } else {
             filePlus.removeClass('portals-action-icons-compact');
@@ -514,7 +514,7 @@ export class PortalsView extends ItemView {
 
         const folderPlus = summary.createSpan({ cls: 'portals-action-icons' });
         this.plugin.renderPluginIcon(folderPlus, 'folder-plus');
-        if (this.plugin.settings.compactTree) {
+        if (this.plugin.compactTreeOn()) {
             folderPlus.addClass('portals-action-icons-compact');
         } else {
             folderPlus.removeClass('portals-action-icons-compact');
@@ -1735,10 +1735,10 @@ export class PortalsView extends ItemView {
         })();
 
         const header = this.containerEl.querySelector<HTMLElement>('.portals-secondary-header');
-        if (header) header.toggleClass('portals-compact-tabs', this.plugin.settings.compactTabs);
+        if (header) header.toggleClass('portals-compact-tabs', this.plugin.compactTabsOn());
         const strip = header?.querySelector<HTMLElement>('.portals-split-tabs');
         if (strip) {
-            strip.toggleClass('portals-compact-tabs', this.plugin.settings.compactTabs);
+            strip.toggleClass('portals-compact-tabs', this.plugin.compactTabsOn());
             updateSideTabs(strip, {
                 activeTabId: this.plugin.settings.activeSplitTab,
                 rootColor,
@@ -1796,7 +1796,7 @@ export class PortalsView extends ItemView {
                 // Tree content area (scrollable)
                 const treeContainer = mainPanel.createDiv({ cls: 'portals-tree-container' });
                 treeContainer.addClass(`portals-tree-style-${this.plugin.settings.treeStyle}`);
-                if (this.plugin.settings.compactTree) {
+                if (this.plugin.compactTreeOn()) {
                     treeContainer.addClass('portals-compact-tree');
                 }
                 if (this.plugin.settings.boldFolderNames) {
@@ -1813,11 +1813,11 @@ export class PortalsView extends ItemView {
 
                 // Header with tabs and collapse icon
                 const secondaryHeader = secondaryPanel.createDiv({ cls: 'portals-secondary-header' });
-                secondaryHeader.toggleClass('portals-compact-tabs', this.plugin.settings.compactTabs);
+                secondaryHeader.toggleClass('portals-compact-tabs', this.plugin.compactTabsOn());
 
                 // Tab container
                 const tabContainer = secondaryHeader.createDiv({ cls: 'portals-split-tabs' });
-                tabContainer.toggleClass('portals-compact-tabs', this.plugin.settings.compactTabs);
+                tabContainer.toggleClass('portals-compact-tabs', this.plugin.compactTabsOn());
 
                 const tabs = this.plugin.settings.splitViewTabs || ['recent'];
                 const activeTab = this.plugin.settings.activeSplitTab || 'recent';
@@ -1836,7 +1836,7 @@ export class PortalsView extends ItemView {
                     rootColor: rootColor ?? null,
                     nameDisplay: this.plugin.settings.tabNameDisplay,
                     iconPosition: this.plugin.settings.tabIconPosition,
-                    compact: this.plugin.settings.compactTabs,
+                    compact: this.plugin.compactTabsOn(),
                     showTooltip: (text, el, delay) => this.showTooltip(text, el, delay),
                     hideTooltip: (delay) => this.hideTooltip(delay),
                     onSelect: (tabId) => {
@@ -2030,7 +2030,7 @@ export class PortalsView extends ItemView {
         tabBar.className = 'portals-tab-bar';
         if (replaceTarget?.parentElement === parent) parent.replaceChild(tabBar, replaceTarget);
         else parent.prepend(tabBar);
-        tabBar.toggleClass('portals-compact-tabs', this.plugin.settings.compactTabs);
+        tabBar.toggleClass('portals-compact-tabs', this.plugin.compactTabsOn());
 
         const tabBarItems: TabBarItem[] = [];
         const seenCompositeKeys = new Set<string>();

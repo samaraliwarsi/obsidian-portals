@@ -17,6 +17,7 @@ import { getDaysDifference, parseLocalDate } from './utils/dateHelpers';
 import type { Frontmatter } from './types';
 import { RemindersStartupModal } from './modals/native/remindersStartupModal';
 import { RenderBus } from './pipeline/renderBus';
+import { readDeviceOverride } from './utils/deviceDensity';
 import { registerHarness } from './dev/harness';
 import type { InvalidateOptions, RenderIntent } from './pipeline/renderBus';
 
@@ -656,6 +657,15 @@ export default class PortalsPlugin extends Plugin {
     // The Portals style has always painted folder/tag summaries (and side-panel
     // accents) with the tab colour. That is now opt-out: tab colours stay on tabs
     // unless this says otherwise.
+    // Density settings can be overridden per device (cloud-off in settings).
+    public compactTabsOn(): boolean {
+        return readDeviceOverride('compactTabs') ?? this.settings.compactTabs;
+    }
+
+    public compactTreeOn(): boolean {
+        return readDeviceOverride('compactTree') ?? this.settings.compactTree;
+    }
+
     public tabColorsDriveSummaries(): boolean {
         return this.settings.treeStyle === 'portals'
             && this.settings.tabColorEnabled
