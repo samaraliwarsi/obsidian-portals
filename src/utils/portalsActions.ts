@@ -338,34 +338,67 @@ export class PortalsActions {
         }
         new SelectFolderModal(app, (targetFolder) => {
             void (async () => {
-                let movedCount = 0;
-                for (const path of paths) {
-                    const item = app.vault.getAbstractFileByPath(path);
-                    if (!item) continue;
-                    const newPath = `${targetFolder.path}/${item.name}`;
-                    if (app.vault.getAbstractFileByPath(newPath)) {
-                        new Notice(`${item.name} already exists in destination, skipped.`);
-                        continue;
-                    }
-                    try {
-                        await app.vault.rename(item, newPath);
-                        movedCount++;
-                        if (plugin.settings.customIcons[path]) {
-                            plugin.settings.customIcons[newPath] = plugin.settings.customIcons[path];
-                            delete plugin.settings.customIcons[path];
-                        }
-                    } catch (err) {
-                        console.error(err);
-                        new Notice(`Failed to move ${item.name}`);
-                    }
-                }
-                void plugin.saveData(plugin.settings).then(() => {
-                    view.clearSelection();
-                    view.plugin.renderBus.invalidate('tree:structure', { reason: 'file action' });
-                    new Notice(`Moved ${movedCount} item(s) to ${targetFolder.path}`);
-                });
+                const movedCount = await PortalsActions.movePathsToFolder(app, plugin, view, paths, targetFolder);
+                await plugin.saveData(plugin.settings);
+                view.clearSelection();
+                view.plugin.renderBus.invalidate('tree:structure', { reason: 'file action' });
+                new Notice(`Moved ${movedCount} item(s) to ${targetFolder.path}`);
             })();
         }).open();
+    }
+
+    // The move itself, without the folder picker, so it can be driven directly.
+    // Files and folders go through the same path; a folder is rejected when the
+    // destination is inside it.
+    static async movePathsToFolder(
+        app: App,
+        plugin: PortalsPlugin,
+        _view: PortalsView,
+        paths: string[],
+        targetFolder: TFolder,
+    ): Promise<number> {
+        // Selecting a folder also lets its children be selected. Moving both would
+        // rename the children out of the folder first, then move an emptied folder —
+        // so keep only the outermost selection; the folder move carries the rest.
+        const selectedFolders = paths
+            .map(path => app.vault.getAbstractFileByPath(path))
+            .filter((item): item is TFolder => item instanceof TFolder);
+        const effectivePaths = paths.filter(path =>
+            !selectedFolders.some(folder => path !== folder.path && path.startsWith(folder.path + '/')),
+        );
+
+        let movedCount = 0;
+        for (const path of effectivePaths) {
+            const item = app.vault.getAbstractFileByPath(path);
+            if (!item) continue;
+
+            if (item instanceof TFolder) {
+                const destination = targetFolder.path;
+                if (destination === item.path || destination.startsWith(item.path + '/')) {
+                    new Notice(`Cannot move ${item.name} into itself`);
+                    continue;
+                }
+            }
+
+            const newPath = targetFolder.path ? `${targetFolder.path}/${item.name}` : item.name;
+            if (app.vault.getAbstractFileByPath(newPath)) {
+                new Notice(`${item.name} already exists in destination, skipped.`);
+                continue;
+            }
+
+            try {
+                await app.vault.rename(item, newPath);
+                movedCount++;
+                if (plugin.settings.customIcons[path]) {
+                    plugin.settings.customIcons[newPath] = plugin.settings.customIcons[path];
+                    delete plugin.settings.customIcons[path];
+                }
+            } catch (err) {
+                console.error(err);
+                new Notice(`Failed to move ${item.name}`);
+            }
+        }
+        return movedCount;
     }
 
     static async createFolderFromSelected(app: App, plugin: PortalsPlugin, view: PortalsView): Promise<void> {

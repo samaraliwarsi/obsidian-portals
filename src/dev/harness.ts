@@ -271,6 +271,59 @@ const scenarios: Scenario[] = [
         },
     },
     {
+        id: 'S11',
+        title: 'moving a folder and a file together moves both',
+        setup: async (plugin, view) => {
+            ensureSpace(plugin, 'folder-a', 'folder');
+            ensureSpace(plugin, 'folder-b', 'folder');
+            for (const path of ['folder-a/harness-src', 'folder-b/harness-src']) {
+                try { await plugin.app.vault.adapter.rmdir(path, true); } catch { /* absent */ }
+            }
+            for (const path of ['folder-a/harness-file.md', 'folder-b/harness-file.md']) {
+                const leftover = plugin.app.vault.getAbstractFileByPath(path);
+                if (leftover) await plugin.app.vault.delete(leftover);
+            }
+            await plugin.app.vault.createFolder('folder-b/harness-src');
+            await plugin.app.vault.create('folder-b/harness-src/inside.md', '# inside');
+            await plugin.app.vault.createFolder('folder-b/harness-src/inner');
+            await plugin.app.vault.create('folder-b/harness-src/inner/deep.md', '# deep');
+            await plugin.app.vault.create('folder-b/harness-file.md', '# file');
+            await selectAndMount(plugin, view, 'folder-b');
+        },
+        run: async (plugin, view) => {
+            const target = plugin.app.vault.getAbstractFileByPath('folder-a');
+            if (!(target instanceof TFolder)) throw new Error('folder-a missing');
+            const { PortalsActions } = await import('../utils/portalsActions');
+            const moved = await PortalsActions.movePathsToFolder(
+                plugin.app,
+                plugin,
+                view,
+                ['folder-b/harness-src', 'folder-b/harness-src/inside.md', 'folder-b/harness-file.md'],
+                target,
+            );
+            if (moved !== 2) throw new Error(`moved ${moved}, expected 2 (folder + file)`);
+            if (!plugin.app.vault.getAbstractFileByPath('folder-a/harness-src/inner/deep.md')) {
+                throw new Error('folder contents did not move');
+            }
+            await plugin.renderBus.idle();
+        },
+        cleanup: async plugin => {
+            for (const path of ['folder-a/harness-src', 'folder-b/harness-src']) {
+                try { await plugin.app.vault.adapter.rmdir(path, true); } catch { /* absent */ }
+            }
+            for (const path of ['folder-a/harness-file.md', 'folder-b/harness-file.md']) {
+                const leftover = plugin.app.vault.getAbstractFileByPath(path);
+                if (leftover) await plugin.app.vault.delete(leftover);
+            }
+        },
+        expect: report => {
+            const failures: string[] = [];
+            if (count(report, 'view:tree') < 1) failures.push('no tree render after a mixed move');
+            if (count(report, 'view:all') !== 0) failures.push(`view:all was ${count(report, 'view:all')}, expected 0`);
+            return failures;
+        },
+    },
+    {
         id: 'S5',
         title: 'chrome setting does not rebuild the view',
         run: async plugin => { await plugin.saveSettings('chrome', { reason: 'harness' }); },
