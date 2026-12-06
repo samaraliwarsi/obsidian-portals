@@ -106,6 +106,9 @@ export interface SpacesSettings {
     sectionCriterion: 'extension' | 'property';
     sectionPropertyName: string;
     sectionOrders: Record<string, string[]>;
+    // Manual folds win per section; the floating button sets the portal default.
+    sectionManualFolds: Record<string, Record<string, boolean>>;
+    sectionFoldDefaults: Record<string, boolean>;
     spaceSectionPrefs: Record<string, { criterion?: 'extension' | 'property'; propertyName?: string}>;
     userPalette?: string[]
     previousSelectedSpace: { path: string; type: 'folder' | 'tag' } | null;
@@ -210,6 +213,8 @@ export const DEFAULT_SETTINGS: SpacesSettings = {
     sectionCriterion: 'extension',
     sectionPropertyName: '',
     sectionOrders: {},
+    sectionManualFolds: {},
+    sectionFoldDefaults: {},
     spaceSectionPrefs: {},
     userPalette: [...DEFAULT_PORTALS_PALETTE],
     previousSelectedSpace: null,

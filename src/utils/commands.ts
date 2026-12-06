@@ -116,6 +116,24 @@ export function registerAllCommands (plugin: PortalsPlugin) {
     });
 
     plugin.addCommand({
+        id: 'toggle-section-folds',
+        name: 'Fold or expand all sections',
+        callback: () => {
+            if (!plugin.settings.enableSections) {
+                new Notice('Sections are disabled.');
+                return;
+            }
+            const space = plugin.settings.selectedSpace;
+            if (!space) return;
+            const key = `${space.type}:${space.path}`;
+            // Manual folds still win; this is only the portal-wide default.
+            plugin.settings.sectionFoldDefaults[key] = !(plugin.settings.sectionFoldDefaults[key] ?? false);
+            void plugin.saveData(plugin.settings);
+            plugin.renderBus.invalidate('tree:structure', { reason: 'section folds toggled' });
+        },
+    });
+
+    plugin.addCommand({
         id: 'toggle-file-preview',
         name: 'Toggle file previews in explorer',
         callback: () => {

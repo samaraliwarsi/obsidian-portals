@@ -6339,6 +6339,34 @@ body.portals-dragging {
     border: none;
 }
 
+.portals-section-fold {
+    --section-fold-closed: "•";
+    --section-fold-open: "◦";
+    font-family: monospace;
+    order: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1em;
+    flex-shrink: 0;
+    margin-right: 4px;
+    cursor: pointer;
+    color: var(--text-faint);
+    transition: transform 0.15s;
+}
+
+.portals-section-fold::before {
+    content: var(--section-fold-closed);
+    font-size: 0.9em;
+    line-height: 1;
+    display: inline-block;
+    transition: transform 0.15s;
+}
+
+.portals-section-separator.is-folded .portals-section-fold::before {
+    content: var(--section-fold-open);
+}
+
 .portals-section-label {
     font-size: 0.7em;
     color: var(--text-faint);

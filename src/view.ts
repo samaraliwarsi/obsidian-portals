@@ -2229,12 +2229,11 @@ export class PortalsView extends ItemView {
         window.requestAnimationFrame(() => { this.treeRendering = false; });
         // Only now is this space what the DOM actually shows.
         const spaceKey = `${selectedSpace.type}:${selectedSpace.path}`;
-        const spaceChanged = spaceKey !== this.lastRenderedSpaceKey;
         this.lastRenderedSpaceKey = spaceKey;
-        if (spaceChanged) {
-            const mainPanel = container.querySelector<HTMLElement>('.portals-main-panel');
-            if (mainPanel) this.renderFloatingButtons(mainPanel);
-        }
+        // Settings like showFilePreview change which floating buttons exist; a
+        // tree-only render must rebuild them too, not wait for a portal switch.
+        const mainPanel = container.querySelector<HTMLElement>('.portals-main-panel');
+        if (mainPanel) this.renderFloatingButtons(mainPanel);
         this.restoreTreeScroll();
         
         treeContainer.removeClass('portals-is-rebuilding');

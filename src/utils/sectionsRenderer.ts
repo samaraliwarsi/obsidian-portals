@@ -13,6 +13,27 @@ export interface Section {
 
 // Drop sections whose files are all hidden: hiding the only file in a section
 // must not leave an empty header behind.
+// Fold resolution: a manual fold beats the portal default set by the floating
+// button. Cleared preferences fall back to the button's state.
+export function isSectionFolded(
+    plugin: PortalsPlugin,
+    spaceKey: string,
+    orderKey: string,
+    sectionKey: string,
+): boolean {
+    const manual = plugin.settings.sectionManualFolds[orderKey]?.[sectionKey];
+    if (manual !== undefined) return manual;
+    return plugin.settings.sectionFoldDefaults[spaceKey] ?? false;
+}
+
+export function countSectionFoldPreferences(plugin: PortalsPlugin): number {
+    let count = 0;
+    for (const perOrder of Object.values(plugin.settings.sectionManualFolds)) {
+        count += Object.keys(perOrder).length;
+    }
+    return count;
+}
+
 export function filterVisibleSections(sections: Section[], hiddenItems: Record<string, boolean>): Section[] {
     return sections.filter(section => section.files.some(file => !hiddenItems[file.path]));
 }
@@ -166,9 +187,16 @@ export class SectionRenderer {
         afterCreate?: (fileEl: HTMLElement) => void
     ) {
         const index = sections.indexOf(section);
+        const space = plugin.settings.selectedSpace;
+        const spaceKey = space ? `${space.type}:${space.path}` : parentPath;
+        const orderKey = this.getOrderKey(plugin, parentPath);
+        const folded = isSectionFolded(plugin, spaceKey, orderKey, section.key);
 
-        // ------ Separator line with label + arrows ------
+        // ------ Separator line with fold caret, label + reorder arrows ------
         const sepDiv = container.createDiv({ cls: 'portals-section-separator' });
+        const foldCaret = sepDiv.createSpan({ cls: 'portals-section-fold' });
+        sepDiv.classList.toggle('is-folded', folded);
+        foldCaret.setAttribute('aria-expanded', String(!folded));
         const labelSpan = sepDiv.createSpan({ cls: 'portals-section-label', text: section.label });
         const arrowsSpan = sepDiv.createSpan({ cls: 'portals-section-arrows' });
         arrowsSpan.createEl('i', {
@@ -207,10 +235,29 @@ export class SectionRenderer {
             plugin.renderBus.invalidate('tree:structure', { reason: 'section reordered' });
         });
 
+        // Fold target: the caret and the label. The reorder arrows are separate.
+        const filesContainer = container.createDiv({ cls: 'portals-section-files' });
+        filesContainer.style.display = folded ? 'none' : '';
+        const setFolded = (next: boolean) => {
+            const perOrder = plugin.settings.sectionManualFolds[orderKey]
+                ?? (plugin.settings.sectionManualFolds[orderKey] = {});
+            perOrder[section.key] = next;
+            void plugin.saveData(plugin.settings);
+            sepDiv.classList.toggle('is-folded', next);
+            foldCaret.setAttribute('aria-expanded', String(!next));
+            filesContainer.style.display = next ? 'none' : '';
+        };
+        const toggle = (e: Event) => {
+            e.stopPropagation();
+            setFolded(!isSectionFolded(plugin, spaceKey, orderKey, section.key));
+        };
+        foldCaret.addEventListener('click', toggle);
+        labelSpan.addEventListener('click', toggle);
+
         // ------ File items ------
         for (const file of section.files) {
             if (plugin.settings.hiddenItems[file.path]) continue;
-            const fileEl = Rows.file({ app, plugin, view, openFiles }, file, container);
+            const fileEl = Rows.file({ app, plugin, view, openFiles }, file, filesContainer);
             afterCreate?.(fileEl);
         }
     }

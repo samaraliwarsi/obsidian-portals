@@ -1,5 +1,6 @@
 import { Notice, Platform, TFolder, ToggleComponent, setIcon, type Setting, type SettingDefinitionItem, type SettingGroupItem } from "obsidian";
 import { clearDeviceOverride, readDeviceOverride, writeDeviceOverride, type DeviceDensityKey } from "../deviceDensity";
+import { countSectionFoldPreferences } from "../sectionsRenderer";
 import { DEFAULT_SETTINGS, type SpacesSettings, type SpacesSettingTab } from "../../settings";
 import { IconPickerModal } from "../../modals/native/iconPicker";
 import { AddPortalModal } from "../../modals/addPortalModal";
@@ -141,7 +142,8 @@ function buildExplorerPage(tab: SpacesSettingTab): SettingDefinitionItem[] {
             name: 'Enable sections',
             desc: 'Show sections within each folder or tag to organise sub items into separated sections.',
             control: { type: 'toggle', key: 'enableSections' }
-        }
+        },
+
     ]
         
 }
@@ -646,6 +648,24 @@ function buildMaintainPage(tab: SpacesSettingTab): SettingDefinitionItem[] {
                                 const count = await tab.plugin.resetPreviewPreferences();
                                 new Notice(count > 0 ? `Cleared ${count} preview preference(s).` : 'No preview preferences to clear');
                             })();
+                        });
+                    }
+                },
+                {
+                    name: 'Clear section fold preferences',
+                    desc: 'Clears manually folded sections accumulated over time. Useful when you want the floating fold button to control every section again.',
+                    render: (setting) => {
+                        setting.controlEl.empty();
+                        const btn = setting.controlEl.createEl('button', { text: 'Clean now', cls: 'mod-warning' });
+                        btn.addEventListener('click', () => {
+                            const count = countSectionFoldPreferences(tab.plugin);
+                            tab.plugin.settings.sectionManualFolds = {};
+                            void tab.plugin.saveData(tab.plugin.settings).then(() => {
+                                tab.plugin.renderBus.invalidate('tree:structure', { reason: 'section folds cleared' });
+                                new Notice(count > 0
+                                    ? `Cleared ${count} section fold preference(s).`
+                                    : 'No section fold preferences to clear');
+                            });
                         });
                     }
                 },

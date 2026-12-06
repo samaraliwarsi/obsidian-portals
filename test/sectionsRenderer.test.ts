@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SectionRenderer, filterVisibleSections, type Section } from '../src/utils/sectionsRenderer';
+import { SectionRenderer, countSectionFoldPreferences, filterVisibleSections, isSectionFolded, type Section } from '../src/utils/sectionsRenderer';
 
 type AnyRecord = Record<string, unknown>;
 
@@ -111,4 +111,20 @@ test('renderSections bails when disabled or when nothing would split', () => {
     const result = SectionRenderer.renderSections(makeApp({}) as never, plugin as never, {} as never, [file('a.md', 'md')], '', {} as never, new Set());
     assert.equal(result, false, 'one section means no grouping');
     assert.equal(target.fileSectionCache.get('a.md'), 'md');
+});
+test('manual folds beat the portal default, which beats expanded', () => {
+    const plugin = {
+        settings: {
+            sectionManualFolds: { order: { done: false } },
+            sectionFoldDefaults: { 'folder:a': true },
+        },
+    };
+    assert.equal(isSectionFolded(plugin as never, 'folder:a', 'order', 'done'), false, 'manual open wins');
+    assert.equal(isSectionFolded(plugin as never, 'folder:a', 'order', 'other'), true, 'portal default folds');
+    assert.equal(isSectionFolded({ settings: { sectionManualFolds: {}, sectionFoldDefaults: {} } } as never, 'folder:a', 'order', 'other'), false, 'expanded by default');
+});
+test('fold preference count sums every manual fold', () => {
+    const plugin = { settings: { sectionManualFolds: { a: { x: true, y: false }, b: { z: true } } } };
+    assert.equal(countSectionFoldPreferences(plugin as never), 3);
+    assert.equal(countSectionFoldPreferences({ settings: { sectionManualFolds: {} } } as never), 0);
 });
