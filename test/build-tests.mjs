@@ -15,6 +15,7 @@ const entries = [
     'test/treeEventHelpers.test.ts',
     'test/deviceDensity.test.ts',
     'test/sectionsRenderer.test.ts',
+    'test/tabNames.test.ts',
 ];
 
 await rm(path.join(root, 'test/.build'), { recursive: true, force: true });

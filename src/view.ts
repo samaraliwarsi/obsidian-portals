@@ -20,6 +20,7 @@ import { SidePortalModal } from './modals/sidePortalModal';
 import { destroContextRenderer, destroySidePanelRenderer, getContextRenderer, renderSidePanelContent } from './renderers/sidePanelContent';
 import { AltSidePanelView, VIEW_TYPE_ALT_SIDE_PANEL } from './renderers/RightSideView';
 import { getFrontmatterTags } from './utils/tagHelpers';
+import { shouldShowTabName } from './utils/tabNames';
 import { beginRender, endRender } from './pipeline/probe';
 import { TreeEventHelpers } from './utils/treeEventHelpers';
 import { Rows } from './pipeline/rows';
@@ -118,6 +119,54 @@ export class PortalsView extends ItemView {
         });
     }
 
+    private getSpaceDisplayName(space: SpaceConfig): string {
+        if (space.displayName) return space.displayName;
+        if (space.type === 'folder') {
+            if (space.path === '/') return this.app.vault.getName();
+            const folder = this.app.vault.getAbstractFileByPath(space.path);
+            return folder instanceof TFolder ? folder.name : space.path;
+        }
+        return '#' + space.path;
+    }
+
+    private ensureTabTooltip(tab: HTMLElement, displayName: string): void {
+        tab.dataset.tabDisplayName = displayName;
+        if (Platform.isMobile || tab.dataset.tabTooltipWired === '1') return;
+        tab.dataset.tabTooltipWired = '1';
+        tab.addEventListener('mouseenter', () => {
+            if (tab.querySelector(':scope > .portals-tab-name')) return;
+            this.showTooltip(tab.dataset.tabDisplayName ?? '', tab, 300);
+        });
+        tab.addEventListener('mouseleave', () => {
+            this.hideTooltip(100);
+        });
+    }
+
+    // Adds, removes or renames the label for the current display mode. Called
+    // when a tab is built and again when the active portal changes, so
+    // activeOnly labels move with the selection instead of freezing at render.
+    private syncTabName(tab: HTMLElement, space: SpaceConfig, isActive: boolean): void {
+        const displayName = this.getSpaceDisplayName(space);
+        const show = shouldShowTabName(this.plugin.settings.tabNameDisplay, space.path, isActive);
+        const existing = tab.querySelector<HTMLElement>(':scope > .portals-tab-name');
+
+        if (!show) {
+            existing?.remove();
+            this.ensureTabTooltip(tab, displayName);
+            return;
+        }
+        if (existing) {
+            if (existing.textContent !== displayName) existing.setText(displayName);
+            return;
+        }
+
+        const span = activeDocument.createElement('span');
+        span.className = 'portals-tab-name';
+        span.setText(displayName);
+        const icon = tab.querySelector<HTMLElement>(':scope > .portals-tab-icon');
+        tab.insertBefore(span, icon);
+    }
+
     // Updates only the active state of the existing tabs, so switching portals
     // does not need to rebuild the tab bar.
     public refreshActiveTabVisuals(): void {
@@ -128,6 +177,8 @@ export class PortalsView extends ItemView {
             const isActive = !!active && tab.dataset.type === active.type && tab.dataset.path === active.path;
             tab.toggleClass('is-active', isActive);
             const space = this.plugin.settings.spaces.find(s => s.type === tab.dataset.type && s.path === tab.dataset.path);
+            if (!space) return;
+            this.syncTabName(tab, space, isActive);
             if (isActive && this.plugin.settings.tabColorEnabled && space?.color && space.color !== 'transparent') {
                 tab.setCssProps({ '--tab-active-color': space.color });
             } else {
@@ -814,21 +865,6 @@ export class PortalsView extends ItemView {
 
 
     private renderPortalTab(parent: HTMLElement, space: SpaceConfig) {
-        let displayName = space.displayName;
-        if (!displayName) {
-            const vaultName = this.app.vault.getName();
-            if (space.type === 'folder') {
-                if (space.path === '/') {
-                    displayName = vaultName;
-                } else {
-                    const folder = this.app.vault.getAbstractFileByPath(space.path);
-                    displayName = folder instanceof TFolder ? folder.name : space.path;
-                }
-            } else {
-                displayName = '#' + space.path;
-            }
-        }
-
         const tab = parent.createDiv({ cls: 'portals-tab' });
         if (space.path === '/') {
             tab.addClass('portals-tab-pinned');
@@ -853,27 +889,6 @@ export class PortalsView extends ItemView {
         const isActive = (space.path === this.plugin.settings.selectedSpace?.path && space.type === this.plugin.settings.selectedSpace?.type);
         if (isActive) tab.addClass('is-active');
 
-        const displayMode = this.plugin.settings.tabNameDisplay;
-
-        let shouldShowname = false;
-        if (displayMode === 'all') {
-            shouldShowname = space.path !=='/';
-        } else if (displayMode === 'activeOnly') {
-                shouldShowname = isActive && space.path !== '/';
-        } else {
-            shouldShowname = false;
-        }
-        if (shouldShowname) {
-            tab.createSpan({ text: displayName, cls: 'portals-tab-name' });
-        } else if (!Platform.isMobile) {
-            tab.addEventListener('mouseenter', () => {
-                this.showTooltip(displayName, tab, 300);
-            });
-            tab.addEventListener('mouseleave', () => {
-                this.hideTooltip(100);
-            });
-        }
-
         if (this.plugin.settings.tabColorEnabled && space.color && space.color !== 'transparent') {
             if (isActive) {
                 tab.setCssProps({ '--tab-active-color': space.color });
@@ -893,7 +908,7 @@ export class PortalsView extends ItemView {
             this.plugin.renderCustomIcon(iconSpan, compositeKey, defaultIcon);
         }
 
-
+        this.syncTabName(tab, space, isActive);
 
         if (this.plugin.settings.tabNameDisplay !== 'none') {
             const tabIconPos = this.plugin.settings.tabIconPosition;

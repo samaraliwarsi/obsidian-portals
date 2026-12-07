@@ -3,7 +3,7 @@
 `npm test` builds the suites with esbuild (aliasing `obsidian` to a stub) and runs
 them with Node's built-in test runner. No Obsidian, no vault, no DOM — these cover
 pure logic only. Behaviour that needs the app is in
-`docs/render-regression-matrix.md` (manual) and `docs/render-harness.md` (planned).
+`docs/render-regression-matrix.md` (manual) and `docs/render-harness.md` (in-Obsidian).
 
 Files: `test/*.test.ts`. Stub: `test/stubs/obsidian.ts`. Builder: `test/build-tests.mjs`.
 
@@ -30,6 +30,14 @@ Files: `test/*.test.ts`. Stub: `test/stubs/obsidian.ts`. Builder: `test/build-te
 | name sort respects order | ascending and descending both natural | an inverted or non-natural sort |
 | created / modified sorts | uses `stat.ctime` / `stat.mtime` per setting | sorting by the wrong timestamp |
 | input not mutated | source array unchanged after sorting | callers' arrays being reordered in place |
+
+## tabNames.test.ts — which tabs show labels
+
+| Test | Checks | Guards against |
+|---|---|---|
+| active-only follows selection | a tab shows its name only while selected | the old tab keeping its label after a portal switch |
+| all / none modes | every tab, or none, shows a label | labels appearing when disabled |
+| pinned root | `/` is icon-only in every mode | the home tab growing a vault-name label |
 
 ## taskParser.test.ts — the task counter behind task previews
 

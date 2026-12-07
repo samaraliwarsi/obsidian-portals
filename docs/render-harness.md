@@ -47,11 +47,12 @@ rename 13 children   -> panel:clinic renders 1 time, not 13
 | Option | Description | Cost |
 |---|---|---|
 | **A. In-process** (recommended) | a dev-only command inside the plugin | a day |
-| B. CDP | launch Obsidian with `--remote-debugging-port=9222`, drive from Node | +a day |
+| B. CDP | launch Obsidian with `--remote-debugging-port=9222`, drive from Node | +a day (parked) |
 | C. Playwright | simulate clicks in the Electron window | avoided |
 
-Start with A. Add B only when unattended runs are wanted. Obsidian has no CLI; the
-debug port is the only external door.
+Start with A. Option B is parked: it removes one click but adds Electron/CDP churn
+and GUI-CI cost, and it only improves fidelity for structural assertions. Obsidian
+has no CLI; the debug port is the only external door.
 
 ## Fixtures
 
