@@ -1,7 +1,7 @@
 import { App, PluginSettingTab } from 'obsidian';
 import type { SettingDefinitionItem } from 'obsidian';
 import PortalsPlugin from './main';
-import { SpaceConfig, PortalStack, AppearanceRule } from './types';
+import { SpaceConfig, PortalStack, AppearanceRule, ClinicFilter } from './types';
 import { DEFAULT_PORTALS_PALETTE } from './modals/colorModal';
 import { buildSettingDefinitions } from './utils/settingsRelated/settingDefinitions';
 import { journalState } from './renderers/journalView';
@@ -86,10 +86,10 @@ export interface SpacesSettings {
     showCurrentPropertyValue: boolean;
     hideFilteredCount: boolean;
     clinicState: { 
-        filters: { property: string; value: string }[];
+        filters: ClinicFilter[];
         clinicSortBy: 'name' | 'created' | 'modified';
         clinicSortorder: 'asc' | 'desc';
-        savedViews: Record<string, { filters: { property: string, value: string }[]; groupBy: string }>;
+        savedViews: Record<string, { filters: ClinicFilter[]; groupBy: string }>;
         groupBy: string;
         controlsOpen: boolean;
         groupStates: Record<string, boolean>;

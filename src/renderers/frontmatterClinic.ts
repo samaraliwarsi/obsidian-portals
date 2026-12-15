@@ -1,6 +1,9 @@
 import { App, TFile, Menu, Platform, EventRef } from 'obsidian';
 import PortalsPlugin from '../main';
 import { SearchPopover } from '../modals/popovers/searchPopover';
+import { showMenuAt } from '../utils/menuHelpers';
+import { FilePropertyValuePopover } from '../modals/popovers/filePropertyValuePopover';
+import { collectVaultExtensions, matchesExtension } from '../utils/filePropertyValues';
 import { PortalsView } from '../view';
 import { ContextMenuFactory } from '../utils/contextMenuFactory';
 import { FrontmatterPopup } from '../modals/frontmatterPopup';
@@ -34,11 +37,11 @@ export class FrontmatterClinicRenderer {
     private container: HTMLElement;
     private filteredFiles: TFile[] = [];
     private activeSearchPopover: SearchPopover | null = null;
+    private activeValuePopover: FilePropertyValuePopover | null = null;
     private view: PortalsView;
     private clinicToolbar: HTMLElement | null = null;
     private clinicSelectedPaths = new Set<string>();
     private frontmatterChangedRef: EventRef | null = null;
-    private clinicRenderTimeout: number | null = null;
     private fmModalOpen = false;
     private deferredRefresh = false;
     private _escapeHandler: ((e: KeyboardEvent) => void) | null = null;
@@ -79,21 +82,22 @@ export class FrontmatterClinicRenderer {
         await clinicCache.buildingPromise;
     }
 
+    // Clinic handlers declare the change; the RenderBus owns timing, the
+    // panel-scroll capture and the refresh itself. flush() keeps a click
+    // immediate without calling render() eagerly.
+    private requestClinicRender(reason: string): void {
+        this.plugin.renderBus.invalidate('panel', { tabId: 'properties', afterMs: 0, reason });
+        this.plugin.renderBus.flush();
+    }
+
     private scheduleClinicRefresh(): void {
         if (this.fmModalOpen) {
             this.deferredRefresh = true;
             return;
         }
-        if (this.clinicRenderTimeout) {
-            window.clearTimeout(this.clinicRenderTimeout)
-        }
-        // 250ms, not 100: a folder rename emits one metadata change per
-        // descendant, and a 100ms window let several of those through, each
-        // costing a full clinic render.
-        this.clinicRenderTimeout = window.setTimeout(() => {
-            this.clinicRenderTimeout = null;
-            void this.render();
-        }, 250);
+        // 250ms quiet period: a folder rename emits one metadata change per
+        // descendant; the bus coalesces those into one panel invalidate.
+        this.plugin.renderBus.invalidate('panel', { tabId: 'properties', afterMs: 250, reason: 'clinic metadata changed' });
     }
     public openFrontmatterModal(files: TFile[]): void {
         this.fmModalOpen = true;
@@ -103,7 +107,7 @@ export class FrontmatterClinicRenderer {
             this.fmModalOpen = false;
             if (this.deferredRefresh) {
                 this.deferredRefresh = false;
-                void this.render();
+                this.requestClinicRender('clinic modal closed');
             }
         }
         const modal = new FrontmatterPopup(this.app, this.plugin, this.view, files, onClose);
@@ -299,6 +303,38 @@ export class FrontmatterClinicRenderer {
         this.view = view;
     }
 
+    private isExtensionFilter(filter?: { fileProperty?: string }): boolean {
+        return filter?.fileProperty === 'extension';
+    }
+
+    private isExtensionMode(): boolean {
+        const filters = this.plugin.settings.clinicState.filters;
+        return filters.length === 1 && this.isExtensionFilter(filters[0]);
+    }
+
+    private setFrontmatterFilter(filter: { property: string; value: string; fileProperty?: 'extension' }, property: string): void {
+        delete filter.fileProperty;
+        filter.property = property;
+        filter.value = '';
+        void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
+    }
+
+    private openExtensionValueEditor(anchor: HTMLElement): void {
+        const filter = this.plugin.settings.clinicState.filters[0];
+        if (!filter || filter.fileProperty !== 'extension') return;
+        this.activeValuePopover?.destroy();
+        this.activeValuePopover = new FilePropertyValuePopover(anchor, {
+            initialText: (filter.fileValues ?? []).join(', '),
+            knownExtensions: collectVaultExtensions(this.app.vault.getFiles()),
+            width: 'min(200px, calc(100vw - 24px))',
+            onApply: (values) => {
+                filter.fileValues = values;
+                this.activeValuePopover = null;
+                void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
+            },
+        });
+    }
+
     async render(): Promise<void> {
         const probe = beginRender('panel:clinic', {
             detail: 'frontmatter panel',
@@ -319,6 +355,8 @@ export class FrontmatterClinicRenderer {
             this.clinicToolbar.remove();
             this.clinicToolbar = null;
         }
+        this.activeValuePopover?.destroy();
+        this.activeValuePopover = null;
         this.container.empty()
         this.container.addClass('portals-frontmatter-clinic');
 
@@ -348,6 +386,7 @@ export class FrontmatterClinicRenderer {
         const tooltipDir: 'left' | 'right' = isRightSidebar ? 'left' : 'right';
         try {
             this.filterFiles();
+            const extensionMode = this.isExtensionMode();
             const validPaths = new Set(this.filteredFiles.map(f => f.path));
             for (const path of Array.from(this.clinicSelectedPaths)) {
                 if (!validPaths.has(path)) {
@@ -393,7 +432,7 @@ export class FrontmatterClinicRenderer {
 
                     this.plugin.settings.clinicState.filters = JSON.parse(JSON.stringify(view.filters)) as { property: string; value: string }[];
                     this.plugin.settings.clinicState.groupBy = view.groupBy;
-                    void this.plugin.saveData(this.plugin.settings).then(() => this.render());
+                    void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
                 }
             });
 
@@ -407,7 +446,7 @@ export class FrontmatterClinicRenderer {
                     delete this.plugin.settings.clinicState.savedViews[activeViewName];
                     this.plugin.settings.clinicState.filters = [{ property: '', value: ''}];
                     this.plugin.settings.clinicState.groupBy = '';
-                    void this.plugin.saveData(this.plugin.settings).then(() => this.render());
+                    void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
                 });
             }
 
@@ -422,7 +461,7 @@ export class FrontmatterClinicRenderer {
                         filters: JSON.parse(JSON.stringify(this.plugin.settings.clinicState.filters)) as { property: string; value: string }[],
                         groupBy: this.plugin.settings.clinicState.groupBy
                     };
-                    void this.plugin.saveData(this.plugin.settings).then(() => this.render());
+                    void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
                 }).open();
             });
 
@@ -446,16 +485,19 @@ export class FrontmatterClinicRenderer {
             this.sortClinicFiles(sortIcon);
             
             const allProps = Array.from(FrontmatterClinicRenderer.getProperties().keys()).sort(sortStringsNaturally);
+            const extensionGroupOpt = groupSelect.createEl('option', { value: '__extension__', text: 'extension' });
+            if (extensionMode) extensionGroupOpt.selected = true;
             for (const prop of allProps) {
                 const opt = groupSelect.createEl('option', { value: prop, text: prop });
-                if (this.plugin.settings.clinicState.groupBy === prop) {
+                if (!extensionMode && this.plugin.settings.clinicState.groupBy === prop) {
                     opt.selected = true;
                 }
             }
+            if (extensionMode) groupSelect.disabled = true;
 
             groupSelect.addEventListener('change', () => {
                 this.plugin.settings.clinicState.groupBy = groupSelect.value;
-                void this.plugin.saveData(this.plugin.settings).then(() => this.render());
+                void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
             });
 
             // --- FILTER ROWS ---
@@ -464,34 +506,35 @@ export class FrontmatterClinicRenderer {
             this.plugin.settings.clinicState.filters.forEach((filter, index) => {
                 const headerRow = filtersContainer.createDiv({ cls: 'fm-clinic-header' });
                 
-                // Property Button
+                const isExt = this.isExtensionFilter(filter);
                 const propBtn = headerRow.createEl('button', { cls: 'portals-reset-btn fm-property-btn' });
                 this.plugin.renderPluginIcon(propBtn, 'funnel');
-                propBtn.createSpan({ text: filter.property || 'Select property', cls: 'fm-btn-text' });
+                propBtn.createSpan({ text: isExt ? 'Extension' : filter.property || 'Select property', cls: 'fm-btn-text' });
 
                 propBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     const menu = new Menu();
+                    menu.addItem(item => item.setTitle('Frontmatter').setIsLabel(true));
                     menu.addItem(item => item.setTitle('None').onClick(() => {
-                        filter.property = '';
-                        filter.value = '';
-                        void this.plugin.saveData(this.plugin.settings).then(() => this.render());
+                        this.setFrontmatterFilter(filter, '');
                     }));
                     menu.addItem(item => item.setTitle('No frontmatter').onClick(() => {
-                        filter.property = 'No frontmatter';
-                        filter.value = '';
-                        void this.plugin.saveData(this.plugin.settings).then(() => this.render());
+                        this.setFrontmatterFilter(filter, 'No frontmatter');
                     }));
-                    menu.addSeparator();
                     for (const prop of FrontmatterClinicRenderer.getProperties().keys()) {
                         menu.addItem(item => item.setTitle(prop).onClick(() => {
-                            filter.property = prop;
-                            filter.value = '';
-                            void this.plugin.saveData(this.plugin.settings).then(() => this.render());
+                            this.setFrontmatterFilter(filter, prop);
                         }));
                     }
-                    const rect = propBtn.getBoundingClientRect();
-                    menu.showAtPosition({ x: rect.left, y: rect.bottom });
+                    menu.addSeparator();
+                    menu.addItem(item => item.setTitle('File property').setIsLabel(true));
+                    menu.addItem(item => item.setTitle('Extension')
+                        .setChecked(isExt)
+                        .onClick(() => {
+                            this.plugin.settings.clinicState.filters = [{ property: '', value: '', fileProperty: 'extension', fileValues: [] }];
+                            void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
+                        }));
+                    showMenuAt(menu, propBtn);
                 });
 
                 // Value Button
@@ -504,44 +547,47 @@ export class FrontmatterClinicRenderer {
                     if (d) displayFilterValue = formatDisplayDate(d, this.plugin.settings.dateDisplayFormat);
                 }
 
-                valueBtn.createSpan({ 
-                    text: filter.value === '' ? 'All values' : filter.value === '__none__' ? 'None' : displayFilterValue, 
-                    cls: 'fm-btn-text' 
-                });
+                const extValues = filter.fileValues ?? [];
+                const valueLabel = isExt
+                    ? extValues.length > 0 ? extValues.join(', ') : 'Click to type'
+                    : filter.value === ''
+                        ? 'All values'
+                        : filter.value === '__none__' ? 'None' : displayFilterValue;
+                valueBtn.createSpan({ text: valueLabel, cls: 'fm-btn-text' });
 
                 if (filter.property === 'No frontmatter') {
                     valueBtn.disabled = true;
                 } else {
                     valueBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
+                        if (isExt) {
+                            this.openExtensionValueEditor(valueBtn);
+                            return;
+                        }
                         if (!filter.property) return;
                         const menu = new Menu();
                         menu.addItem(item => item.setTitle('All values').onClick(() => {
                             filter.value = '';
-                            void this.plugin.saveData(this.plugin.settings).then(() => this.render());
+                            void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
                         }));
                         menu.addItem(item => item.setTitle('None').onClick(() => {
                             filter.value = '__none__';
-                            void this.plugin.saveData(this.plugin.settings).then(() => this.render());
+                            void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
                         }));
                         menu.addSeparator();
                         const values = FrontmatterClinicRenderer.getProperties().get(filter.property) || new Set();
                         for (const val of Array.from(values).sort(sortStringsNaturally)) {
                             let displayVal = val;
-
-                            // Format for display
                             if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
                                 const d = parseLocalDate(val);
                                 if (d) displayVal = formatDisplayDate(d, this.plugin.settings.dateDisplayFormat);
                             }
-
                             menu.addItem(item => item.setTitle(displayVal).onClick(() => {
                                 filter.value = val;
-                                void this.plugin.saveData(this.plugin.settings).then(() => this.render());
+                                void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
                             }));
                         }
-                        const rect = valueBtn.getBoundingClientRect();
-                        menu.showAtPosition({ x: rect.left, y: rect.bottom });
+                        showMenuAt(menu, valueBtn);
                     });
                 }
 
@@ -556,16 +602,15 @@ export class FrontmatterClinicRenderer {
                     e.stopPropagation();
                     const properties = Array.from(FrontmatterClinicRenderer.getProperties().keys());
                     properties.unshift('No frontmatter');
-                    
-                    this.showSearchPopoverForClinic(propBtn, properties, filter.property, (selected) => {
-                        if (selected === 'No frontmatter') {
-                            filter.property = 'No frontmatter';
-                            filter.value = '';
+                    properties.push('Extension');
+
+                    this.showSearchPopoverForClinic(propBtn, properties, isExt ? 'Extension' : filter.property, (selected) => {
+                        if (selected === 'Extension') {
+                            this.plugin.settings.clinicState.filters = [{ property: '', value: '', fileProperty: 'extension', fileValues: [] }];
+                            void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
                         } else {
-                            filter.property = selected;
-                            filter.value = '';
+                            this.setFrontmatterFilter(filter, selected);
                         }
-                        void this.plugin.saveData(this.plugin.settings).then(() => this.render());
                     });
                 });
 
@@ -573,27 +618,30 @@ export class FrontmatterClinicRenderer {
                 valueBtn.addEventListener('contextmenu', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
+                    if (isExt) {
+                        this.openExtensionValueEditor(valueBtn);
+                        return;
+                    }
                     if (!filter.property || filter.property === 'No frontmatter') return;
-                    
+
                     const valuesSet = FrontmatterClinicRenderer.getProperties().get(filter.property) || new Set<string>();
                     const values = ['All values', 'None', ...Array.from(valuesSet).sort(sortStringsNaturally)];
-                    
+
                     this.showSearchPopoverForClinic(valueBtn, values,
-                        filter.value === '' ? 'All values' : filter.value === '__none__' ? 'None' : filter.value, 
+                        filter.value === '' ? 'All values' : filter.value === '__none__' ? 'None' : filter.value,
                         (selected) => {
                             switch (selected) {
                                 case 'All values': filter.value = ''; break;
                                 case 'None': filter.value = '__none__'; break;
                                 default: filter.value = selected; break;
                             }
-                            void this.plugin.saveData(this.plugin.settings).then(() => this.render());
+                            void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
                         }
                     );
                 });
-                
 
                 // Remove Filter Button
-                if (index > 0 || this.plugin.settings.clinicState.filters.length > 1) {
+                if (!isExt && (index > 0 || this.plugin.settings.clinicState.filters.length > 1)) {
                     const removeBtn = headerRow.createEl('button', { cls: 'clickable-icon fm-remove-filter-btn' });
                     this.plugin.renderPluginIcon(removeBtn, 'x');
                     if (!Platform.isMobile) {
@@ -605,21 +653,24 @@ export class FrontmatterClinicRenderer {
                         if (this.plugin.settings.clinicState.filters.length === 0) {
                             this.plugin.settings.clinicState.filters.push({ property: '', value: '' });
                         }
-                        void this.plugin.saveData(this.plugin.settings).then(() => this.render());
+                        void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
                     });
                 }
             });
 
-            // Add Filter Button
-            const addFilterRow = filtersContainer.createDiv({ cls: 'fm-clinic-add-filter-row' });
-            const addFilterBtn = addFilterRow.createEl('button', { cls: 'portals-reset-btn' });
-            this.plugin.renderPluginIcon(addFilterBtn, 'plus');
-            addFilterBtn.createSpan({ text: 'Add filter', cls: 'fm-btn-text' });
-            addFilterBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                this.plugin.settings.clinicState.filters.push({ property: '', value: '' });
-                void this.plugin.saveData(this.plugin.settings).then(() => this.render());
-            });
+            // Add Filter Button — not available in extension mode: one file-property
+            // filter only, and it cannot mix with frontmatter filters.
+            if (!this.isExtensionMode()) {
+                const addFilterRow = filtersContainer.createEl('div', { cls: 'fm-clinic-add-filter-row' });
+                const addFilterBtn = addFilterRow.createEl('button', { cls: 'portals-reset-btn' });
+                this.plugin.renderPluginIcon(addFilterBtn, 'plus');
+                addFilterBtn.createSpan({ text: 'Add filter', cls: 'fm-btn-text' });
+                addFilterBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.plugin.settings.clinicState.filters.push({ property: '', value: '' });
+                    void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
+                });
+            }
 
             const hasFiles = this.filteredFiles.length > 0;
 
@@ -632,15 +683,18 @@ export class FrontmatterClinicRenderer {
             const listContainer = this.container.createDiv({ cls: 'fm-clinic-file-list' });
             
             if (!hasFiles) {
-                const hasActiveFilters = this.plugin.settings.clinicState.filters.some(f => f.property !== '');
-                const msg = hasActiveFilters
-                    ? 'No files match the current filters.'
-                    : 'Select a property to filter files.'
+                const hasActiveFilters = this.plugin.settings.clinicState.filters.some(f => f.property !== '' || this.isExtensionFilter(f));
+                const extensionNeedsValue = this.isExtensionMode() && (this.plugin.settings.clinicState.filters[0]?.fileValues?.length ?? 0) === 0;
+                const msg = extensionNeedsValue
+                    ? 'Choose an extension value to list files.'
+                    : hasActiveFilters
+                        ? 'No files match the current filters.'
+                        : 'Select a property to filter files.'
                 listContainer.createEl('p', { cls: 'fm-noFound-txt', text: msg });
                 return;
             }
 
-            const groupBy = this.plugin.settings.clinicState.groupBy;
+            const groupBy = extensionMode ? '__extension__' : this.plugin.settings.clinicState.groupBy;
             if (!groupBy) {
                 for (const file of this.filteredFiles) {
                     this.renderFileItem(file, listContainer);
@@ -649,17 +703,19 @@ export class FrontmatterClinicRenderer {
                 const groups: Record<string, TFile[]> = {};
                 
                 for (const file of this.filteredFiles) {
-                    const cache = this.app.metadataCache.getFileCache(file);
-                    const fm = cache?.frontmatter;
-                    const val = getFrontmatterProperty(fm, groupBy);
-
                     let groupName = 'None';
-                    if (val !== undefined && val !== null) {
-                        groupName = Array.isArray(val) ? val.join(', ') : String(val);
-
-                        if (/^\d{4}-\d{2}-\d{2}$/.test(groupName)) {
-                            const d = parseLocalDate(groupName);
-                            if (d) groupName = formatDisplayDate(d, this.plugin.settings.dateDisplayFormat);
+                    if (groupBy === '__extension__') {
+                        groupName = file.extension || 'None';
+                    } else {
+                        const cache = this.app.metadataCache.getFileCache(file);
+                        const fm = cache?.frontmatter;
+                        const val = getFrontmatterProperty(fm, groupBy);
+                        if (val !== undefined && val !== null) {
+                            groupName = Array.isArray(val) ? val.join(', ') : String(val);
+                            if (/^\d{4}-\d{2}-\d{2}$/.test(groupName)) {
+                                const d = parseLocalDate(groupName);
+                                if (d) groupName = formatDisplayDate(d, this.plugin.settings.dateDisplayFormat);
+                            }
                         }
                     }
                     if (!groups[groupName]) groups[groupName] = [];
@@ -688,7 +744,10 @@ export class FrontmatterClinicRenderer {
                     })
 
                     const summary = details.createEl('summary', { cls: 'fm-clinic-group-header' });
-                    summary.createSpan({ text: groupName });
+                    const nameSpan = summary.createSpan({ text: groupName, cls: 'fm-clinic-group-name' });
+                    if (!Platform.isMobile) {
+                        this.view.attachTooltip(nameSpan, groupName, 300, tooltipDir);
+                    }
                     summary.createSpan({ text: `${groupFiles.length}`, cls: 'fm-file-count' });
                     const groupContent = details.createDiv({ cls: 'fm-clinic-group-content' });
 
@@ -751,9 +810,11 @@ export class FrontmatterClinicRenderer {
             if (icon) icon.addClass('has-file-color');
         }
 
-        // Display current value(s) for selected property 
-        let badgeProperty = this.plugin.settings.clinicState.filters[0]?.property;
-        if (!badgeProperty && this.plugin.settings.clinicState.groupBy) {
+        // Display current value(s) for selected property. Extension mode groups by
+        // file type, so it has no frontmatter badge to show.
+        const extensionMode = this.isExtensionMode();
+        let badgeProperty = extensionMode ? '' : this.plugin.settings.clinicState.filters[0]?.property;
+        if (!badgeProperty && !extensionMode && this.plugin.settings.clinicState.groupBy) {
             badgeProperty = this.plugin.settings.clinicState.groupBy;
         }
 
@@ -896,7 +957,7 @@ export class FrontmatterClinicRenderer {
             const setSort = (by: 'name' | 'created' | 'modified', order: 'asc' | 'desc') => {
                 state.clinicSortBy = by;
                 state.clinicSortorder = order;
-                void this.plugin.saveData(this.plugin.settings).then(() => this.render());
+                void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
             };
 
             menu.addItem(item => item
@@ -925,8 +986,7 @@ export class FrontmatterClinicRenderer {
                 .setTitle('Modified (newest first)')
                 .setChecked(state.clinicSortBy === 'modified' && state.clinicSortorder === 'desc')
                 .onClick(() => setSort('modified', 'desc')));
-            const rect = target.getBoundingClientRect();
-            menu.showAtPosition({ x: rect.left, y: rect.bottom });
+            showMenuAt(menu, target);
             
         });
     }
@@ -944,6 +1004,18 @@ export class FrontmatterClinicRenderer {
     private filterFiles() {
         const files = this.app.vault.getMarkdownFiles();
         const filters = this.plugin.settings.clinicState.filters;
+
+        // extension mode: no value defined means nothing to list yet; values
+        // filter files and grouping splits the result by extension.
+        if (filters.length === 1 && filters[0]?.fileProperty === 'extension' && filters[0]) {
+            const extFilter = filters[0];
+            const values = extFilter.fileValues ?? [];
+            this.filteredFiles = values.length === 0
+                ? []
+                : this.app.vault.getFiles().filter(file => matchesExtension(file.extension, values));
+            this.sortForFilter();
+            return;
+        }
 
         // special case: no frontmatter 
         if (filters.length === 1 && filters[0]?.property === 'No frontmatter') {
@@ -1037,16 +1109,14 @@ export class FrontmatterClinicRenderer {
 
     public destroy() {
         this.destroyed = true;
-        if (this.clinicRenderTimeout) {
-            window.clearTimeout(this.clinicRenderTimeout);
-            this.clinicRenderTimeout = null;
-        }
         this.clinicSelectedPaths.clear();
         if (this.clinicToolbar) {
             this.clinicToolbar.remove();
             this.clinicToolbar = null;
         }
         this.activeSearchPopover?.destroy();
+        this.activeValuePopover?.destroy();
+        this.activeValuePopover = null;
 
         if (this.frontmatterChangedRef) {
             this.app.metadataCache.offref(this.frontmatterChangedRef);

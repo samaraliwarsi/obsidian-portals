@@ -57,4 +57,15 @@ export interface AppearanceRule {
     value: string;
     icon: string;
     color: string;
+    /** When set, the rule matches this file property instead of frontmatter. */
+    fileProperty?: 'extension';
+    /** Parsed values for fileProperty. Extension values are lower-case, no dot. */
+    fileValues?: string[];
+}
+
+export interface ClinicFilter {
+    property: string;
+    value: string;
+    fileProperty?: 'extension';
+    fileValues?: string[];
 }

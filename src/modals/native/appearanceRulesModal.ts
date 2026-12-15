@@ -5,9 +5,12 @@ import Sortable from 'sortablejs';
 import { SearchPopover } from '../popovers/searchPopover';
 import { IconPickerPopover } from '../popovers/iconPickerPopover';
 import { ColorPickerPopover } from '../popovers/colorPopover';
+import { FilePropertyValuePopover } from '../popovers/filePropertyValuePopover';
 import { PortalsView } from '../../view';
 import { ConfirmModal } from '../confirmModal';
 import { sortStringsNaturally } from '../../utils/sortHelpers';
+import { collectVaultExtensions, isAppearanceRuleComplete } from '../../utils/filePropertyValues';
+import { showMenuAt } from '../../utils/menuHelpers';
 
 export class AppearanceRulesModal extends Modal {
     private plugin: PortalsPlugin;
@@ -15,6 +18,7 @@ export class AppearanceRulesModal extends Modal {
     private rules: AppearanceRule[];
     private listEl!: HTMLElement;
     private allProperties: string[] = [];
+    private knownExtensions: Set<string> = new Set();
     private activePopover: { destroy(): void } | null = null;
 
     constructor(app: App, plugin: PortalsPlugin, view: PortalsView | null) {
@@ -52,6 +56,7 @@ export class AppearanceRulesModal extends Modal {
             if (fm) Object.keys(fm).forEach(k => props.add(k));
         }
         this.allProperties = Array.from(props).sort(sortStringsNaturally);
+        this.knownExtensions = collectVaultExtensions(this.app.vault.getFiles());
 
         this.listEl = contentEl.createDiv({ cls: 'portals-ar-sortable-list portals-rules-list' });
         this.renderList();
@@ -103,7 +108,8 @@ export class AppearanceRulesModal extends Modal {
         btnDiv.createEl('button', { text: 'Save Rules', cls: 'mod-cta' })
             .addEventListener('click', () => {
                 new Notice('Appearance rules saved.');
-                this.plugin.settings.appearanceRules = this.rules;
+                // Blank editor rows are not rules; don't persist placeholders.
+                this.plugin.settings.appearanceRules = this.rules.filter(isAppearanceRuleComplete);
                 // Persist first: this path previously updated the setting and the
                 // rows but never wrote data.json.
                 void this.plugin.saveData(this.plugin.settings).then(() => {
@@ -136,31 +142,107 @@ export class AppearanceRulesModal extends Modal {
                 text: rule.property || 'Property' 
             });
 
+            // 3. Value Button. Built before the handlers so both buttons can
+            // update together when the property/file-property mode changes.
+            const valBtn = decisionWrap.createEl('button', {
+                cls: 'portals-reset-btn portals-ar-prop-btn', 
+                text: rule.value || 'Value' 
+            });
+
+            const updateLabels = () => {
+                const isFile = !rule.property && rule.fileProperty === 'extension';
+                propBtn.setText(rule.property || (isFile ? 'Extension' : 'Target'));
+
+                for (const btn of [propBtn, valBtn]) {
+                    btn.toggleClass('portals-ar-target-frontmatter', !!rule.property);
+                    btn.toggleClass('portals-ar-target-file', isFile);
+                }
+
+                if (rule.property) {
+                    valBtn.setText(rule.value || 'Value');
+                } else if (isFile) {
+                    valBtn.setText(rule.fileValues?.length
+                        ? rule.fileValues.join(', ')
+                        : 'Click to type');
+                } else {
+                    valBtn.setText('Value');
+                }
+            };
+            updateLabels();
+
             if (!Platform.isMobile) {
                 if (this.view) {
                     this.view.attachTooltip(propBtn, 'Right-click: find', 300, 'left');
+                    this.view.attachTooltip(valBtn, 'Right-click: find', 300, 'right');
                 } else {
                     propBtn.setAttribute('aria-label', 'Right-click to search');
+                    valBtn.setAttribute('aria-label', 'Right-click to search');
                 }
             }
-            // left click
-            propBtn.addEventListener('click', () => {
+
+            const openExtensionEditor = () => {
+                this.closeActivePopover();
+                this.activePopover = new FilePropertyValuePopover(valBtn, {
+                    initialText: (rule.fileValues ?? []).join(', '),
+                    knownExtensions: this.knownExtensions,
+                    onApply: (values) => {
+                        rule.property = '';
+                        rule.value = '';
+                        rule.fileProperty = 'extension';
+                        rule.fileValues = values;
+                        updateLabels();
+                    },
+                });
+            };
+
+            const openFilePropertyMenu = () => {
                 this.closeActivePopover();
                 const menu = new Menu();
+                menu.addItem(item => item.setTitle('Extension').onClick(() => {
+                    rule.property = '';
+                    rule.value = '';
+                    rule.fileProperty = 'extension';
+                    rule.fileValues = [];
+                    updateLabels();
+                    openExtensionEditor();
+                }));
+                showMenuAt(menu, valBtn);
+            };
+
+            // left click: frontmatter values, or the file-property entry point
+            propBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.closeActivePopover();
+                const menu = new Menu();
+                menu.addItem(item => item.setTitle('Frontmatter').setIsLabel(true));
                 this.allProperties.forEach(p => {
                     menu.addItem(item => item
                         .setTitle(p)
                         .onClick(() => {
                             rule.property = p;
-                            propBtn.setText(p);
+                            rule.value = '';
+                            rule.fileProperty = undefined;
+                            rule.fileValues = undefined;
+                            updateLabels();
                         }));
                 });
-                const rect = propBtn.getBoundingClientRect();
-                menu.showAtPosition({ x: rect.left, y: rect.bottom });
+                menu.addSeparator();
+                menu.addItem(item => item.setTitle('File property').setIsLabel(true));
+                menu.addItem(item => item
+                    .setTitle('Extension')
+                    .setChecked(rule.fileProperty === 'extension')
+                    .onClick(() => {
+                        rule.property = '';
+                        rule.value = '';
+                        rule.fileProperty = 'extension';
+                        rule.fileValues = [];
+                        updateLabels();
+                        openExtensionEditor();
+                    }));
+                showMenuAt(menu, propBtn);
             });
 
-            
-            // right click
+            // right click: search popover for frontmatter properties
             propBtn.addEventListener('contextmenu', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -170,29 +252,22 @@ export class AppearanceRulesModal extends Modal {
                     currentSelected: rule.property,
                     onSelect: (val) => {
                         rule.property = val;
-                        propBtn.setText(val);
+                        rule.value = '';
+                        rule.fileProperty = undefined;
+                        rule.fileValues = undefined;
+                        updateLabels();
                     },
                 });
             });
 
-            // 3. Value Button
-            const valBtn = decisionWrap.createEl('button', {
-                cls: 'portals-reset-btn portals-ar-prop-btn', 
-                text: rule.value || 'Value' 
-            });
-
-            if (!Platform.isMobile) {
-                if (this.view) {
-                    this.view.attachTooltip(valBtn, 'Right-click: find', 300, 'right');
-                } else {
-                    propBtn.setAttribute('aria-label', 'Right-click to search');
-                }
-            }
-
-            // left click
-            valBtn.addEventListener('click', () => {
-                if (!rule.property) return;
+            valBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
                 this.closeActivePopover();
+                if (!rule.property) {
+                    if (rule.fileProperty === 'extension') openExtensionEditor();
+                    else openFilePropertyMenu();
+                    return;
+                }
                 const vals = this.getValuesForProperty(rule.property);
                 const menu = new Menu();
                 vals.forEach(v => {
@@ -200,21 +275,20 @@ export class AppearanceRulesModal extends Modal {
                         .setTitle(v)
                         .onClick(() => {
                             rule.value = v;
-                            valBtn.setText(v);
+                            updateLabels();
                         }));
                 });
-                const rect = valBtn.getBoundingClientRect();
-                menu.showAtPosition({ x: rect.left, y: rect.bottom });
+                showMenuAt(menu, valBtn);
             });
 
-            // rightclik search
             valBtn.addEventListener('contextmenu', (e) => {
-                if (!rule.property) {
-                    new Notice('Select a property first.');
-                    return;
-                }
                 e.preventDefault();
                 e.stopPropagation();
+                if (!rule.property) {
+                    if (rule.fileProperty === 'extension') openExtensionEditor();
+                    else openFilePropertyMenu();
+                    return;
+                }
                 this.closeActivePopover();
                 const vals = this.getValuesForProperty(rule.property);                
                 this.activePopover = new SearchPopover(valBtn, {
@@ -222,7 +296,7 @@ export class AppearanceRulesModal extends Modal {
                     currentSelected: rule.value,
                     onSelect: (val) => {
                         rule.value = val;
-                        valBtn.setText(val);
+                        updateLabels();
                     },
                 });
             });

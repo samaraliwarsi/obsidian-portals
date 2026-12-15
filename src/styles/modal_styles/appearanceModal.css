@@ -85,6 +85,17 @@ button.portals-reset-btn.portals-ar-prop-btn {
     padding: 1px 8px;
 }
 
+/* Target states: frontmatter (neutral) and file property (accent).
+   Both buttons share the state so the row reads as one mode. */
+button.portals-reset-btn.portals-ar-prop-btn.portals-ar-target-frontmatter {
+    color: var(--text-normal);
+    box-shadow: 1px 1px rgba(0, 0, 0, 0.2);
+}
+
+button.portals-reset-btn.portals-ar-prop-btn.portals-ar-target-file {
+    color: var(--text-accent);
+    box-shadow: 1px 1px color-mix(in srgb, var(--interactive-accent) 20%, transparent 80%)
+}
 .portals-ar-modal .portals-ar-reorder-handle {
     opacity: 0.5;
     margin-right: 4px;

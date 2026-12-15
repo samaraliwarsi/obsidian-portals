@@ -20,6 +20,7 @@ import { RenderBus } from './pipeline/renderBus';
 import { readDeviceOverride } from './utils/deviceDensity';
 import { registerHarness } from './dev/harness';
 import type { InvalidateOptions, RenderIntent } from './pipeline/renderBus';
+import { matchesExtension } from './utils/filePropertyValues';
 
 interface AppWithInternalPlugins extends App {
     internalPlugins: unknown;
@@ -781,17 +782,21 @@ export default class PortalsPlugin extends Plugin {
         let ruleColor: string | undefined;
         
 
-        const fm: Frontmatter | undefined = this.app.metadataCache.getFileCache(file)?.frontmatter; 
-        if (fm && this.settings.appearanceRules) {
-            for (const rule of this.settings.appearanceRules) {
-                const rawVal = fm[rule.property]
-                if (rawVal === undefined || rawVal === null) continue;
-
+        const rules = this.settings.appearanceRules;
+        if (rules && rules.length > 0) {
+            const fm: Frontmatter | undefined = this.app.metadataCache.getFileCache(file)?.frontmatter;
+            for (const rule of rules) {
                 let matches = false;
-                if (Array.isArray(rawVal)) {
-                    matches = rawVal.map(String).includes(rule.value);
+                if (rule.fileProperty === 'extension') {
+                    matches = matchesExtension(file.extension, rule.fileValues ?? []);
+                } else if (rule.property) {
+                    const rawVal = fm?.[rule.property];
+                    if (rawVal === undefined || rawVal === null) continue;
+                    matches = Array.isArray(rawVal)
+                        ? rawVal.map(String).includes(rule.value)
+                        : String(rawVal) === rule.value;
                 } else {
-                    matches = String(rawVal) === rule.value;
+                    continue;
                 }
                 if (matches) {
                     ruleIcon = rule.icon || undefined;

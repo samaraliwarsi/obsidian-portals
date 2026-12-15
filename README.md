@@ -5,6 +5,8 @@
 <a href="https://github.com/samaraliwarsi/obsidian-portals/releases"><img src="https://img.shields.io/github/downloads/samaraliwarsi/obsidian-portals/total" alt="Downloads"></a>
 <a href="https://github.com/samaraliwarsi/obsidian-portals/stargazers"><img src="https://img.shields.io/github/stars/samaraliwarsi/obsidian-portals" alt="Stars"></a>
 <a href="https://github.com/samaraliwarsi/obsidian-portals/blob/main/LICENSE"><img src="https://img.shields.io/github/license/samaraliwarsi/obsidian-portals" alt="License"></a>
+<a href="https://github.com/samaraliwarsi/obsidian-portals/actions/workflows/ci.yml"><img src="https://github.com/samaraliwarsi/obsidian-portals/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+<a href="https://github.com/samaraliwarsi/obsidian-portals/actions/workflows/codeql.yml"><img src="https://github.com/samaraliwarsi/obsidian-portals/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
 <a href="https://obsidian.md"><img src="https://img.shields.io/badge/Obsidian-Plugin-blue?logo=obsidian" alt="Obsidian Plugin"></a>
 </div>
 

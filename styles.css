@@ -7672,12 +7672,27 @@ p.fm-noFound-txt {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 4px;
     cursor: pointer;
     padding: 4px;
     font-size: 0.8em;
     color: var(--text-faint);
     list-style: none; /* Hide default triangle */
     border-radius: 4px;
+    min-width: 0;
+}
+
+.fm-clinic-group-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fm-clinic-group-header .fm-file-count {
+    flex: 0 0 auto;
+    white-space: nowrap;
 }
 
 .fm-clinic-group-header:hover {
@@ -7691,8 +7706,9 @@ p.fm-noFound-txt {
 
 .fm-clinic-group-header::before {
     content: "▶";
+    flex: 0 0 auto;
     font-size: 0.7em;
-    margin-right: 8px;
+    margin-right: 4px;
     color: var(--text-faint);
     transition: transform 0.2s ease;
 }
@@ -10159,6 +10175,17 @@ button.portals-reset-btn.portals-ar-prop-btn {
     padding: 1px 8px;
 }
 
+/* Target states: frontmatter (neutral) and file property (accent).
+   Both buttons share the state so the row reads as one mode. */
+button.portals-reset-btn.portals-ar-prop-btn.portals-ar-target-frontmatter {
+    color: var(--text-normal);
+    box-shadow: 1px 1px rgba(0, 0, 0, 0.2);
+}
+
+button.portals-reset-btn.portals-ar-prop-btn.portals-ar-target-file {
+    color: var(--text-accent);
+    box-shadow: 1px 1px color-mix(in srgb, var(--interactive-accent) 20%, transparent 80%)
+}
 .portals-ar-modal .portals-ar-reorder-handle {
     opacity: 0.5;
     margin-right: 4px;

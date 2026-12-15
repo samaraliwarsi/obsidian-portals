@@ -184,12 +184,27 @@ p.fm-noFound-txt {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 4px;
     cursor: pointer;
     padding: 4px;
     font-size: 0.8em;
     color: var(--text-faint);
     list-style: none; /* Hide default triangle */
     border-radius: 4px;
+    min-width: 0;
+}
+
+.fm-clinic-group-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fm-clinic-group-header .fm-file-count {
+    flex: 0 0 auto;
+    white-space: nowrap;
 }
 
 .fm-clinic-group-header:hover {
@@ -203,8 +218,9 @@ p.fm-noFound-txt {
 
 .fm-clinic-group-header::before {
     content: "▶";
+    flex: 0 0 auto;
     font-size: 0.7em;
-    margin-right: 8px;
+    margin-right: 4px;
     color: var(--text-faint);
     transition: transform 0.2s ease;
 }

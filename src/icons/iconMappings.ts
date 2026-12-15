@@ -29,6 +29,7 @@ export const PHOSPHOR_TO_LUCIDE: Record<string, string> = {
     'clock-counter-clockwise': 'clock-fading',
     'tag-simple': 'tags',
     'folder-simple' : 'folder-closed',
+    'floppy-disk' : 'save'
 }
 
 export const LUCIDE_TO_PHOSPHOR: Record<string, string> = invertMapping(PHOSPHOR_TO_LUCIDE);

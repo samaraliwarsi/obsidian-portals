@@ -16,6 +16,7 @@ const entries = [
     'test/deviceDensity.test.ts',
     'test/sectionsRenderer.test.ts',
     'test/tabNames.test.ts',
+    'test/filePropertyValues.test.ts',
 ];
 
 await rm(path.join(root, 'test/.build'), { recursive: true, force: true });
