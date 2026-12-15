@@ -5,43 +5,40 @@ One place for work that is not done, grouped by what it needs:
 - **Known issues** — defects with a reproduction; fix when scheduled.
 - **Pending design** — feature is agreed, one decision is still open.
 - **Deferred** — optional work deliberately postponed.
-- **Parked** — far future, probably never.
+- **Parked** — not planned.
 
 ## Known issues
 
-### Appearance Rules: left-click menu on Windows
-
-**Status:** fix implemented; awaiting verification on Windows.
-
-**Repro (before fix):** open Appearance Rules, left-click a Property or Value button
-once. Expected a menu; nothing opened. Right-click search still worked.
-
-**Cause:** `Menu.showAtPosition()` ran inside the button's `click` handler. The same
-click/mouseup sequence could dismiss the menu on Windows; macOS event ordering hid it.
-
-**Fix:** `showMenuAt()` in `src/utils/menuHelpers.ts` defers the menu by one task.
-Used by Appearance Rules and Frontmatter Clinic menus. Verify on Windows: menu opens
-and stays open, selection updates the row, outside click closes the menu without
-closing the modal.
-
 ### Appearance Rules modal: Escape layering
 
-**Status:** known, not fixed.
+**Status:** known, not fixed; deferred.
 
 **Report:** the modal has layered transient UI (target/value menus, search popover,
 file-value popover, icon/colour pickers). A single Escape can close the entire modal
 instead of only the top layer. Expected: Escape closes the open menu/popover first;
-a second Escape closes the modal. Revisit if the popovers/menus do not consume the
-key consistently.
+a second Escape closes the modal.
+
+**Fix route:** `PortalsModal` already owns our custom modal surface
+(overlayStack Escape, backdrop, lifecycle, single-instance; no focus trap by
+design) and is used by FrontmatterPopup, ColorPickerModal and others.
+AppearanceRulesModal is still one of the remaining Obsidian `Modal`s. Moving it
+onto `PortalsModal` puts it in `overlayStack`, so popovers close first and the
+modal closes second without rebuilding modal infrastructure. Remaining work:
+adapt layout CSS that assumes `.modal-content`, pass the custom container instead
+of `modalEl` to popovers, and cover native Obsidian `Menu`s (they are not in
+`overlayStack`, so they may need a small adapter layer to close on the first
+Escape).
 
 ## Pending design
 
-### Future file properties — Size, Path
+### Future file properties
 
-Extension is implemented for Appearance Rules and Frontmatter Clinic. The same
-file-property shape (`fileProperty`, parsed values, text popover/validator) should
-carry later properties such as Size ranges and Path prefixes/globs. Each property
-supplies its own validator and matcher; the popover stays a wide textbox.
+Extension is implemented through the file-property registry. See
+[file-properties.md](file-properties.md) for scope (file properties only — no
+metadata cache or file contents), candidates (Path and Size are the worthwhile
+next ones; hidden/dotfile is interesting but undecided), and the checklist for
+adding a definition. Name and timestamp properties are not priorities; timestamps
+are unreliable on synced vaults.
 
 ## Deferred
 
@@ -59,9 +56,9 @@ supplies its own validator and matcher; the popover stays a wide textbox.
 - `render-regression-matrix.md` remains the behaviour contract and should be re-run
   after any change to the render bus, chrome, or tree scope.
 
-## Parked — far future, probably never
+## Parked — not planned
 
 | Item | Why parked |
 |---|---|
-| CDP driver for unattended harness runs | The in-process harness already runs the real app; CDP only removes the click. Its accuracy is limited to structural assertions, and it adds Electron/CDP churn plus GUI-CI cost for a task that is already cheap locally. |
-| Automate the render-regression matrix | The gesture, layout and feel rows stay manual either way; screenshot diffing is flaky, and the manual matrix is the confidence layer, not an obstacle to remove. |
+| CDP driver for unattended harness runs | Parked for good: the in-process harness already runs the real app; CDP only removes the click. Its accuracy is limited to structural assertions, and it adds Electron/CDP churn plus GUI-CI cost for a task that is already cheap locally. |
+| Automate the render-regression matrix | Not planned: it would require building and maintaining Chrome/Electron inside the repo. The render-regression matrix stays one manual test with values recorded by hand — the confidence layer, not an obstacle to remove. |

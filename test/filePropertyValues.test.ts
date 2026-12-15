@@ -1,6 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isAppearanceRuleComplete, matchesExtension, parseExtensionList, splitExtensionList } from '../src/utils/filePropertyValues';
+import {
+    FILE_PROPERTIES,
+    formatFilePropertyValues,
+    getFilePropertyDefinition,
+    isAppearanceRuleComplete,
+    listFilePropertyDefinitions,
+    matchFileProperty,
+    matchesExtension,
+    parseExtensionList,
+    splitExtensionList,
+} from '../src/utils/filePropertyValues';
 import type { AppearanceRule } from '../src/types';
 
 test('extension lists are normalised from plain comma input', () => {
@@ -30,4 +40,25 @@ test('blank editor rows are not complete rules', () => {
     assert.equal(isAppearanceRuleComplete({ ...base, property: '', value: '' }), false);
     assert.equal(isAppearanceRuleComplete({ ...base, fileProperty: 'extension', fileValues: [] }), false);
     assert.equal(isAppearanceRuleComplete({ ...base, fileProperty: 'extension', fileValues: ['md'] }), true);
+});
+test('file property registry drives extension parsing, matching and grouping', () => {
+    const definition = getFilePropertyDefinition('extension');
+    assert.ok(definition);
+    assert.equal(definition.id, 'extension');
+    assert.equal(definition.label, 'Extension');
+    assert.ok(listFilePropertyDefinitions().some(item => item.id === 'extension'));
+    assert.equal(getFilePropertyDefinition('missing'), undefined);
+
+    const files = [{ extension: 'md' }, { extension: 'pdf' }];
+    const parsed = definition.parse('md, canvas', files);
+    assert.deepEqual(parsed.values, ['md', 'canvas']);
+    assert.deepEqual(parsed.unknown, ['canvas']);
+    assert.equal(parsed.error, null);
+    assert.match(definition.describeUnknown?.(['averyveryverylongextensionname']) ?? '', /…/);
+
+    assert.equal(matchFileProperty('extension', { extension: 'MD' }, ['md']), true);
+    assert.equal(matchFileProperty('extension', { extension: 'pdf' }, ['md']), false);
+    assert.equal(formatFilePropertyValues('extension', ['md', 'pdf']), 'md, pdf');
+    assert.equal(FILE_PROPERTIES.extension.clinicGroupValue?.({ extension: 'md' }), 'md');
+    assert.equal(FILE_PROPERTIES.extension.clinicGroupValue?.({ extension: '' }), 'None');
 });

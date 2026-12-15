@@ -1,6 +1,6 @@
 import { App, Menu, Modal, Notice, Platform } from 'obsidian';
 import PortalsPlugin from '../../main';
-import { AppearanceRule, Frontmatter } from '../../types';
+import { AppearanceRule, FilePropertyId, Frontmatter } from '../../types';
 import Sortable from 'sortablejs';
 import { SearchPopover } from '../popovers/searchPopover';
 import { IconPickerPopover } from '../popovers/iconPickerPopover';
@@ -9,7 +9,13 @@ import { FilePropertyValuePopover } from '../popovers/filePropertyValuePopover';
 import { PortalsView } from '../../view';
 import { ConfirmModal } from '../confirmModal';
 import { sortStringsNaturally } from '../../utils/sortHelpers';
-import { collectVaultExtensions, isAppearanceRuleComplete } from '../../utils/filePropertyValues';
+import {
+    formatFilePropertyValues,
+    getFilePropertyDefinition,
+    isAppearanceRuleComplete,
+    listFilePropertyDefinitions,
+    type FileLike,
+} from '../../utils/filePropertyValues';
 import { showMenuAt } from '../../utils/menuHelpers';
 
 export class AppearanceRulesModal extends Modal {
@@ -18,7 +24,7 @@ export class AppearanceRulesModal extends Modal {
     private rules: AppearanceRule[];
     private listEl!: HTMLElement;
     private allProperties: string[] = [];
-    private knownExtensions: Set<string> = new Set();
+    private vaultFiles: FileLike[] = [];
     private activePopover: { destroy(): void } | null = null;
 
     constructor(app: App, plugin: PortalsPlugin, view: PortalsView | null) {
@@ -56,7 +62,7 @@ export class AppearanceRulesModal extends Modal {
             if (fm) Object.keys(fm).forEach(k => props.add(k));
         }
         this.allProperties = Array.from(props).sort(sortStringsNaturally);
-        this.knownExtensions = collectVaultExtensions(this.app.vault.getFiles());
+        this.vaultFiles = this.app.vault.getFiles();
 
         this.listEl = contentEl.createDiv({ cls: 'portals-ar-sortable-list portals-rules-list' });
         this.renderList();
@@ -150,8 +156,11 @@ export class AppearanceRulesModal extends Modal {
             });
 
             const updateLabels = () => {
-                const isFile = !rule.property && rule.fileProperty === 'extension';
-                propBtn.setText(rule.property || (isFile ? 'Extension' : 'Target'));
+                const fileDefinition = !rule.property && rule.fileProperty
+                    ? getFilePropertyDefinition(rule.fileProperty)
+                    : undefined;
+                const isFile = !!fileDefinition;
+                propBtn.setText(rule.property || (fileDefinition ? fileDefinition.label : 'Target'));
 
                 for (const btn of [propBtn, valBtn]) {
                     btn.toggleClass('portals-ar-target-frontmatter', !!rule.property);
@@ -160,9 +169,9 @@ export class AppearanceRulesModal extends Modal {
 
                 if (rule.property) {
                     valBtn.setText(rule.value || 'Value');
-                } else if (isFile) {
+                } else if (fileDefinition) {
                     valBtn.setText(rule.fileValues?.length
-                        ? rule.fileValues.join(', ')
+                        ? formatFilePropertyValues(fileDefinition.id, rule.fileValues)
                         : 'Click to type');
                 } else {
                     valBtn.setText('Value');
@@ -180,15 +189,25 @@ export class AppearanceRulesModal extends Modal {
                 }
             }
 
-            const openExtensionEditor = () => {
+            const setFileProperty = (property: FilePropertyId, openEditor: boolean) => {
+                rule.property = '';
+                rule.value = '';
+                rule.fileProperty = property;
+                rule.fileValues = [];
+                updateLabels();
+                if (openEditor) openFilePropertyEditor(property);
+            };
+
+            const openFilePropertyEditor = (property: FilePropertyId) => {
                 this.closeActivePopover();
                 this.activePopover = new FilePropertyValuePopover(valBtn, {
-                    initialText: (rule.fileValues ?? []).join(', '),
-                    knownExtensions: this.knownExtensions,
+                    property,
+                    initialText: rule.fileProperty === property ? (rule.fileValues ?? []).join(', ') : '',
+                    files: this.vaultFiles,
                     onApply: (values) => {
                         rule.property = '';
                         rule.value = '';
-                        rule.fileProperty = 'extension';
+                        rule.fileProperty = property;
                         rule.fileValues = values;
                         updateLabels();
                     },
@@ -198,14 +217,11 @@ export class AppearanceRulesModal extends Modal {
             const openFilePropertyMenu = () => {
                 this.closeActivePopover();
                 const menu = new Menu();
-                menu.addItem(item => item.setTitle('Extension').onClick(() => {
-                    rule.property = '';
-                    rule.value = '';
-                    rule.fileProperty = 'extension';
-                    rule.fileValues = [];
-                    updateLabels();
-                    openExtensionEditor();
-                }));
+                for (const definition of listFilePropertyDefinitions()) {
+                    menu.addItem(item => item.setTitle(definition.label).onClick(() => {
+                        setFileProperty(definition.id, true);
+                    }));
+                }
                 showMenuAt(menu, valBtn);
             };
 
@@ -228,17 +244,14 @@ export class AppearanceRulesModal extends Modal {
                 });
                 menu.addSeparator();
                 menu.addItem(item => item.setTitle('File property').setIsLabel(true));
-                menu.addItem(item => item
-                    .setTitle('Extension')
-                    .setChecked(rule.fileProperty === 'extension')
-                    .onClick(() => {
-                        rule.property = '';
-                        rule.value = '';
-                        rule.fileProperty = 'extension';
-                        rule.fileValues = [];
-                        updateLabels();
-                        openExtensionEditor();
-                    }));
+                for (const definition of listFilePropertyDefinitions()) {
+                    menu.addItem(item => item
+                        .setTitle(definition.label)
+                        .setChecked(rule.fileProperty === definition.id)
+                        .onClick(() => {
+                            setFileProperty(definition.id, true);
+                        }));
+                }
                 showMenuAt(menu, propBtn);
             });
 
@@ -264,7 +277,7 @@ export class AppearanceRulesModal extends Modal {
                 e.stopPropagation();
                 this.closeActivePopover();
                 if (!rule.property) {
-                    if (rule.fileProperty === 'extension') openExtensionEditor();
+                    if (rule.fileProperty) openFilePropertyEditor(rule.fileProperty);
                     else openFilePropertyMenu();
                     return;
                 }
@@ -285,7 +298,7 @@ export class AppearanceRulesModal extends Modal {
                 e.preventDefault();
                 e.stopPropagation();
                 if (!rule.property) {
-                    if (rule.fileProperty === 'extension') openExtensionEditor();
+                    if (rule.fileProperty) openFilePropertyEditor(rule.fileProperty);
                     else openFilePropertyMenu();
                     return;
                 }

@@ -51,6 +51,10 @@ export interface PublicBookmarksAPI {
 
 export type Frontmatter = Record<string, unknown>;
 
+/** File-level properties available to rules and Clinic filters. Add new ids to
+ * the registry in utils/filePropertyValues.ts; stored values are parsed strings. */
+export type FilePropertyId = 'extension';
+
 export interface AppearanceRule {
     id: string;
     property: string;
@@ -58,7 +62,7 @@ export interface AppearanceRule {
     icon: string;
     color: string;
     /** When set, the rule matches this file property instead of frontmatter. */
-    fileProperty?: 'extension';
+    fileProperty?: FilePropertyId;
     /** Parsed values for fileProperty. Extension values are lower-case, no dot. */
     fileValues?: string[];
 }
@@ -66,6 +70,6 @@ export interface AppearanceRule {
 export interface ClinicFilter {
     property: string;
     value: string;
-    fileProperty?: 'extension';
+    fileProperty?: FilePropertyId;
     fileValues?: string[];
 }

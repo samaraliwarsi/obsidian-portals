@@ -1,18 +1,17 @@
 import { overlayStack } from '../overlayStack';
-import { parseExtensionList } from '../../utils/filePropertyValues';
-
-function truncateMiddle(value: string, max = 24): string {
-    if (value.length <= max) return value;
-    const tail = Math.floor((max - 1) / 2);
-    const head = max - 1 - tail;
-    return value.slice(0, head) + '…' + value.slice(-tail);
-}
+import type { FilePropertyId } from '../../types';
+import {
+    getFilePropertyDefinition,
+    type FileLike,
+    type FilePropertyDefinition,
+} from '../../utils/filePropertyValues';
 
 interface FilePropertyValueOptions {
+    property: FilePropertyId;
     initialText: string;
-    knownExtensions: ReadonlySet<string>;
+    files: readonly FileLike[];
     onApply: (values: string[], raw: string) => void;
-    /** CSS width; defaults to a wide editor for the modal. */
+    /** CSS width; defaults to the property definition or a wide modal editor. */
     width?: string;
 }
 
@@ -27,6 +26,7 @@ export class FilePropertyValuePopover {
     private popover: HTMLElement;
     private input: HTMLInputElement;
     private hint: HTMLElement;
+    private readonly definition: FilePropertyDefinition;
     private destroyed = false;
     private clickOutsideHandler!: (e: MouseEvent) => void;
     private resizeHandler!: () => void;
@@ -38,6 +38,10 @@ export class FilePropertyValuePopover {
         private anchor: HTMLElement,
         private options: FilePropertyValueOptions
     ) {
+        const definition = getFilePropertyDefinition(options.property);
+        if (!definition) throw new Error('Unknown file property: ' + options.property);
+        this.definition = definition;
+
         if (FilePropertyValuePopover.activePopover) {
             FilePropertyValuePopover.activePopover.destroy();
         }
@@ -46,7 +50,7 @@ export class FilePropertyValuePopover {
 
         this.popover = activeDocument.body.createDiv('portals-search-popover');
         this.popover.setCssStyles({
-            width: options.width ?? 'min(420px, calc(100vw - 24px))',
+            width: options.width ?? definition.width ?? 'min(420px, calc(100vw - 24px))',
             maxWidth: 'none',
             padding: '8px',
         });
@@ -54,7 +58,7 @@ export class FilePropertyValuePopover {
         this.input = this.popover.createEl('input', {
             type: 'text',
             cls: 'portals-search-input',
-            placeholder: 'md, pdf',
+            placeholder: definition.placeholder,
         });
         this.input.value = options.initialText;
 
@@ -81,7 +85,7 @@ export class FilePropertyValuePopover {
     }
 
     private validate(): { error: string | null; values: string[] } {
-        const parsed = parseExtensionList(this.input.value, this.options.knownExtensions);
+        const parsed = this.definition.parse(this.input.value, this.options.files);
         if (parsed.error) {
             this.hint.setText(parsed.error);
             this.hint.setCssStyles({ color: 'var(--text-error)' });
@@ -90,13 +94,12 @@ export class FilePropertyValuePopover {
         }
         this.input.setCssStyles({ borderColor: '' });
         if (parsed.unknown.length > 0) {
-            const shown = parsed.unknown.slice(0, 3).map(value => truncateMiddle(value));
-            const extra = parsed.unknown.length - shown.length;
-            const unknownText = shown.join(', ') + (extra > 0 ? ' +' + extra + ' more' : '');
-            this.hint.setText('Not in this vault yet: ' + unknownText + '. Enter to apply anyway.');
+            const warning = this.definition.describeUnknown?.(parsed.unknown)
+                ?? 'Not in this vault yet: ' + parsed.unknown.join(', ') + '. Enter to apply anyway.';
+            this.hint.setText(warning);
             this.hint.setCssStyles({ color: 'var(--text-warning)' });
         } else {
-            this.hint.setText('Extensions, comma separated. Enter to apply.');
+            this.hint.setText(this.definition.hint);
             this.hint.setCssStyles({ color: 'var(--text-muted)' });
         }
         return { error: null, values: parsed.values };

@@ -3,7 +3,12 @@ import PortalsPlugin from '../main';
 import { SearchPopover } from '../modals/popovers/searchPopover';
 import { showMenuAt } from '../utils/menuHelpers';
 import { FilePropertyValuePopover } from '../modals/popovers/filePropertyValuePopover';
-import { collectVaultExtensions, matchesExtension } from '../utils/filePropertyValues';
+import {
+    formatFilePropertyValues,
+    getFilePropertyDefinition,
+    listFilePropertyDefinitions,
+} from '../utils/filePropertyValues';
+import type { ClinicFilter } from '../types';
 import { PortalsView } from '../view';
 import { ContextMenuFactory } from '../utils/contextMenuFactory';
 import { FrontmatterPopup } from '../modals/frontmatterPopup';
@@ -303,29 +308,42 @@ export class FrontmatterClinicRenderer {
         this.view = view;
     }
 
-    private isExtensionFilter(filter?: { fileProperty?: string }): boolean {
-        return filter?.fileProperty === 'extension';
+    private isFilePropertyFilter(filter?: Pick<ClinicFilter, 'fileProperty'>): boolean {
+        return !!getFilePropertyDefinition(filter?.fileProperty);
     }
 
-    private isExtensionMode(): boolean {
+    private getFilePropertyFilter(): ClinicFilter | undefined {
         const filters = this.plugin.settings.clinicState.filters;
-        return filters.length === 1 && this.isExtensionFilter(filters[0]);
+        return filters.length === 1 && this.isFilePropertyFilter(filters[0]) ? filters[0] : undefined;
     }
 
-    private setFrontmatterFilter(filter: { property: string; value: string; fileProperty?: 'extension' }, property: string): void {
+    private isFilePropertyMode(): boolean {
+        return !!this.getFilePropertyFilter();
+    }
+
+    private setFrontmatterFilter(filter: ClinicFilter, property: string): void {
         delete filter.fileProperty;
+        delete filter.fileValues;
         filter.property = property;
         filter.value = '';
         void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
     }
 
-    private openExtensionValueEditor(anchor: HTMLElement): void {
-        const filter = this.plugin.settings.clinicState.filters[0];
-        if (!filter || filter.fileProperty !== 'extension') return;
+    private setFilePropertyFilter(property: ClinicFilter['fileProperty']): void {
+        if (!property) return;
+        this.plugin.settings.clinicState.filters = [{ property: '', value: '', fileProperty: property, fileValues: [] }];
+        void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
+    }
+
+    private openFilePropertyValueEditor(anchor: HTMLElement): void {
+        const filter = this.getFilePropertyFilter();
+        if (!filter?.fileProperty) return;
+        const property = filter.fileProperty;
         this.activeValuePopover?.destroy();
         this.activeValuePopover = new FilePropertyValuePopover(anchor, {
+            property,
             initialText: (filter.fileValues ?? []).join(', '),
-            knownExtensions: collectVaultExtensions(this.app.vault.getFiles()),
+            files: this.app.vault.getFiles(),
             width: 'min(200px, calc(100vw - 24px))',
             onApply: (values) => {
                 filter.fileValues = values;
@@ -386,7 +404,11 @@ export class FrontmatterClinicRenderer {
         const tooltipDir: 'left' | 'right' = isRightSidebar ? 'left' : 'right';
         try {
             this.filterFiles();
-            const extensionMode = this.isExtensionMode();
+            const filePropertyFilter = this.getFilePropertyFilter();
+            const filePropertyDefinition = filePropertyFilter
+                ? getFilePropertyDefinition(filePropertyFilter.fileProperty)
+                : undefined;
+            const filePropertyMode = !!filePropertyDefinition;
             const validPaths = new Set(this.filteredFiles.map(f => f.path));
             for (const path of Array.from(this.clinicSelectedPaths)) {
                 if (!validPaths.has(path)) {
@@ -430,7 +452,7 @@ export class FrontmatterClinicRenderer {
                 if (viewName && this.plugin.settings.clinicState.savedViews[viewName]) {
                     const view = this.plugin.settings.clinicState.savedViews[viewName];
 
-                    this.plugin.settings.clinicState.filters = JSON.parse(JSON.stringify(view.filters)) as { property: string; value: string }[];
+                    this.plugin.settings.clinicState.filters = JSON.parse(JSON.stringify(view.filters)) as ClinicFilter[];
                     this.plugin.settings.clinicState.groupBy = view.groupBy;
                     void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
                 }
@@ -458,7 +480,7 @@ export class FrontmatterClinicRenderer {
             saveViewBtn.addEventListener('click', () => {
                 new SaveViewModal(this.app, activeViewName, (name) => {
                     this.plugin.settings.clinicState.savedViews[name] = {
-                        filters: JSON.parse(JSON.stringify(this.plugin.settings.clinicState.filters)) as { property: string; value: string }[],
+                        filters: JSON.parse(JSON.stringify(this.plugin.settings.clinicState.filters)) as ClinicFilter[],
                         groupBy: this.plugin.settings.clinicState.groupBy
                     };
                     void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
@@ -485,15 +507,22 @@ export class FrontmatterClinicRenderer {
             this.sortClinicFiles(sortIcon);
             
             const allProps = Array.from(FrontmatterClinicRenderer.getProperties().keys()).sort(sortStringsNaturally);
-            const extensionGroupOpt = groupSelect.createEl('option', { value: '__extension__', text: 'extension' });
-            if (extensionMode) extensionGroupOpt.selected = true;
+            const currentGroupBy = filePropertyDefinition?.clinicGroupKey ?? this.plugin.settings.clinicState.groupBy;
+            for (const definition of listFilePropertyDefinitions()) {
+                if (!definition.clinicGroupKey) continue;
+                const opt = groupSelect.createEl('option', {
+                    value: definition.clinicGroupKey,
+                    text: definition.clinicGroupLabel ?? definition.label.toLowerCase(),
+                });
+                if (currentGroupBy === definition.clinicGroupKey) opt.selected = true;
+            }
             for (const prop of allProps) {
                 const opt = groupSelect.createEl('option', { value: prop, text: prop });
-                if (!extensionMode && this.plugin.settings.clinicState.groupBy === prop) {
+                if (currentGroupBy === prop) {
                     opt.selected = true;
                 }
             }
-            if (extensionMode) groupSelect.disabled = true;
+            if (filePropertyMode) groupSelect.disabled = true;
 
             groupSelect.addEventListener('change', () => {
                 this.plugin.settings.clinicState.groupBy = groupSelect.value;
@@ -506,10 +535,11 @@ export class FrontmatterClinicRenderer {
             this.plugin.settings.clinicState.filters.forEach((filter, index) => {
                 const headerRow = filtersContainer.createDiv({ cls: 'fm-clinic-header' });
                 
-                const isExt = this.isExtensionFilter(filter);
+                const fileDefinition = getFilePropertyDefinition(filter.fileProperty);
+                const isFile = !!fileDefinition;
                 const propBtn = headerRow.createEl('button', { cls: 'portals-reset-btn fm-property-btn' });
                 this.plugin.renderPluginIcon(propBtn, 'funnel');
-                propBtn.createSpan({ text: isExt ? 'Extension' : filter.property || 'Select property', cls: 'fm-btn-text' });
+                propBtn.createSpan({ text: fileDefinition ? fileDefinition.label : filter.property || 'Select property', cls: 'fm-btn-text' });
 
                 propBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -528,12 +558,13 @@ export class FrontmatterClinicRenderer {
                     }
                     menu.addSeparator();
                     menu.addItem(item => item.setTitle('File property').setIsLabel(true));
-                    menu.addItem(item => item.setTitle('Extension')
-                        .setChecked(isExt)
-                        .onClick(() => {
-                            this.plugin.settings.clinicState.filters = [{ property: '', value: '', fileProperty: 'extension', fileValues: [] }];
-                            void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
-                        }));
+                    for (const definition of listFilePropertyDefinitions()) {
+                        menu.addItem(item => item.setTitle(definition.label)
+                            .setChecked(fileDefinition?.id === definition.id)
+                            .onClick(() => {
+                                this.setFilePropertyFilter(definition.id);
+                            }));
+                    }
                     showMenuAt(menu, propBtn);
                 });
 
@@ -547,9 +578,9 @@ export class FrontmatterClinicRenderer {
                     if (d) displayFilterValue = formatDisplayDate(d, this.plugin.settings.dateDisplayFormat);
                 }
 
-                const extValues = filter.fileValues ?? [];
-                const valueLabel = isExt
-                    ? extValues.length > 0 ? extValues.join(', ') : 'Click to type'
+                const fileValues = filter.fileValues ?? [];
+                const valueLabel = fileDefinition
+                    ? fileValues.length > 0 ? formatFilePropertyValues(fileDefinition.id, fileValues) : 'Click to type'
                     : filter.value === ''
                         ? 'All values'
                         : filter.value === '__none__' ? 'None' : displayFilterValue;
@@ -560,8 +591,8 @@ export class FrontmatterClinicRenderer {
                 } else {
                     valueBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
-                        if (isExt) {
-                            this.openExtensionValueEditor(valueBtn);
+                        if (isFile) {
+                            this.openFilePropertyValueEditor(valueBtn);
                             return;
                         }
                         if (!filter.property) return;
@@ -602,12 +633,13 @@ export class FrontmatterClinicRenderer {
                     e.stopPropagation();
                     const properties = Array.from(FrontmatterClinicRenderer.getProperties().keys());
                     properties.unshift('No frontmatter');
-                    properties.push('Extension');
+                    const fileDefinitions = listFilePropertyDefinitions();
+                    for (const definition of fileDefinitions) properties.push(definition.label);
 
-                    this.showSearchPopoverForClinic(propBtn, properties, isExt ? 'Extension' : filter.property, (selected) => {
-                        if (selected === 'Extension') {
-                            this.plugin.settings.clinicState.filters = [{ property: '', value: '', fileProperty: 'extension', fileValues: [] }];
-                            void this.plugin.saveData(this.plugin.settings).then(() => this.requestClinicRender('clinic state changed'));
+                    this.showSearchPopoverForClinic(propBtn, properties, fileDefinition?.label ?? filter.property, (selected) => {
+                        const pickedDefinition = fileDefinitions.find(definition => definition.label === selected);
+                        if (pickedDefinition) {
+                            this.setFilePropertyFilter(pickedDefinition.id);
                         } else {
                             this.setFrontmatterFilter(filter, selected);
                         }
@@ -618,8 +650,8 @@ export class FrontmatterClinicRenderer {
                 valueBtn.addEventListener('contextmenu', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    if (isExt) {
-                        this.openExtensionValueEditor(valueBtn);
+                    if (isFile) {
+                        this.openFilePropertyValueEditor(valueBtn);
                         return;
                     }
                     if (!filter.property || filter.property === 'No frontmatter') return;
@@ -641,7 +673,7 @@ export class FrontmatterClinicRenderer {
                 });
 
                 // Remove Filter Button
-                if (!isExt && (index > 0 || this.plugin.settings.clinicState.filters.length > 1)) {
+                if (!isFile && (index > 0 || this.plugin.settings.clinicState.filters.length > 1)) {
                     const removeBtn = headerRow.createEl('button', { cls: 'clickable-icon fm-remove-filter-btn' });
                     this.plugin.renderPluginIcon(removeBtn, 'x');
                     if (!Platform.isMobile) {
@@ -658,9 +690,9 @@ export class FrontmatterClinicRenderer {
                 }
             });
 
-            // Add Filter Button — not available in extension mode: one file-property
-            // filter only, and it cannot mix with frontmatter filters.
-            if (!this.isExtensionMode()) {
+            // Add Filter Button — not available in file-property mode: one
+            // file-property filter only, and it cannot mix with frontmatter filters.
+            if (!this.isFilePropertyMode()) {
                 const addFilterRow = filtersContainer.createEl('div', { cls: 'fm-clinic-add-filter-row' });
                 const addFilterBtn = addFilterRow.createEl('button', { cls: 'portals-reset-btn' });
                 this.plugin.renderPluginIcon(addFilterBtn, 'plus');
@@ -683,10 +715,11 @@ export class FrontmatterClinicRenderer {
             const listContainer = this.container.createDiv({ cls: 'fm-clinic-file-list' });
             
             if (!hasFiles) {
-                const hasActiveFilters = this.plugin.settings.clinicState.filters.some(f => f.property !== '' || this.isExtensionFilter(f));
-                const extensionNeedsValue = this.isExtensionMode() && (this.plugin.settings.clinicState.filters[0]?.fileValues?.length ?? 0) === 0;
-                const msg = extensionNeedsValue
-                    ? 'Choose an extension value to list files.'
+                const hasActiveFilters = this.plugin.settings.clinicState.filters.some(f => f.property !== '' || this.isFilePropertyFilter(f));
+                const fileNeedsValue = filePropertyMode && filePropertyDefinition
+                    && (this.plugin.settings.clinicState.filters[0]?.fileValues?.length ?? 0) === 0;
+                const msg = fileNeedsValue && filePropertyDefinition
+                    ? `Choose a ${filePropertyDefinition.label.toLowerCase()} value to list files.`
                     : hasActiveFilters
                         ? 'No files match the current filters.'
                         : 'Select a property to filter files.'
@@ -694,19 +727,22 @@ export class FrontmatterClinicRenderer {
                 return;
             }
 
-            const groupBy = extensionMode ? '__extension__' : this.plugin.settings.clinicState.groupBy;
+            const groupBy = filePropertyDefinition?.clinicGroupKey ?? this.plugin.settings.clinicState.groupBy;
             if (!groupBy) {
                 for (const file of this.filteredFiles) {
                     this.renderFileItem(file, listContainer);
                 }
             } else {
                 const groups: Record<string, TFile[]> = {};
+                const fileGroupDefinition = groupBy
+                    ? listFilePropertyDefinitions().find(definition => definition.clinicGroupKey === groupBy)
+                    : undefined;
                 
                 for (const file of this.filteredFiles) {
                     let groupName = 'None';
-                    if (groupBy === '__extension__') {
-                        groupName = file.extension || 'None';
-                    } else {
+                    if (fileGroupDefinition?.clinicGroupValue) {
+                        groupName = fileGroupDefinition.clinicGroupValue(file);
+                    } else if (!fileGroupDefinition) {
                         const cache = this.app.metadataCache.getFileCache(file);
                         const fm = cache?.frontmatter;
                         const val = getFrontmatterProperty(fm, groupBy);
@@ -810,11 +846,11 @@ export class FrontmatterClinicRenderer {
             if (icon) icon.addClass('has-file-color');
         }
 
-        // Display current value(s) for selected property. Extension mode groups by
-        // file type, so it has no frontmatter badge to show.
-        const extensionMode = this.isExtensionMode();
-        let badgeProperty = extensionMode ? '' : this.plugin.settings.clinicState.filters[0]?.property;
-        if (!badgeProperty && !extensionMode && this.plugin.settings.clinicState.groupBy) {
+        // Display current value(s) for selected property. File-property mode
+        // groups by file metadata, so it has no frontmatter badge to show.
+        const filePropertyMode = this.isFilePropertyMode();
+        let badgeProperty = filePropertyMode ? '' : this.plugin.settings.clinicState.filters[0]?.property;
+        if (!badgeProperty && !filePropertyMode && this.plugin.settings.clinicState.groupBy) {
             badgeProperty = this.plugin.settings.clinicState.groupBy;
         }
 
@@ -1005,14 +1041,17 @@ export class FrontmatterClinicRenderer {
         const files = this.app.vault.getMarkdownFiles();
         const filters = this.plugin.settings.clinicState.filters;
 
-        // extension mode: no value defined means nothing to list yet; values
-        // filter files and grouping splits the result by extension.
-        if (filters.length === 1 && filters[0]?.fileProperty === 'extension' && filters[0]) {
-            const extFilter = filters[0];
-            const values = extFilter.fileValues ?? [];
+        // file-property mode: no value defined means nothing to list yet;
+        // values filter files and grouping splits the result by the property.
+        const filePropertyFilter = this.getFilePropertyFilter();
+        const filePropertyDefinition = filePropertyFilter
+            ? getFilePropertyDefinition(filePropertyFilter.fileProperty)
+            : undefined;
+        if (filePropertyFilter && filePropertyDefinition) {
+            const values = filePropertyFilter.fileValues ?? [];
             this.filteredFiles = values.length === 0
                 ? []
-                : this.app.vault.getFiles().filter(file => matchesExtension(file.extension, values));
+                : this.app.vault.getFiles().filter(file => filePropertyDefinition.matches(file, values));
             this.sortForFilter();
             return;
         }

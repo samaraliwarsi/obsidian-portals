@@ -20,7 +20,7 @@ import { RenderBus } from './pipeline/renderBus';
 import { readDeviceOverride } from './utils/deviceDensity';
 import { registerHarness } from './dev/harness';
 import type { InvalidateOptions, RenderIntent } from './pipeline/renderBus';
-import { matchesExtension } from './utils/filePropertyValues';
+import { getFilePropertyDefinition } from './utils/filePropertyValues';
 
 interface AppWithInternalPlugins extends App {
     internalPlugins: unknown;
@@ -787,8 +787,9 @@ export default class PortalsPlugin extends Plugin {
             const fm: Frontmatter | undefined = this.app.metadataCache.getFileCache(file)?.frontmatter;
             for (const rule of rules) {
                 let matches = false;
-                if (rule.fileProperty === 'extension') {
-                    matches = matchesExtension(file.extension, rule.fileValues ?? []);
+                if (rule.fileProperty) {
+                    const definition = getFilePropertyDefinition(rule.fileProperty);
+                    matches = definition ? definition.matches(file, rule.fileValues ?? []) : false;
                 } else if (rule.property) {
                     const rawVal = fm?.[rule.property];
                     if (rawVal === undefined || rawVal === null) continue;
