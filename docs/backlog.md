@@ -31,6 +31,18 @@ Escape).
 
 ## Pending design
 
+### To be decided later — Agent access (CLI / MCP)
+
+See [agent-access.md](agent-access.md). Portals does not expose its own state to
+agents yet. Both a CLI and an MCP server are possible, but either needs an
+explicit settings toggle (off by default: users may not want it), a plugin-side
+bridge, permission/security design and considerable testing. Tradeoffs to weigh:
+CLI fits shell agents and is the current preference, but registering Obsidian
+commands is intrusive; MCP gives structured discovery but opens a local access
+surface to other clients and needs stricter privacy controls. A private personal
+path could be built first and released later only if mature and wanted; there is
+no assumed demand today.
+
 ### Future file properties
 
 Extension is implemented through the file-property registry. See
