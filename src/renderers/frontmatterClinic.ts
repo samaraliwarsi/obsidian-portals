@@ -768,7 +768,7 @@ export class FrontmatterClinicRenderer {
         }
         this.view.addHoverPreview(fileRow, file.path);
 
-        const nameSpan = fileRow.createSpan({ text: file.basename, cls: 'fm-file-name' });
+        fileRow.createSpan({ text: file.basename, cls: 'fm-file-name' });
 
         const savedColor = this.plugin.settings.customColors[file.path];
         if (savedColor) {
@@ -900,7 +900,7 @@ export class FrontmatterClinicRenderer {
         fileRow.addEventListener('contextmenu', (e: MouseEvent) => {
             e.stopPropagation();
             e.preventDefault();
-            ContextMenuFactory.showFileMenu(this.view, file, nameSpan, e);
+            ContextMenuFactory.showFileMenu(this.view, file, fileRow, e);
         });
 
         fileRow.addEventListener('mouseup', (e: MouseEvent) => {

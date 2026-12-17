@@ -19,8 +19,15 @@ export class ColorPickerModal extends PortalsModal {
     private originalChildrenClass: boolean;
     private originalSummaryClass: boolean;
     private originalColor: string;
-    private originalFileTextColor: string = '';
+    private originalSummaryColor: string = '';
+    private originalChildrenColor: string = '';
+    private originalFileColor: string = '';
     private originalFileIconColor: string = '';
+    private originalFilePreviewColor: string = '';
+    private originalFileHasColorClass = false;
+    private originalFileIconHasColorClass = false;
+    private originalFilePreviewHasColorClass = false;
+    private committed = false;
     private palettes!: HTMLDivElement;
     private paletteSlots: HTMLDivElement[] = [];
     private paletteColors: string[] = [];
@@ -39,9 +46,13 @@ export class ColorPickerModal extends PortalsModal {
         
         if (targetElement.classList.contains('file-item')) {
             const icon = targetElement.querySelector('.file-icon i');
-            this.originalFileTextColor = targetElement.style.color;
-            this.originalFileIconColor = (icon instanceof HTMLElement) ? icon.style.color : '';
-            
+            const preview = targetElement.querySelector('.portals-file-preview');
+            this.originalFileHasColorClass = targetElement.classList.contains('has-file-color');
+            this.originalFileIconHasColorClass = icon instanceof HTMLElement && icon.classList.contains('has-file-color');
+            this.originalFilePreviewHasColorClass = preview instanceof HTMLElement && preview.classList.contains('has-file-color');
+            this.originalFileColor = targetElement.style.getPropertyValue('--file-color') || '';
+            this.originalFileIconColor = (icon instanceof HTMLElement) ? icon.style.getPropertyValue('--file-color') || '' : '';
+            this.originalFilePreviewColor = (preview instanceof HTMLElement) ? preview.style.getPropertyValue('--file-color') || '' : '';
         }
         this.summaryElement = targetElement.querySelector('.folder-summary');
         this.childrenContainer = targetElement.querySelector('.folder-children');
@@ -49,6 +60,8 @@ export class ColorPickerModal extends PortalsModal {
         this.originalSummaryClass = this.summaryElement ? this.summaryElement.classList.contains('has-folder-color') : false;
         this.originalChildrenClass = this.childrenContainer ? this.childrenContainer.classList.contains('has-folder-color') : false;
         this.originalColor = targetElement.style.getPropertyValue('--folder-color') || '';
+        this.originalSummaryColor = this.summaryElement ? this.summaryElement.style.getPropertyValue('--folder-color') || '' : '';
+        this.originalChildrenColor = this.childrenContainer ? this.childrenContainer.style.getPropertyValue('--folder-color') || '' : '';
 
         if (currentColor) {
             const match = currentColor.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
@@ -136,13 +149,16 @@ export class ColorPickerModal extends PortalsModal {
             const newColor = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${newOpacity})`;
             preview.setCssProps({ '--preview-bg': newColor });
             if (this.targetElement.classList.contains('file-item')) {
+                this.targetElement.classList.add('has-file-color');
                 this.targetElement.setCssProps({ '--file-color': newColor });
                 const icon = this.targetElement.querySelector('.file-icon i');
                 const preview = this.targetElement.querySelector('.portals-file-preview');
                 if (preview instanceof HTMLElement) {
+                    preview.classList.add('has-file-color');
                     preview.setCssProps({ '--file-color': newColor });
                 }
                 if (icon instanceof HTMLElement) {
+                    icon.classList.add('has-file-color');
                     icon.setCssProps({ '--file-color': newColor });
                 }
             } else {
@@ -187,37 +203,12 @@ export class ColorPickerModal extends PortalsModal {
         saveBtn.onclick = () => {
             const rgb = this.hexToRgb(hiddenColorInput.value);
             const newColor = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${opacityInput.value})`;
+            this.committed = true;
             this.onSave(newColor);
             this.close();
         };
         const cancelBtn = buttonDiv.createEl('button', { text: 'Cancel' });
         cancelBtn.onclick = () => {
-            if (this.targetElement.classList.contains('file-item')) {
-                this.targetElement.setCssProps({ '--file-color': this.originalFileTextColor });
-                const icon = this.targetElement.querySelector('.file-icon i');
-                const preview = this.targetElement.querySelector('.portals-file-preview');
-                if (icon instanceof HTMLElement) {
-                    icon.setCssProps({ '--file-color': this.originalFileIconColor });
-                }
-                if (preview instanceof HTMLElement) {
-                    preview.setCssProps({ '--file-color': this.originalFileTextColor });
-                }
-            } else {
-                // Restore original class states
-                if (!this.originalDetailsClass) this.targetElement.classList.remove('has-folder-color');
-                else this.targetElement.classList.add('has-folder-color');
-                if (this.summaryElement) {
-                    if (!this.originalSummaryClass) this.summaryElement.classList.remove('has-folder-color');
-                    else this.summaryElement.classList.add('has-folder-color');
-                    this.summaryElement.setCssProps({ '--folder-color': '' });
-                }
-                if (this.childrenContainer) {
-                    if (!this.originalChildrenClass) this.childrenContainer.classList.remove('has-folder-color');
-                    else this.childrenContainer.classList.add('has-folder-color');
-                    this.childrenContainer.setCssProps({ '--folder-color': '' });
-                }
-                this.targetElement.setCssProps({ '--folder-color': this.originalColor });
-            }
             this.close();
         };
         updatePreview();
@@ -277,35 +268,39 @@ export class ColorPickerModal extends PortalsModal {
         await this.plugin.saveData(this.plugin.settings);
     }
 
+    private restorePreview(): void {
+        if (this.targetElement.classList.contains('file-item')) {
+            this.targetElement.classList.toggle('has-file-color', this.originalFileHasColorClass);
+            this.targetElement.setCssProps({ '--file-color': this.originalFileColor });
+            const icon = this.targetElement.querySelector('.file-icon i');
+            const preview = this.targetElement.querySelector('.portals-file-preview');
+            if (icon instanceof HTMLElement) {
+                icon.classList.toggle('has-file-color', this.originalFileIconHasColorClass);
+                icon.setCssProps({ '--file-color': this.originalFileIconColor });
+            }
+            if (preview instanceof HTMLElement) {
+                preview.classList.toggle('has-file-color', this.originalFilePreviewHasColorClass);
+                preview.setCssProps({ '--file-color': this.originalFilePreviewColor });
+            }
+        } else {
+            this.targetElement.classList.toggle('has-folder-color', this.originalDetailsClass);
+            this.targetElement.setCssProps({ '--folder-color': this.originalColor });
+            if (this.summaryElement) {
+                this.summaryElement.classList.toggle('has-folder-color', this.originalSummaryClass);
+                this.summaryElement.setCssProps({ '--folder-color': this.originalSummaryColor });
+            }
+            if (this.childrenContainer) {
+                this.childrenContainer.classList.toggle('has-folder-color', this.originalChildrenClass);
+                this.childrenContainer.setCssProps({ '--folder-color': this.originalChildrenColor });
+            }
+        }
+    }
+
     // Base runs this before removing the root: reverting the live element's
     // preview styling must happen while the target is still connected.
     protected beforeClose(): void {
         void this.savePalette();
-        if (this.targetElement.classList.contains('file-item')) {
-            this.targetElement.setCssProps({ color: this.originalFileTextColor });
-            const icon = this.targetElement.querySelector('.file-icon i');
-            const preview = this.targetElement.querySelector('.portals-file-preview');
-            if (icon instanceof HTMLElement) {
-                icon.setCssProps({ '--file-color': this.originalFileIconColor });
-            }
-            if (preview instanceof HTMLElement) {
-                preview.setCssProps({ '--file-color': this.originalFileTextColor});
-            }
-        } else {
-            if (!this.originalDetailsClass) this.targetElement.classList.remove('has-folder-color');
-            else this.targetElement.classList.add('has-folder-color');
-            if (this.summaryElement) {
-                if (!this.originalSummaryClass) this.summaryElement.classList.remove('has-folder-color');
-                else this.summaryElement.classList.add('has-folder-color');
-                this.summaryElement.setCssProps({ '--folder-color': '' });
-                }
-            if (this.childrenContainer) {
-                if (!this.originalChildrenClass) this.childrenContainer.classList.remove('has-folder-color');
-                else this.childrenContainer.classList.add('has-folder-color');
-                this.childrenContainer.setCssProps({ '--folder-color': '' });
-            }
-            this.targetElement.setCssProps({ '--folder-color': this.originalColor });
-        }
+        if (!this.committed) this.restorePreview();
         this.onClose?.();
     }
 }
