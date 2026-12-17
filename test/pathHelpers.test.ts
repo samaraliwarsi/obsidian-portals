@@ -6,6 +6,8 @@ import {
     joinVaultPath,
     migrateLegacySectionKeys,
     normalizeLegacySectionKey,
+    renameFolderKey,
+    renameFolderPath,
 } from '../src/utils/pathHelpers';
 
 test('joinVaultPath treats both empty and slash root as vault root', () => {
@@ -45,6 +47,15 @@ test('normalizeLegacySectionKey collapses old root-space double slashes', () => 
     assert.equal(normalizeLegacySectionKey('folder://Portals'), 'folder:/Portals');
     assert.equal(normalizeLegacySectionKey('folder:/Portals'), 'folder:/Portals');
     assert.equal(normalizeLegacySectionKey('folder:Portals/Portals'), 'folder:Portals/Portals');
+});
+
+test('folder rename rewrites portal paths and folder-scoped keys without touching siblings', () => {
+    assert.equal(renameFolderPath('Old', 'Old', 'New'), 'New');
+    assert.equal(renameFolderPath('Old/Sub', 'Old', 'New'), 'New/Sub');
+    assert.equal(renameFolderPath('Oldish/Sub', 'Old', 'New'), 'Oldish/Sub');
+    assert.equal(renameFolderKey('folder:Old/Sub', 'Old', 'New'), 'folder:New/Sub');
+    assert.equal(renameFolderKey('folder:Oldish', 'Old', 'New'), 'folder:Oldish');
+    assert.equal(renameFolderKey('tag:Old', 'Old', 'New'), 'tag:Old');
 });
 
 test('migrateLegacySectionKeys migrates and merges old root keys idempotently', () => {

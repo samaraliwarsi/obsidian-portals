@@ -31,6 +31,24 @@ export interface FolderPortalSpaceLike {
     path: string;
 }
 
+/** Rewrites a vault path (or a folder-scoped key) when a folder is renamed. */
+export function renameFolderPath(path: string, oldPath: string, newPath: string): string {
+    if (!oldPath || oldPath === '/') return path;
+    if (path === oldPath) return newPath;
+    if (path.startsWith(oldPath + '/')) return newPath + path.slice(oldPath.length);
+    return path;
+}
+
+/** Rewrites both plain path keys and tab-scoped `folder:<path>` keys. */
+export function renameFolderKey(key: string, oldPath: string, newPath: string): string {
+    if (key.startsWith('folder:')) {
+        const rest = key.slice('folder:'.length);
+        const renamed = renameFolderPath(rest, oldPath, newPath);
+        return renamed === rest ? key : `folder:${renamed}`;
+    }
+    return renameFolderPath(key, oldPath, newPath);
+}
+
 /**
  * True when deleting/renaming this folder would break a folder portal: either
  * the folder itself is a portal or it contains a configured portal folder.

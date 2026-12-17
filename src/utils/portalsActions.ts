@@ -5,7 +5,7 @@ import { IconPickerModal } from '../modals/native/iconPicker';
 import { ColorPickerModal } from '../modals/colorModal';
 import { ConfirmModal } from '../modals/confirmModal';
 import { SelectFolderModal } from '../modals/native/selectFolderModal';
-import { isProtectedPortalFolderPath, joinVaultPath } from './pathHelpers';
+import { isProtectedPortalFolderPath, joinVaultPath, renameFolderKey, renameFolderPath } from './pathHelpers';
 
 // ====================================================================
 // All vault‑operation helpers, customisation helpers, and rename helpers
@@ -839,28 +839,41 @@ export class PortalsActions {
         }
 
         if (file instanceof TFolder) {
-            const openFolders = plugin.settings.openFolders;
-            const index = openFolders.indexOf(oldPath);
-            if (index !== -1) openFolders[index] = file.path;
-            if (plugin.settings.selectedSpace?.type === 'folder' &&
-                plugin.settings.selectedSpace.path === oldPath) {
-                plugin.settings.selectedSpace.path = file.path;
-            }
-            const customOrder = plugin.settings.customTreeOrder;
-            if (customOrder[oldPath] !== undefined) {
-                customOrder[file.path] = customOrder[oldPath];
-                delete customOrder[oldPath];
-            }
-            for (const key of Object.keys(customOrder)) {
-                if (key.startsWith(oldPath + '/')) {
-                    const newKey = file.path + key.slice(oldPath.length);
-                    const val = customOrder[key];
-                    if (val !== undefined) {
-                        customOrder[newKey] = val;
-                    }
-                    delete customOrder[key];
+            const newPath = file.path;
+            const migrateKeyedRecord = (record: Record<string, unknown>) => {
+                for (const key of Object.keys(record)) {
+                    const next = renameFolderKey(key, oldPath, newPath);
+                    if (next === key) continue;
+                    record[next] = record[key];
+                    delete record[key];
                 }
+            };
+
+            // Update every folder portal path, including portals nested inside
+            // the renamed folder. Mutating the existing SpaceConfig preserves
+            // its displayName, icon, colour, stack and quick-tab metadata.
+            for (const space of plugin.settings.spaces) {
+                if (space.type !== 'folder') continue;
+                space.path = renameFolderPath(space.path, oldPath, newPath);
             }
+            const selected = plugin.settings.selectedSpace;
+            if (selected?.type === 'folder') {
+                selected.path = renameFolderPath(selected.path, oldPath, newPath);
+            }
+            plugin.settings.openFolders = plugin.settings.openFolders
+                .map(path => renameFolderPath(path, oldPath, newPath));
+
+            // Keep tab order and all path-keyed preferences attached to the
+            // renamed portal(s), including tab-scoped `folder:<path>` keys.
+            plugin.settings.tabBarOrder = plugin.settings.tabBarOrder
+                .map(entry => renameFolderKey(entry, oldPath, newPath));
+            migrateKeyedRecord(plugin.settings.customTreeOrder as Record<string, unknown>);
+            migrateKeyedRecord(plugin.settings.customIcons as Record<string, unknown>);
+            migrateKeyedRecord(plugin.settings.customColors as Record<string, unknown>);
+            migrateKeyedRecord(plugin.settings.sectionOrders as Record<string, unknown>);
+            migrateKeyedRecord(plugin.settings.sectionManualFolds as Record<string, unknown>);
+            migrateKeyedRecord(plugin.settings.spaceSectionPrefs as Record<string, unknown>);
+
             void plugin.saveData(plugin.settings);
             return;
         }
