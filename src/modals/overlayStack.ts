@@ -5,6 +5,7 @@ export interface OverlayLayer {
 }
 
 const layers: OverlayLayer[] = [];
+let boundDocument: Document | null = null;
 
 function onKeyDown(e: KeyboardEvent): void {
     if (e.key !== 'Escape') return;
@@ -25,12 +26,28 @@ function onKeyDown(e: KeyboardEvent): void {
     }
 }
 
-// Bind at module load, on `window` in the capture phase, not lazily on the first
-// layer. Order matters more than phase: listeners on the same node and phase run
-// in registration order, so a lazy binding lands AFTER Obsidian has registered its
-// modal's Escape handler and loses the race every time. window-capture is also the
-// earliest point any keydown reaches.
-activeDocument.addEventListener('keydown', onKeyDown, { capture: true });
+// Bind explicitly during plugin load, on the capture phase, rather than lazily on
+// the first layer. Order matters more than phase: listeners on the same node and
+// phase run in registration order, so a lazy binding lands AFTER Obsidian has
+// registered its modal's Escape handler and loses the race every time.
+// `activeDocument` is not stable across pop-out windows, so remember which one we
+// bound and remove it on unload.
+export function bindOverlayStack(): void {
+    if (boundDocument === activeDocument) return;
+    if (boundDocument) {
+        boundDocument.removeEventListener('keydown', onKeyDown, { capture: true });
+    }
+    activeDocument.addEventListener('keydown', onKeyDown, { capture: true });
+    boundDocument = activeDocument;
+}
+
+export function unbindOverlayStack(): void {
+    if (boundDocument) {
+        boundDocument.removeEventListener('keydown', onKeyDown, { capture: true });
+        boundDocument = null;
+    }
+    layers.length = 0;
+}
 
 export const overlayStack = {
     push(layer: OverlayLayer): void {

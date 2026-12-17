@@ -16,6 +16,7 @@ import { DatePickerModal } from './modals/native/datePickerModal';
 import { getDaysDifference, parseLocalDate } from './utils/dateHelpers';
 import type { Frontmatter } from './types';
 import { RemindersStartupModal } from './modals/native/remindersStartupModal';
+import { bindOverlayStack, unbindOverlayStack } from './modals/overlayStack';
 import { RenderBus } from './pipeline/renderBus';
 import { readDeviceOverride } from './utils/deviceDensity';
 import { registerHarness } from './dev/harness';
@@ -47,6 +48,7 @@ export default class PortalsPlugin extends Plugin {
 
     async onload() {
         await this.loadSettings();
+        bindOverlayStack();
         updatePortalCommands(this);
         registerAllCommands(this);
         this.rebuildReminderDatesCache();
@@ -527,6 +529,8 @@ export default class PortalsPlugin extends Plugin {
     }
 
     onunload() { 
+        unbindOverlayStack();
+        this.renderBus.cancel();
         FrontmatterClinicRenderer.resetCache();
 
         if (this.reminderRefreshTimer) {

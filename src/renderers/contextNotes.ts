@@ -244,6 +244,7 @@ export class ContextNotesRenderer {
     private scrollCache = new Map<string, number>();
     private linkObserver: MutationObserver | null = null;
     private eventRefs: EventRef[] = [];
+    private workspaceEventRefs: EventRef[] = [];
     private destroyed = false;
     private currentNotePath: string | null = null;
     private _currentRenderToken: object | null = null;
@@ -349,7 +350,14 @@ export class ContextNotesRenderer {
             this.app.vault.offref(ref);
         }
         this.eventRefs = [];
+        for (const ref of this.workspaceEventRefs) {
+            this.app.workspace.offref(ref);
+        }
+        this.workspaceEventRefs = [];
 
+        for (const entry of this.cache.values()) {
+            this.view.removeChild(entry.component);
+        }
         this.cache.clear();
         this.cacheOrder.length = 0;
         this.currentNotePath = null;
@@ -716,7 +724,7 @@ export class ContextNotesRenderer {
     }
 
     private registerVaultEvents(): void {
-        if (this.eventRefs.length > 0) return;
+        if (this.eventRefs.length > 0 || this.workspaceEventRefs.length > 0) return;
 
         const currentNotePath = () =>
             resolveContextNote(this.app, this.plugin, this.plugin.settings.selectedSpace)?.path;
@@ -754,6 +762,7 @@ export class ContextNotesRenderer {
             }
         });
 
-        this.eventRefs.push(modifyRef, renameRef, deleteRef, fileOpenRef);
+        this.eventRefs.push(modifyRef, renameRef, deleteRef);
+        this.workspaceEventRefs.push(fileOpenRef);
     }
 }
