@@ -150,7 +150,7 @@ export class FloatingButtonsRenderer {
                                 this.plugin.settings.expandedGroups[currentSpace.path] = validExpanded;
                             }
                         }
-                        void this.plugin.saveSettings().then(() => this.view.render());
+                        void this.plugin.saveSettings('tree:structure', { reason: 'tag groups changed' });
                     }, relevantTags).open();
                 });
             }
@@ -265,8 +265,7 @@ export class FloatingButtonsRenderer {
 
                 this.createButton(icon, tooltip, pos.preview!, () => {
                     this.view.previewsCollapsed = !this.view.previewsCollapsed;
-                    this.view.saveTreeScroll();
-                    this.view.render();
+                    this.plugin.renderBus.invalidate('tree:structure', { reason: 'previews collapsed' });
                 })
             }
 

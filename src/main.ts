@@ -872,7 +872,6 @@ export default class PortalsPlugin extends Plugin {
         }
         if (count > 0) {
             await this.saveSettings();
-            this.refreshAllViews();
         }
         return count;       
     }
@@ -938,14 +937,6 @@ export default class PortalsPlugin extends Plugin {
                 }
             });
         }
-    }
-
-    refreshAllViews() {
-        this.app.workspace.getLeavesOfType(VIEW_TYPE_PORTALS).forEach(leaf => {
-            if (leaf.view instanceof PortalsView) {
-                leaf.view.render();
-            }
-        });
     }
 
 
@@ -1130,8 +1121,6 @@ export default class PortalsPlugin extends Plugin {
         this.settings.previousTagNotesFolderPath = newPath;
         await this.saveSettings();
 
-        this.refreshAllViews();
-
         const ignored = allFiles.length - filesToMove.length;
         if (ignored > 0) {
             new Notice(`${ignored} non‑tag‑note file(s) left in "${oldPath}".`);
@@ -1185,12 +1174,6 @@ export default class PortalsPlugin extends Plugin {
             }
             this.settings.activeSplitTab = tabId;
             void this.saveSettings();
-
-            this.app.workspace.getLeavesOfType(VIEW_TYPE_PORTALS).forEach(leaf => {
-                if (leaf.view instanceof PortalsView) {
-                    leaf.view.render();
-                }
-            })
         }
     }
 
@@ -1369,8 +1352,6 @@ export default class PortalsPlugin extends Plugin {
         }
         if (removed > 0) {
             await this.saveSettings();
-            this.refreshAllViews();
-            this.refreshAltRightPanelContent('hidden');
         }
         return removed;
     }

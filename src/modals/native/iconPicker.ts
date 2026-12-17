@@ -133,8 +133,11 @@ export class IconPickerModal extends Modal {
         } else {
             favs?.splice(existingIndex, 1);
         }
-        void this.plugin.saveSettings().then(() => {
-            this.renderIcons()
+        void this.plugin.saveData(this.plugin.settings).then(() => {
+            this.renderIcons();
+        }).catch(err => {
+            console.error(err);
+            new Notice('Failed to save icon - check console of details');
         });
     }
 
@@ -265,7 +268,7 @@ export class IconPickerModal extends Modal {
                             this.plugin.settings.iconFavorites.push({ name, library: iconLibrary });
                         }
                         updateStar();
-                        this.plugin.saveSettings().catch(err => {
+                        this.plugin.saveData(this.plugin.settings).catch(err => {
                             console.error(err);
                             new Notice('Failed to save icon - check console of details');
                         });

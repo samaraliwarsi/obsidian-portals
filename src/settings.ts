@@ -5,7 +5,6 @@ import { SpaceConfig, PortalStack, AppearanceRule, ClinicFilter } from './types'
 import { DEFAULT_PORTALS_PALETTE } from './modals/colorModal';
 import { buildSettingDefinitions } from './utils/settingsRelated/settingDefinitions';
 import { journalState } from './renderers/journalView';
-import { PortalsView, VIEW_TYPE_PORTALS } from './view';
 import type { RenderIntent } from './pipeline/renderBus';
 
 // Settings whose change is contained to one surface. Anything not listed falls
@@ -371,13 +370,6 @@ export class SpacesSettingTab extends PluginSettingTab {
         }
         if (key === 'reminderTabNotification') {
             this.plugin.updateReminderBadge();
-        }
-        if (key === 'showTaskProgress') {
-            this.app.workspace.getLeavesOfType(VIEW_TYPE_PORTALS).forEach(leaf => {
-                if (leaf.view instanceof PortalsView) {
-                    leaf.view.refreshFileAppearances();
-                }
-            })
         }
         const journalKeys = [
             'journalDateFormat',
