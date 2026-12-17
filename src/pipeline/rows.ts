@@ -53,7 +53,7 @@ export interface BranchParts {
 // has the same specificity and comes later, so it wins over the hidden rule.
 // Drive display directly as well, which is also why the +/- button appeared to
 // do nothing for task bars.
-function setPreviewVisibility(el: HTMLElement | null, visible: boolean): void {
+export function setPreviewVisibility(el: HTMLElement | null, visible: boolean): void {
     if (!el) return;
     el.toggleClass('file-item-preview-hidden', !visible);
     if (visible) el.show();
@@ -123,9 +123,14 @@ export class Rows {
                 void plugin.saveData(plugin.settings);
 
                 const noShown = !newExcludedState;
-                setPreviewVisibility(previewEl, noShown);
-                setPreviewVisibility(taskEl, noShown);
-                setPreviewVisibility(infoBar, noShown);
+                // Elements may have been created/replaced by updateFileElement
+                // after this row was built, so resolve the live nodes.
+                const currentPreview = fileEl.querySelector<HTMLElement>('.portals-file-preview');
+                const currentTask = fileEl.querySelector<HTMLElement>('.portals-task-preview');
+                const currentInfoBar = fileEl.querySelector<HTMLElement>('.portals-file-info-bar');
+                setPreviewVisibility(currentPreview, noShown);
+                setPreviewVisibility(currentTask, noShown);
+                setPreviewVisibility(currentInfoBar, noShown);
                 plugin.renderPluginIcon(toggleBtn, noShown ? 'minus-circle' : 'plus-circle');
             });
 
@@ -160,11 +165,9 @@ export class Rows {
                 // every preview when the user asked to hide them all.
                 const excludedNow = plugin.settings.previewExcludedFiles[file.path];
                 const visibleNow = isFilePreviewVisible(excludedNow, view.previewsCollapsed);
-                if (!visibleNow) {
-                    setPreviewVisibility(previewEl, false);
-                    setPreviewVisibility(infoBar, false);
-                    setPreviewVisibility(taskEl, false);
-                }
+                setPreviewVisibility(previewEl, visibleNow);
+                setPreviewVisibility(infoBar, visibleNow);
+                setPreviewVisibility(taskEl, visibleNow);
 
                 if (savedColor) {
                     if (previewEl) {

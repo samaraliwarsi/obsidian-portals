@@ -23,7 +23,7 @@ import { getFrontmatterTags } from './utils/tagHelpers';
 import { shouldShowTabName } from './utils/tabNames';
 import { beginRender, endRender } from './pipeline/probe';
 import { TreeEventHelpers } from './utils/treeEventHelpers';
-import { Rows } from './pipeline/rows';
+import { Rows, setPreviewVisibility } from './pipeline/rows';
 import { isProtectedPortalFolderPath, joinVaultPath } from './utils/pathHelpers';
 
 const MIN_EXPANDED_HEIGHT = 150;
@@ -270,6 +270,10 @@ export class PortalsView extends ItemView {
         // 1. preview text + presence + task progress
         if (this.plugin.settings.showFilePreview && file.extension === 'md') {
             void this.app.vault.cachedRead(file).then(content => {
+                const showPreview = isFilePreviewVisible(
+                    this.plugin.settings.previewExcludedFiles[file.path],
+                    this.previewsCollapsed,
+                );
                 const existing = fileEl.querySelector('.portals-file-preview');
                 // ── Snippet Logic ──
                 const snippet = FileItemFactory.extractSnippet(content, 300);
@@ -278,14 +282,11 @@ export class PortalsView extends ItemView {
                 } else {
                     if (existing instanceof HTMLElement) {
                         existing.setText(snippet);
+                        setPreviewVisibility(existing, showPreview);
                     } else {
                         const previewEl = fileEl.createDiv({ cls: 'portals-file-preview' });
                         previewEl.setText(snippet);
-                        const showPreview = isFilePreviewVisible(
-                            this.plugin.settings.previewExcludedFiles[file.path],
-                            this.previewsCollapsed,
-                        );
-                        if (!showPreview) previewEl.addClass('file-item-preview-hidden');
+                        setPreviewVisibility(previewEl, showPreview);
                         fileEl.addClass('file-item-has-preview');
                         
                         // Apply color to newly created preview
@@ -300,16 +301,15 @@ export class PortalsView extends ItemView {
                 const taskEl = FileItemFactory.buildTaskPreview(fileEl, content, this.plugin);                
                 if (taskEl) {
                     fileEl.addClass('file-item-has-preview');
-                    const showPreview = isFilePreviewVisible(
-                        this.plugin.settings.previewExcludedFiles[file.path],
-                        this.previewsCollapsed,
-                    );
-                    if (!showPreview) taskEl.addClass('file-item-preview-hidden');
+                    setPreviewVisibility(taskEl, showPreview);
                     if (appearance.color) {
                         taskEl.addClass('has-file-color');
                         taskEl.setCssProps({ '--file-color': appearance.color });
                     }
                 }
+
+                const infoBar = fileEl.querySelector<HTMLElement>('.portals-file-info-bar');
+                setPreviewVisibility(infoBar, showPreview);
             });
         }
         
