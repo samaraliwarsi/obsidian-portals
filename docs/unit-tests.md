@@ -111,6 +111,17 @@ menu/modal graph; grouping never calls it.
 | hidden files | a section whose files are all hidden is dropped | empty headers with nothing under them |
 | early exits | `enableSections` off, or a single section, returns false | headers drawn for a single group |
 
+## colorParsing.test.ts — color values and alpha
+
+Pure parsing/formatting for the color picker and preview alpha sync.
+
+| Test | Checks | Guards against |
+|---|---|---|
+| hex forms | `#rgb`, `#rrggbb`, `#rgba`, `#rrggbbaa` normalize to hex + opacity | hex colors resetting to the picker default |
+| rgb / rgba | comma syntax parses RGB and explicit alpha (number or percent) | stored rgba colors losing opacity when reopened |
+| transparent / invalid | transparent maps to opacity 0; invalid input returns null | malformed values crashing the picker |
+| formatting | rgba output clamps alpha and normalizes short hex; hex display adds alpha suffix only when below 1 | invalid CSS values being saved / stale alpha in the hex field |
+
 ## frontmatterCacheHelpers.test.ts — Clinic cache refcounts
 
 Pure per-file replacement logic behind the Properties (Clinic) cache. Each update

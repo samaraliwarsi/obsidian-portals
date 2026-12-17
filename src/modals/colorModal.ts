@@ -1,6 +1,7 @@
 import { App } from "obsidian";
 import PortalsPlugin from "../main";
 import { PortalsModal } from "./portalsModal";
+import { formatHexForDisplay, formatRgba, parseColorValue } from "../utils/colorParsing";
 
 export const DEFAULT_PORTALS_PALETTE: string[] = [
   '#e53935', '#d81b60', '#8e24aa', '#5e35b1', '#3949ab',
@@ -63,18 +64,10 @@ export class ColorPickerModal extends PortalsModal {
         this.originalSummaryColor = this.summaryElement ? this.summaryElement.style.getPropertyValue('--folder-color') || '' : '';
         this.originalChildrenColor = this.childrenContainer ? this.childrenContainer.style.getPropertyValue('--folder-color') || '' : '';
 
-        if (currentColor) {
-            const match = currentColor.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
-            if (match && match[1] && match[2] && match[3]) {
-                const r = parseInt(match[1], 10);
-                const g = parseInt(match[2], 10);
-                const b = parseInt(match[3], 10);
-                this.color = `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
-                this.opacity = match[4] ? parseFloat(match[4]) : 1;
-            } else {
-                this.color = '#328cec';
-                this.opacity = 1;
-            }
+        const parsedColor = parseColorValue(currentColor);
+        if (parsedColor) {
+            this.color = parsedColor.hex;
+            this.opacity = parsedColor.opacity;
         } else {
             this.color = '#328cec';
             this.opacity = 1;
@@ -109,9 +102,9 @@ export class ColorPickerModal extends PortalsModal {
         const hexInput = inputRow.createEl('input', {
             type: 'text',
             cls: 'cm-color-input',
-            value: this.color
+            value: formatHexForDisplay(this.color, this.opacity)
         });
-        hexInput.setAttr('maxlength', '7');
+        hexInput.setAttr('maxlength', '9');
         hexInput.setAttr('placeholder', '#000000');
 
         // palette section
@@ -137,17 +130,21 @@ export class ColorPickerModal extends PortalsModal {
         const previewRow = container.createDiv({ cls: 'cm-input-wrapper' });
         previewRow.createSpan({ text: 'Final preview', cls: 'cm-wrapper-header' });
         const preview = previewRow.createDiv('portals-preview-box');
-        const initialColor = `rgba(${this.hexToRgb(this.color).join(',')},${this.opacity})`;
+        const initialColor = formatRgba(this.color, this.opacity);
         preview.setCssProps({ '--preview-bg': initialColor });
 
         // ------------------- UPDATE FUNCTION ----------------
 
+        const syncHexInputWithState = () => {
+            hexInput.value = formatHexForDisplay(hiddenColorInput.value, parseFloat(opacityInput.value));
+        };
+
         const updatePreview = () => {
             const hex = hiddenColorInput.value;
-            const rgb = this.hexToRgb(hex);
             const newOpacity = parseFloat(opacityInput.value);
-            const newColor = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${newOpacity})`;
+            const newColor = formatRgba(hex, newOpacity);
             preview.setCssProps({ '--preview-bg': newColor });
+            customSwatch.setCssProps({ '--swatch-bg': newColor });
             if (this.targetElement.classList.contains('file-item')) {
                 this.targetElement.classList.add('has-file-color');
                 this.targetElement.setCssProps({ '--file-color': newColor });
@@ -181,28 +178,30 @@ export class ColorPickerModal extends PortalsModal {
         customSwatch.addEventListener('click', () => hiddenColorInput.click());
 
         hiddenColorInput.addEventListener('input', () => {
-            const hex = hiddenColorInput.value;
-            customSwatch.setCssProps({ '--swatch-bg': hex })
-            hexInput.value = hex;
+            syncHexInputWithState();
             updatePreview();
         });
         hexInput.addEventListener('input', () => {
-            const hex = hexInput.value.trim();
-            if (/^#[0-9a-fA-F]{6}$/.test(hex)) {
-                hiddenColorInput.value = hex;
-                customSwatch.setCssProps({ '--swatch-bg': hex });
-                updatePreview();
+            const parsed = parseColorValue(hexInput.value.trim());
+            if (!parsed) return;
+            hiddenColorInput.value = parsed.hex;
+            if (parsed.hasExplicitOpacity) {
+                opacityInput.value = String(parsed.opacity);
             }
+            updatePreview();
         });
-        opacityInput.addEventListener('input', updatePreview);
+        hexInput.addEventListener('blur', syncHexInputWithState);
+        opacityInput.addEventListener('input', () => {
+            updatePreview();
+            syncHexInputWithState();
+        });
         this.renderPalette(hiddenColorInput, customSwatch, hexInput, opacityInput);
 
         // --------BUTTONS --------------------------------------
         const buttonDiv = container.createDiv({ cls: 'modal-button-container' });
         const saveBtn = buttonDiv.createEl('button', { text: 'Save', cls: 'mod-cta' });
         saveBtn.onclick = () => {
-            const rgb = this.hexToRgb(hiddenColorInput.value);
-            const newColor = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${opacityInput.value})`;
+            const newColor = formatRgba(hiddenColorInput.value, parseFloat(opacityInput.value));
             this.committed = true;
             this.onSave(newColor);
             this.close();
@@ -212,14 +211,6 @@ export class ColorPickerModal extends PortalsModal {
             this.close();
         };
         updatePreview();
-    }
-
-    private hexToRgb(hex: string): [number, number, number] {
-        const bigint = parseInt(hex.slice(1), 16);
-        const r = (bigint >> 16) & 255;
-        const g = (bigint >> 8) & 255;
-        const b = bigint & 255;
-        return [r, g, b];
     }
 
     private renderPalette(hiddenColorInput: HTMLInputElement, customSwatch: HTMLDivElement, hexInput: HTMLInputElement, opacityInput: HTMLInputElement) {
@@ -237,9 +228,9 @@ export class ColorPickerModal extends PortalsModal {
             });
 
             swatch.addEventListener('click', () => {
-                const hex = this.paletteColors[i]!;
+                const parsed = parseColorValue(this.paletteColors[i]!);
+                const hex = parsed?.hex ?? this.paletteColors[i]!;
                 hiddenColorInput.value = hex;
-                customSwatch.setCssProps({ '--swatch-bg': hex });
                 hiddenColorInput.dispatchEvent(new Event('input', { bubbles: true }));
             });
             swatch.addEventListener('contextmenu', (e) => {

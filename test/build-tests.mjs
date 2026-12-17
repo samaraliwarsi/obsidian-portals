@@ -20,6 +20,7 @@ const entries = [
     'test/frontmatterEditHelpers.test.ts',
     'test/pathHelpers.test.ts',
     'test/frontmatterCacheHelpers.test.ts',
+    'test/colorParsing.test.ts',
 ];
 
 await rm(path.join(root, 'test/.build'), { recursive: true, force: true });

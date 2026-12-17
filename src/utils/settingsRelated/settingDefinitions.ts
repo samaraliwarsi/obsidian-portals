@@ -13,6 +13,7 @@ import { makeSyncButton } from "../syncButton";
 import { AppearanceRulesModal } from "../../modals/native/appearanceRulesModal";
 import { ConfirmModal } from "../../modals/confirmModal";
 import { PortalsView, VIEW_TYPE_PORTALS } from "../../view";
+import { formatRgba, parseColorValue } from "../colorParsing";
 
 export function buildSettingDefinitions(tab: SpacesSettingTab): SettingDefinitionItem[] {
     return [
@@ -822,12 +823,10 @@ function renderPinnedVaultAppearance(setting: Setting, tab: SpacesSettingTab): v
     let initialHex = '#ff0880';
     let initialOpacity = 1;
     if (rootSpace.color && rootSpace.color !== 'transparent') {
-        const rgba = rootSpace.color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
-        if (rgba && rgba[1] && rgba[2] && rgba[3]) {
-            initialHex = `#${Number(rgba[1]).toString(16).padStart(2, '0')}${Number(rgba[2]).toString(16).padStart(2, '0')}${Number(rgba[3]).toString(16).padStart(2, '0')}`;
-            initialOpacity = rgba[4] ? parseFloat(rgba[4]) : 1;
-        } else if (rootSpace.color.startsWith('#')) {
-            initialHex = rootSpace.color;
+        const parsed = parseColorValue(rootSpace.color);
+        if (parsed) {
+            initialHex = parsed.hex;
+            initialOpacity = parsed.hasExplicitOpacity ? parsed.opacity : 1;
         }
     }
 
@@ -838,7 +837,7 @@ function renderPinnedVaultAppearance(setting: Setting, tab: SpacesSettingTab): v
     });
     const customSwatch = colorWrapper.createDiv('portals-color-swatch');
     const hasColor = Boolean(rootSpace.color && rootSpace.color !== 'transparent');
-    customSwatch.setCssProps({ '--swatch-bg': hasColor ? initialHex : 'transparent' });
+    customSwatch.setCssProps({ '--swatch-bg': hasColor ? formatRgba(initialHex, initialOpacity) : 'transparent' });
     customSwatch.toggleClass('is-unset', !hasColor);
     const opacityWrapper = colorRow.createDiv('portals-opacity-wrapper');
     const opacityInput = opacityWrapper.createEl('input', {
@@ -851,10 +850,9 @@ function renderPinnedVaultAppearance(setting: Setting, tab: SpacesSettingTab): v
 
     const updateColor = () => {
         const hex = hiddenColorInput.value;
-        const opacity = parseInt(opacityInput.value) / 100;
-        const r = parseInt(hex.slice(1, 3), 16);
-        const g = parseInt(hex.slice(3, 5), 16);
-        const b = parseInt(hex.slice(5, 7), 16);
+        const rawOpacity = parseFloat(opacityInput.value);
+        const opacity = Number.isFinite(rawOpacity) ? Math.min(1, Math.max(0, rawOpacity / 100)) : 1;
+        const rgba = formatRgba(hex, opacity);
 
         // Was `s.path === 'folder'`, which never matches: the pinned root is the
         // space whose path is '/' and type is 'folder'. If it is missing, recreate
@@ -864,8 +862,8 @@ function renderPinnedVaultAppearance(setting: Setting, tab: SpacesSettingTab): v
             realSpace = { path: '/', type: 'folder', icon: 'folder-simple', color: 'transparent' };
             plugin.settings.spaces.unshift(realSpace);
         }
-        realSpace.color = `rgba(${r}, ${g}, ${b}, ${opacity})`;
-        customSwatch.setCssProps({ '--swatch-bg': hex });
+        realSpace.color = rgba;
+        customSwatch.setCssProps({ '--swatch-bg': rgba });
         customSwatch.removeClass('is-unset');
         // Immediate feedback on the live tab; the settings pane is not re-rendered
         // after a save.
@@ -1076,12 +1074,10 @@ function renderActiveTabsSection(setting: Setting, tab: SpacesSettingTab): void 
             let initialHex = '#ff0000';
             let initialOpacity = 1;
             if (portal.color && portal.color !== 'transparent') {
-                const rgba = portal.color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
-                if (rgba && rgba[1] && rgba[2] && rgba[3]) {
-                    initialHex = `#${Number(rgba[1]).toString(16).padStart(2, '0')}${Number(rgba[2]).toString(16).padStart(2, '0')}${Number(rgba[3]).toString(16).padStart(2, '0')}`;
-                    initialOpacity = rgba[4] ? parseFloat(rgba[4]) : 1;
-                } else if (portal.color.startsWith('#')) {
-                    initialHex = portal.color;
+                const parsed = parseColorValue(portal.color);
+                if (parsed) {
+                    initialHex = parsed.hex;
+                    initialOpacity = parsed.hasExplicitOpacity ? parsed.opacity : 1;
                 }
             }
             const hiddenColorInput = colorWrapper.createEl('input', {
@@ -1091,7 +1087,7 @@ function renderActiveTabsSection(setting: Setting, tab: SpacesSettingTab): void 
             // No colour assigned: leave the swatch empty rather than painting the
             // native picker's red starting value, which reads as a real choice.
             const hasColor = Boolean(portal.color && portal.color !== 'transparent');
-            customSwatch.setCssProps({ '--swatch-bg': hasColor ? initialHex : 'transparent' });
+            customSwatch.setCssProps({ '--swatch-bg': hasColor ? formatRgba(initialHex, initialOpacity) : 'transparent' });
             customSwatch.toggleClass('is-unset', !hasColor);
 
             const opacityWrapper = colorRow.createDiv({ cls: 'portals-opacity-wrapper' });
@@ -1104,12 +1100,11 @@ function renderActiveTabsSection(setting: Setting, tab: SpacesSettingTab): void 
 
             const updateColor = () => {
                 const hex = hiddenColorInput.value;
-                const opacity = parseInt(opacityInput.value) / 100;
-                const r = parseInt(hex.slice(1, 3), 16);
-                const g = parseInt(hex.slice(3, 5), 16);
-                const b = parseInt(hex.slice(5, 7), 16);
-                portal.color = `rgba(${r}, ${g}, ${b}, ${opacity})`;
-                customSwatch.setCssProps({ '--swatch-bg': hex });
+                const rawOpacity = parseFloat(opacityInput.value);
+                const opacity = Number.isFinite(rawOpacity) ? Math.min(1, Math.max(0, rawOpacity / 100)) : 1;
+                const rgba = formatRgba(hex, opacity);
+                portal.color = rgba;
+                customSwatch.setCssProps({ '--swatch-bg': rgba });
                 customSwatch.removeClass('is-unset');
                 // Immediate feedback on the live tab; the settings list itself is
                 // never re-rendered, so this was the only visible surface.
