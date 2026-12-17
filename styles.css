@@ -4757,6 +4757,7 @@
 /*=============================== COMMON MOBILE CLASSES FOR CUSTOM MODALS===================================*/
 
 .is-phone .portals-adp-container, 
+.is-phone .portals-ar-modal,
 .is-phone .portals-fm-modal,
 .portals-cm-modal,
 .portals-confirm-container,
@@ -10090,16 +10091,33 @@ input.cm-opacity-slider {
 }
 /* ============ Appearance Rules Modal ============ */
 
-.portals-ar-modal {
-    height: var(--dialog-height);
-    max-height: var(--dialog-max-height);
+.portals-ar-backdrop {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--background-modifier-cover);
+    z-index: calc(var(--layer-modal) - 5);
 }
 
-.portals-ar-modal .modal-content {
+.portals-ar-modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: var(--layer-modal);
+    background-color: var(--modal-background);
+    backdrop-filter: blur(var(--ui-blur, 10px));
+    --webkit-backdrop-filter: blur(var(--ui-blur, 10px));
+    border: var(--modal-border-width) solid var(--modal-border-color);
+    border-radius: var(--modal-radius);
+    box-shadow: var(--shadow-l);
+    padding: var(--size-4-4);
+    width: var(--dialog-width, 500px);
+    max-width: var(--dialog-max-width);
     height: var(--dialog-height);
     max-height: var(--dialog-max-height);
     display: flex;
     flex-direction: column;
+    overflow-y: auto;
 }
 
 .portals-ar-modal .portals-ar-modal-title {

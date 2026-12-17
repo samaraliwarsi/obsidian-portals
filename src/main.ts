@@ -17,6 +17,7 @@ import { getDaysDifference, parseLocalDate } from './utils/dateHelpers';
 import type { Frontmatter } from './types';
 import { RemindersStartupModal } from './modals/native/remindersStartupModal';
 import { bindOverlayStack, unbindOverlayStack } from './modals/overlayStack';
+import { PortalsModal } from './modals/portalsModal';
 import { RenderBus } from './pipeline/renderBus';
 import { readDeviceOverride } from './utils/deviceDensity';
 import { registerHarness } from './dev/harness';
@@ -529,6 +530,7 @@ export default class PortalsPlugin extends Plugin {
     }
 
     onunload() { 
+        PortalsModal.closeAll();
         unbindOverlayStack();
         this.renderBus.cancel();
         FrontmatterClinicRenderer.resetCache();

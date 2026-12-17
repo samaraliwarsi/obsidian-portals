@@ -8,6 +8,7 @@ export class ReorderItemsModal extends Modal {
     private sourceEl: HTMLElement | null;
     private detailsEl: HTMLElement |null;
     private detailsHighlightClass: string = '';
+    private sortable: Sortable | null = null;
 
     constructor(
         app: App,
@@ -53,7 +54,8 @@ export class ReorderItemsModal extends Modal {
             this.detailsEl.addClass(this.detailsHighlightClass);
         }
 
-        new Sortable(list, {
+        this.sortable?.destroy();
+        this.sortable = new Sortable(list, {
             animation: 150,
             delay: 200,
             delayOnTouchOnly: true,
@@ -79,6 +81,8 @@ export class ReorderItemsModal extends Modal {
             .addEventListener('click', () => this.close());
     }
     onClose() {
+        this.sortable?.destroy();
+        this.sortable = null;
         if (this.sourceEl) {
             this.sourceEl.removeClass('portals-reordering-source-active');
         }

@@ -1,4 +1,4 @@
-import { App, Menu, Modal, Notice, Platform } from 'obsidian';
+import { App, Menu, Notice, Platform } from 'obsidian';
 import PortalsPlugin from '../../main';
 import { AppearanceRule, FilePropertyId, Frontmatter } from '../../types';
 import Sortable from 'sortablejs';
@@ -8,6 +8,7 @@ import { ColorPickerPopover } from '../popovers/colorPopover';
 import { FilePropertyValuePopover } from '../popovers/filePropertyValuePopover';
 import { PortalsView } from '../../view';
 import { ConfirmModal } from '../confirmModal';
+import { PortalsModal } from '../portalsModal';
 import { sortStringsNaturally } from '../../utils/sortHelpers';
 import {
     formatFilePropertyValues,
@@ -18,7 +19,7 @@ import {
 } from '../../utils/filePropertyValues';
 import { showMenuAt } from '../../utils/menuHelpers';
 
-export class AppearanceRulesModal extends Modal {
+export class AppearanceRulesModal extends PortalsModal {
     private plugin: PortalsPlugin;
     private view: PortalsView | null;
     private rules: AppearanceRule[];
@@ -26,9 +27,13 @@ export class AppearanceRulesModal extends Modal {
     private allProperties: string[] = [];
     private vaultFiles: FileLike[] = [];
     private activePopover: { destroy(): void } | null = null;
+    private sortable: Sortable | null = null;
 
     constructor(app: App, plugin: PortalsPlugin, view: PortalsView | null) {
-        super(app);
+        super(app, {
+            containerClass: 'portals-appearance-rules-modal portals-ar-modal',
+            backdropClass: 'portals-ar-backdrop',
+        });
         this.plugin = plugin;
         this.view = view || null;
         // Clone to avoid mutating settings until Save is clicked
@@ -42,12 +47,9 @@ export class AppearanceRulesModal extends Modal {
         }
     }
 
-    onOpen() {
-        const { contentEl } = this;
+    protected buildContent(container: HTMLElement): void {
+        const contentEl = container;
         contentEl.empty();
-        //contentEl.addClass('portals-modal');
-        contentEl.addClass('portals-appearance-rules-modal');
-        contentEl.addClass('portals-ar-modal');
         contentEl.createDiv({ text: 'Appearance Rules', cls: 'portals-ar-modal-title' });
         contentEl.createDiv({ 
             text: 'Drag items higher for higher priority. Manual file override is top priority.',
@@ -126,6 +128,8 @@ export class AppearanceRulesModal extends Modal {
     }
 
     private renderList() {
+        this.sortable?.destroy();
+        this.sortable = null;
         this.listEl.empty();
 
         if (this.rules.length === 0) {
@@ -324,7 +328,7 @@ export class AppearanceRulesModal extends Modal {
                 e.stopPropagation();
                 this.closeActivePopover();
                 this.activePopover = new IconPickerPopover(
-                    this.app, this.plugin, iconBtn, this.modalEl,
+                    this.app, this.plugin, iconBtn, this.container,
                     (iconKey) => {
                         rule.icon = iconKey;
                         iconBtn.empty();
@@ -343,7 +347,7 @@ export class AppearanceRulesModal extends Modal {
                 this.activePopover = new ColorPickerPopover(
                     this.plugin,
                     colorBtn,
-                    this.modalEl,
+                    this.container,
                     (newColor) => {
                         rule.color = newColor;
                         swatch.setCssProps({ '--swatch-bg': newColor || 'transparent' });
@@ -362,7 +366,7 @@ export class AppearanceRulesModal extends Modal {
         }
 
         // Initialize Sortable
-        new Sortable(this.listEl, {
+        this.sortable = new Sortable(this.listEl, {
             animation: 150,
             handle: '.portals-ar-reorder-handle',
             draggable: '.portals-rule-row',
@@ -392,11 +396,12 @@ export class AppearanceRulesModal extends Modal {
         return Array.from(vals).sort(sortStringsNaturally);
     }
 
-    onClose() {
+    protected beforeClose(): void {
         // A tooltip showing when the modal closes would otherwise be stranded:
         // its mouseleave never fires on the removed button.
         this.view?.hideTooltip(0);
         this.closeActivePopover();
-        this.contentEl.empty();
+        this.sortable?.destroy();
+        this.sortable = null;
     }
 }

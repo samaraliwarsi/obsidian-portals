@@ -39,6 +39,20 @@ export abstract class PortalsModal implements OverlayLayer {
         return this.opened;
     }
 
+    /** Close every open custom modal, e.g. during plugin unload. */
+    public static closeAll(): void {
+        for (const modal of [...PortalsModal.openStack].reverse()) {
+            try {
+                modal.close();
+            } catch (err) {
+                console.error('[Portals] failed to close modal during cleanup', err);
+                modal.opened = false;
+                modal.root?.remove();
+            }
+        }
+        PortalsModal.openStack.length = 0;
+    }
+
     public open(): void {
         const alreadyThisClass = PortalsModal.openStack.some(m => m.constructor === this.constructor);
         const blocked = alreadyThisClass || (!this.options.nested && PortalsModal.openStack.length > 0);

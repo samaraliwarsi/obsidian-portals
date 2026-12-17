@@ -1,4 +1,5 @@
 import { Menu } from 'obsidian';
+import { overlayStack } from '../modals/overlayStack';
 
 /**
  * Open a menu anchored to an element on the next task.
@@ -10,6 +11,11 @@ import { Menu } from 'obsidian';
 export function showMenuAt(menu: Menu, anchor: HTMLElement): void {
     const rect = anchor.getBoundingClientRect();
     window.setTimeout(() => {
+        // Native menus are not part of the custom modal stack, so push a layer
+        // that hides the menu first when Escape is pressed above a PortalsModal.
+        const layer = { close: () => { menu.hide(); } };
+        menu.onHide(() => overlayStack.remove(layer));
+        overlayStack.push(layer);
         menu.showAtPosition({ x: rect.left, y: rect.bottom });
     }, 0);
 }
