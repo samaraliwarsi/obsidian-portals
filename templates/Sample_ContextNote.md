@@ -1,5 +1,5 @@
 ### Overview
-Write your folder overview, add links to your important files. This is a starter note to get you started. It displayes unfinished tasks (checkboxes) form your folder. Replace your target folder name with `YourFolder` in the codes. For more, Items in the list, increase the `LIMIT` in code. This requires the [Dataview](https://obsidian.md/plugins?id=dataview) plugin from obsidian. 
+Write your folder overview, add links to your important files. This is a starter note to get you started. It displays unfinished tasks (checkboxes) from your folder. Replace your target folder name with `YourFolder` in the code. To show more items in the list, increase the `LIMIT` in the code. This requires the [Dataview](https://obsidian.md/plugins?id=dataview) plugin from Obsidian.
 
 ### Tasks
 ```dataview
@@ -8,7 +8,6 @@ FROM "YourFolder"
 WHERE !completed
 LIMIT 5
 ```
---
 
 ## Recents 
 ```dataview

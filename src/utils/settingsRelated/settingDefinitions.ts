@@ -369,7 +369,7 @@ function buildSidePortalPage(tab: SpacesSettingTab): SettingDefinitionItem[] {
                 },
                 {
                     name: 'Show closest context note',
-                    desc: "Side portal shows context note for the active file's nearest ancestor folder (folder spaces only). Falls back to portal's context note if none found.",
+                    desc: "Side portal shows the context note nearest to the active file within the active portal (folder ancestor chain or tag hierarchy). Falls back to the portal's context note if none found.",
                     visible: () => tab.plugin.settings.enableContextNotes,
                     control: {
                         type: 'dropdown',
@@ -391,7 +391,7 @@ function buildSidePortalPage(tab: SpacesSettingTab): SettingDefinitionItem[] {
             items: [
                 {
                     name: 'Journal date format',
-                    desc: 'Choose date format used in daily note filenames. The format must match for journal to work consistently. Changes require a reload. This is only applies to Journal.',
+                    desc: 'Choose date format used in daily note filenames. The format must match for Journal to work consistently. Applies only to Journal; changes refresh live.',
                     control: {
                         type: 'dropdown',
                         key: 'journalDateFormat',
@@ -410,7 +410,7 @@ function buildSidePortalPage(tab: SpacesSettingTab): SettingDefinitionItem[] {
                 },
                 {
                     name: 'Quote delimiter',
-                    desc: 'Symbols used to mark quotes in your notes. Changes made to selected quotes or symbols will reflect after Obsidian reload.',
+                    desc: 'Symbols used to mark quotes in your notes. The Journal refreshes live when changed; notes must use the chosen delimiter to be extracted.',
                     control: {
                         type: 'dropdown',
                         key: 'quoteDelimiter',
@@ -425,7 +425,7 @@ function buildSidePortalPage(tab: SpacesSettingTab): SettingDefinitionItem[] {
                 },
                 {
                     name: 'Journal default quote tab',
-                    desc: 'Choose a journal tab for default display, requires Obsidian reload.',
+                    desc: 'Choose which Journal quote tab opens by default.',
                     control: {
                         type: 'dropdown',
                         key: 'journalDefaultCurrentMode',
@@ -729,7 +729,7 @@ function buildUtilitiesSection(_tab: SpacesSettingTab): SettingGroupItem[] {
         },
         {
             name: 'Appearance rules',
-            desc: "Automatically assign icons & colors based on frontmatter properties.",
+            desc: "Automatically assign icons & colors based on frontmatter or file properties (such as Extension).",
             render: (setting) => {
                         const controlEl = setting.controlEl;
                         controlEl.empty();

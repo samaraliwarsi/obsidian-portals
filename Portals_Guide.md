@@ -24,12 +24,12 @@ Welcome to **Portals** – an Obsidian plugin to enhance user file navigation. T
 ## GETTING STARTED
 
 - Once installed, from `Community plugins`, find `Portals` and enable the plugin. 
-- Open command palette `Cmd/Ctrl+P`, type and choose `Portals: Open Explorer`.
+- Open command palette `Cmd/Ctrl+P`, type and choose `Portals: Open explorer`.
 - This can also be done from the ribbon menu which will have an icon for portals after plugin is enabled. 
 
->After setting up plugin preferences, please create a backup. The plugin is in active development and will go through several changes over time, it's advisable to keep a data backup. Users can do this two ways:
+>After setting up plugin preferences, please create a backup. The plugin is in active development and will go through several changes over time, it's advisable to keep a data backup. Users can do this three ways:
 > 	- Copy the `data.json` file at `.obsidian/plugins/portals/` and save it at a secure location. 
-> 	- Open `Settings → Portals`, switch to the **Utilities tab** and click on the `Export` button, save the file at a secure location. 
+> 	- Open `Settings → Portals`, switch to the **Maintenance tab**, scroll to **Backup & restore**, and click `Export`, then save the file at a secure location. 
 > 	- Or turn on auto backups, new feature, refer to auto-backup section of this guide to understand how it works. 
 
 >To enable full context menus with icons, turn off `Native menus` setting in Obsidian, found inside `Settings - Appearance`.
@@ -46,7 +46,7 @@ Folders, tags can be added as portals in two ways,
 	- Select the folders or tags from the list and click `Add`. Once selected, the folder or tag will be greyed out. 
 	- All active portals will be listed in settings in a collapsible list separated as Root folders, tags and subfolders.
 
-> **Show Vault Root** – Root vault can only be added from settings. Enable in settings to show Obsidian vault’s root as a tab. Vault root is placed on the left by default and can be dragged to reorder like any other tab; the setting of `Tab name display` will have no effect on it. 
+> **Pin vault** – Root vault can only be added from settings. Enable `Pin vault` in settings to show Obsidian’s vault root as a tab. Vault root is placed on the left by default and can be dragged to reorder like any other tab; the `Tab name display` setting has no effect on it. 
 ### Portal tab customisations 
 
 **Reordering and context menu customisations**
@@ -75,10 +75,11 @@ Choose if you want to display icons on left or right. This is relevant when `Tab
 Tab colours define whether the bottom border of an active tab, or the left border of the pinned tab will carry the user defined colour respective to each active portal defined in **Active Tabs** section. When turned on, this setting extends into other sections as well, specifically the defined colour of `Pinned vault`,
 - It applies to side portal tabs of Journal, Properties, Hidden etc. 
 - It applies to `Styles`, specifically to the file tree, recents, hidden, properties and bookmarks with **Portals** style. 
+- `Tab colours to summaries` (when Styles is set to `Portals`) additionally applies the active portal’s colour to folder and tag summaries and side panel accents. 
 #### Quick Tab Switcher
 Assign a numeric badge (1–10) to any portal tab as a visual aid for rapid keyboard switching.
 - `Right-click` a portal tab → **Set quick tab number…** → assign a number using the Quick switch tabs modal.
-- Use command palette `Portals: Switch to [<number>] <portal name>` (or `Portals: Switch to <portal name>`) or assign a hotkey (e.g., `Alt+1`, `Shift+2`) in Obsidian’s Hotkeys settings. *(Requires `Register portals in Obsidian command palette` to be enabled in `Settings → Portals` → **Utilities**.)*
+- Use command palette `Portals: Switch to [<number>] <portal name>` when a number is assigned, or `Portals: Switch to <portal name>` otherwise, or assign a hotkey (e.g., `Alt+1`, `Shift+2`) in Obsidian’s Hotkeys settings. *(Requires `Register portals in Obsidian command palette` to be enabled in `Settings → Portals` → **Utilities**.)*
 - Display the numeric badge on tabs: enable `Show quick tab badge` in `Settings → Portals` → **Portal tabs** page.
 
 ---
@@ -95,7 +96,7 @@ There are some settings available for stacks. To access them go to `Settings →
 -  `Hide stack names` setting can change if the stacks appear with a name or just the icon. 
 - `Stack icon position` setting can change the position of icon display on a stack from left to right.
 - `Show stack count` is a dropdown that can help show number of portal tabs inside a stack. The number can be shown while closed, always or turned off using the dropdown. 
-- `coloured stack icon` can have the stack icon displayed as the Obsidian accent colour or custom colour, if user has defined a custom colour. 
+- `Colored stack icon` can have the stack icon displayed as the Obsidian accent colour or custom colour, if user has defined a custom colour. 
 - `Auto-collapse stacks` is a user setting that helps consolidate the view automatically, where one stack can collapse when another stack is opened. 
 
 ### Stack customisations
@@ -106,14 +107,14 @@ Stacks can be reordered by dragging with a mouse or touch. Stacks can be dragged
 > Stacks cannot be edited using drag, i.e. tabs inside the stack cannot be dragged outside, unstacked tabs outside cannot be dragged inside as of now. 
 
 **customising stacks**
-Stacks can have custom colours which will be used to define the border highlight and icon colour, if `coloured stack icon` setting is on. Stacks can have custom names. To customise a tab, press `Right-click` on desktop or `Long press` on touch devices. Stack customisations don't depend on `Tab colour` or `Background colour type` settings, they can always be edited from `Right-click` context menu. Stack icon colour however is affected by the `coloured stack icon` setting in **Stack** section inside the **Portals tab** page of `Settings → Portals`.
+Stacks can have custom colours which will be used to define the border highlight and icon colour, if `coloured stack icon` setting is on. Stacks can have custom names. To customise a tab, press `Right-click` on desktop or `Long press` on touch devices. Stack customisations don't depend on `Tab colour` or `Background colour type` settings, they can always be edited from `Right-click` context menu. Stack icon colour however is affected by the `Colored stack icon` setting in the **Stacks** section inside the **Portal tabs** page of `Settings → Portals`.
 
 ---
 ## EXPLORER SETTINGS
 
 The portal view can be customised in many ways, here we will explain each of them. 
 ### Replace file explorer
-To make portals the default explorer when opening Obsidian, use the `Replace explorer in sidebar` setting inside the **Explorer** page in `Settings → Portals`. This will ensure portals remains the focused view every time Obsidian reloads. The default Obsidian explorer will still be available via Obsidian tabs. 
+To make portals the default explorer when opening Obsidian, use the `Replace file explorer in left sidebar` setting inside the **Explorer** page in `Settings → Portals`. This will ensure portals remains the focused view every time Obsidian reloads. The default Obsidian explorer will still be available via Obsidian tabs. 
 ### Compact tree view
 Compact tree view can help reduce the spacing between folders and file items. To enable, go to `Settings → Portals`, in the **Explorer** page, find `Compact tree view`, turn it on/ off based on personal preferences. 
 
@@ -132,7 +133,7 @@ Portals offers several visual styles for the file/tag tree. Choose a style in `S
 | **Shades**  | First‑level folders get progressively lighter grey backgrounds.                             | None                                                                 |
 | **Hues**    | First‑level folders get a rainbow gradient (cyan to pink) with opacity decreasing by index. | None                                                                 |
 ### Background colour type
-Each portal tab can have its own colour, transparency setting. The `Background colour type` setting in **Explorer settings** can define if portal views have `No colour`, `Solid` or `Gradient`. This setting will apply to all active tabs. 
+Each portal tab can have its own colour and transparency setting. The `Background color type` setting in **Explorer settings** can define whether portal views have `No color`, `Solid` or `Gradient`. This setting will apply to all active tabs. 
 
 > These don't apply to side portal. 
 
@@ -141,7 +142,7 @@ This setting is available inside **Explorer** page in `Settings → Portals`. It
 
 ---
 ### Extension Badge
-Non-Markdown files can display an extension badge. To turn this on, go to **Explorer** page inside `Settings → Portals`, find the setting named `Show extension for non-Markdown files`. The extensions are always shown on the right hand side of each file. Non-Markdown files do not show `active dot` if the setting is enabled. When they're opened, the extension badge turns to accent colour, serving the same purpose. If the setting for `Extension badge for non-Markdown files` is on, the file's own extension (eg. `.pdf`) will be hidden from the filename. If the setting is off, the extension remains visible. 
+Non-Markdown files can display an extension badge. To turn this on, go to **Explorer** page inside `Settings → Portals`, find the setting named `Extension badge for non-markdown files`. The extensions are always shown on the right-hand side of each file. Non-Markdown files do not show a separate `active dot` when the badge is enabled; instead the badge reflects open state (accent when active, muted when open in an inactive tab). If the setting is on, the file's own extension (e.g. `.pdf`) is hidden from the filename. If the setting is off, the extension remains visible. 
 
 ---
 ### Quick-Add buttons
@@ -176,7 +177,7 @@ On desktops, when hovering a folder or tag, a tooltip can show number of items i
 
 ---
 ### Sections
-organise folders or tags into collapsible section breaks.  
+Organise folders or tags into collapsible section breaks.  
 - Enable sections via `Settings → Portals` → **Explorer** page → `Enable sections`, or using command palette `Portals: Toggle sections in explorer`.
 - Use the new **Sections** floating button (appears near the sort button, if sections are enabled) to define section rules:
     - **Properties** – group by a frontmatter property. In this option, use `Right‑click` to search available properties.
@@ -191,22 +192,22 @@ organise folders or tags into collapsible section breaks.
 A collapsible, resizable panel at the bottom of Portals. To enable it, go to `Settings → Portals`, switch to **Side Portal** page and turn it on. In order to display the side portal, one of its views must be selected. Side portals can be reordered using drag and reorder. 
 
 **On Right**
-Side Portals can also be opened on the right side panel of Obsidian. The side portal modal has toggle options for it. Each side portal can be opened on either side.
+Side Portals can also be opened on the right side panel of Obsidian. The side portal modal has toggle options for it. Each side portal can be opened on the left or right side (not both at once).
 
 **On Mobile** 
 Mobile display of side portal may be affected by elements based on themes. On default obsidian, turn off the `Floating navigation` in `Appearance` settings on mobile. On other themes, depending on the CSS styling, side portal visibility on mobile may be affected to various degrees. Users can opt to disable the **Side Portal** on mobile from settings. 
 
 > Side Portal works perfectly with [Baseline](https://github.com/aaaaalexis/obsidian-baseline) theme on mobile because the theme sends the vault selector to the top on mobile. Other themes that allow vault selector to be sent to top, on mobile, can also achieve the same. On desktop, some themes provide the option to hide the vault. That setting may visually conflict with side portal, it's better to turn off vault hiding. 
 
-> **Commands** – Every side portal (Recent, Bookmarks, Context Notes, Journal, Hidden, Properties, Trash) has a command palette action. Use `Portals: Open <name>` to switch to that side portal. If it’s disabled, the command will enable it first.
+> **Commands** – Every side portal has a command palette action under `Portals: Show <name>` (`Show recent files`, `Show bookmarks`, `Show context notes`, `Show journal`, `Show hidden items`, `Show properties`, `Show trash`, `Show reminders`). The command opens that side portal; on the left side portal it enables the panel if needed.
 
 The tabs available to be displayed in **Side Portal** are as described below. 
 
 ---
 ### Recent
-- Shows the last 20 files opened in editor.
+- Shows the last 30 files opened in editor.
 - Right‑click for context menu, Click to open.
-- Updates live and shows active dot on all files open in the editor.
+- Updates live: the active editor file shows the accent active dot and other open tabs show a muted dotted indicator.
 - Supports custom colours and icons for files as set by user. 
 - Supports scroll saving to return where left off. 
 
@@ -229,19 +230,19 @@ A context note is a Markdown file with the *same name* as the folder or tag it w
 > Context notes as a feature can function without being displayed on the side portal. However, the context note side portal tab will not display anything if the context note feature is off. 
 #### Important Points
 The context note tab shows the associated context note of the currently active portal, if it exists. If it doesn't exist, it shows a notice. Here are some important details about context notes feature, 
-- Click anywhere inside side portal tab to open the context note in a new tab. 
+- Click a non-interactive area inside the side portal tab to open the context note in a new tab. Links, checkboxes/inputs, buttons and selected text are left alone. 
 - Context note tab view renders Markdown, including embeds (up to 5 levels deep). 
 - It supports [Dataview](https://github.com/blacksmithgu/obsidian-dataview) to help query the notes inside a folder. This needs the Dataview plugin, downloadable from community plugins or GitHub. For users new to Dataview, some queries can be found in the file [Portals_ContextNote_Queries](https://github.com/samaraliwarsi/obsidian-portals/blob/main/templates/Portals_ContextNote_Queries.md). A quick start template is also available, [Sample_ContextNote](https://github.com/samaraliwarsi/obsidian-portals/blob/main/templates/Sample_ContextNote.md). Both files can be downloaded from GitHub. 
 - Context note tab in side portal is helped by a cache that saves the renders of last 20 used context notes in side portal. This helps save the view scroll position and save on the need for re-rendering during tab switches. A limit of 20 is used to keep the cache size in check. 
-- Note that all context notes related to tags are created automatically to have the same tag in their frontmatter. For subtags (For example `Writing/Fiction` the tag is created as `Writing--Fiction`. This tag must not be removed for it to correctly displayed in context note side portal or transferred to a different folder in case migrate folder option is chosen. 
+- Note that all context notes related to tags are created automatically with the same tag in their frontmatter. For subtags (for example `Writing/Fiction`) the tag is created as `Writing--Fiction`. This tag must not be removed for the note to display correctly in the context note side portal or to transfer when the Migrate folder option is used. 
 - If context notes is disabled, the listeners, helpers, cache that help the feature are also turned off, making Portals somewhat lighter for users who don't prefer to use Context notes. 
 #### Context note shortcuts
 - To create a context note, use `Shift+Click` on any folder or tag, or create from `Context Menu`. If a context note already exists for the target folder, the key combo opens the context note in the current active tab. 
 - `Cmd/Ctrl+Click` on a folder or a tag to open an existing context note in a new tab. 
 #### Context note highlight type 
-The folders & tags that have a context note can be highlighted in two ways, using an accent colour icon or underline. To toggle this, go to `Settings → Portals`, switch over to **Side portal** page, scroll down to the **Context Note** section and choose `Context note highlight type`. Context note highlight of icon colour is affected by `Tab colours` setting, making each portal capable of displaying a unique colour as defined by user preferences. 
+The folders & tags that have a context note can be highlighted with an accent-colour icon or an underline, or turned off. To toggle this, go to `Settings → Portals`, switch over to **Side portal** page, scroll down to the **Context Note** section and choose `Context note highlight type`. Context note highlight of icon colour is affected by `Tab colours` setting, making each portal capable of displaying a unique colour as defined by user preferences. 
 #### Open context notes from Icon
-Context notes can also be directly opened from the icon (apart from shades and minimal style as they don't show icons). To do this, go to `Settings → Portals`, switch to **Side Portal** page, scroll down to **Context notes** section and turn on `Open context notes from icon`. 
+Context notes can also be directly opened from the icon (apart from shades and minimal style as they don't show icons). To do this, go to `Settings → Portals`, switch to **Side Portal** page, scroll down to **Context notes** section and turn on `Open context note from icon`. 
 #### Tag notes dedicated folder 
 All context notes related to tags are saved in a dedicated folder called `_Tag notes` by default. Since tags aren't folder spaces, this has been opted as a storage folder for it, so as to keep the folder views clean of tag related context notes. If users decide to change this feature, it can be done from the `Tag notes folder` setting. Set your desired folder, type the name or choose from the `Browse` list. Once selected, it is important to press the red `Migrate` button to move the available tag related context notes into the new folder. 
 #### Show context note in file tree 
@@ -278,13 +279,13 @@ The **Journal** side portal has two areas in display,
 Quotes area is used to display snippets of text that user marks in their daily notes. These notes must be in the dedicated folder as defined in settings or by Daily Notes core plugin. The quotes are displayed using a 30 second timer and auto refresh. There are two buttons for this, 
 ##### Quote buttons
 - **Random** – shows random quotes from all the daily notes available in the user pointed folder.
-- **On this day** – shows quotes from the same day in all the months of the previous year, and on the same day and same month in previous 10 years. 
+- **On this day** – shows quotes from the same day in all the months of the previous year, and on the same day and same month in the previous 10 years (today’s quotes are excluded). 
 - **Marked files** – All quotes from marked notes appear here.
 ##### Marking Quotes
-Quotes are extracted using a delimiter. Users must manually mark the snippets of text they wish to display, across all their daily notes using the set delimiter. The default delimiter used is ` == `.  Example: ` ==This is a quote== `. This is the same as default obsidian highlight syntax. Users can change the delimiter. To do this, go to  the **Journal** section of settings, and select from the dropdown list in `Quote delimiter`
+Quotes are extracted using a delimiter. Users must manually mark the snippets of text they wish to display across all their daily notes using the set delimiter. The default delimiter is `==`, for example `==This is a quote==` (the same as Obsidian’s highlight syntax). Users can change the delimiter in the **Journal** section of settings using the `Quote delimiter` dropdown.
 
-> - Changes to quote delimiter, or journal folder require an Obsidian restart. 
-> - Changes to quote delimiter will also require user to mark the files using their choice delimiter. 
+> - Changes to quote delimiter or journal folder apply live without restarting Obsidian.
+> - After changing the quote delimiter, mark quotes in your notes using the new delimiter. 
 ##### Quote indicator 
 Quote indicator can help users figure out if and which of their files carry wrong delimiters or which carry the correct delimiters, based on the user settings. It can help in situations where users decide to change their delimiters. It provides a visual feedback for what files are successfully adding to the quote system and what files are not, without opening the files. The quote indicator dropdown provides a few choices, 
 - Show a quote icon on the journal cards for daily notes that have quotes being extracted successfully. 
@@ -304,18 +305,18 @@ Choose which Journal tab opens by default (All, Random, On this day, Marked) in 
 ---
 ### Properties
 
-**Properties** is a side portal that functions as a database view for Markdown files. It allows users to browse, filter, group, and sort files by their frontmatter properties, with support for multi-property queries, saved views, and inline editing. The main features are as follows:
+**Properties** is a side portal that functions as a database view for Markdown files. It allows users to browse, filter, group, and sort files by frontmatter properties or file properties such as Extension, with support for multi-property queries, saved views, and inline editing. The main features are as follows:
 #### Filtering
-- The **Status** (property) filter dropdown contains a list of all available frontmatter properties found in the Markdown files of the vault. It also offers an option to display files with no frontmatter.
+- The **Status** (property) filter dropdown contains all available frontmatter properties found in the Markdown files of the vault, an option to display files with no frontmatter, and **File property → Extension** for filtering by file extension.
 - The **Filter** (value) filter dropdown narrows the results down to specific values of the selected property or properties. A value filter requires at least one property to be selected first.
 - Multiple property filters can be applied simultaneously, allowing users to build compound queries across several frontmatter fields at once.
 - Both the **Status** and **Filter** buttons support a search mode. To enable search, users `Right-click` on either dropdown button and type their input to reveal suggested entries from all available options.
 #### Grouping
-- Files can be grouped by any frontmatter property, with each group rendered as a collapsible section in the list.
+- Files can be grouped by any frontmatter property, with each group rendered as a collapsible section in the list. In Extension file-property mode, files are grouped by extension automatically.
 - Groups can be collapsed or expanded independently, making it easier to navigate large result sets without losing the active filter context.
 - Grouping respects the current filter and sort order, so grouped results remain consistent with the query in use.
 #### Sorting
-- Sort order is now controlled separately from the filtered count badge. The sort control is independent of the query badge, so changing the sort does not require interacting with the count. Files can be sorted by property value (A→Z or Z→A) or by file count.
+- Sort order is controlled separately from the filtered count badge. Files can be sorted by **Name** (ascending/descending), **Created** (oldest/newest), or **Modified** (oldest/newest).
 #### Saved custom views
 - Configured filter, grouping, and sort setups can be saved as named custom views for quick recall. Saved views allow users to switch between frequently used database configurations without rebuilding the query each time.
 #### Controls panel
@@ -324,7 +325,7 @@ Choose which Journal tab opens by default (All, Random, On this day, Marked) in 
 - Value badges displayed on files in the list can be edited inline, directly within the Properties panel, without opening the frontmatter editor.
 #### Preferences & options
 
-- A user preference controls whether the count of queried files is shown (`Hide filtered count`), and another controls whether the value badge is displayed on files in the list (`Show current value`).
+- A user preference controls whether the count of queried files is shown (`Hide filtered badge`), and another controls whether the value badge is displayed on files in the list (`Show current value`).
 - The global date display setting (`YYYY-MM-DD`, `DD-MM-YYYY`, `MM-DD-YYYY`) applies to how date values are rendered in this panel. This is a display-only format; files continue to store dates as `YYYY-MM-DD`. The Journal side portal retains its own separate date settings.
 - This side panel supports multi-select using `Alt+click` or `Swipe-right` on mobile. For range selection, users can use `Alt+Shift+Click`. Multi-select actions are performed via the portal's multi-select toolbar, which includes options for bulk editing frontmatter properties or resetting colours. Future updates will add more multi-select options here.
 - The Properties panel pauses updates while the **Frontmatter editing** modal is open, so that all changes can be bulk rendered in one go. This improves performance when editing a large number of files. Once the modal closes, the panel renders to show the updated state.
@@ -354,7 +355,7 @@ Portal elements can carry custom colors and custom icons. The approach for files
 
 >[!Note] Note
 >- For files, individually set custom icons or colors rank higher in priority than Appearance rules set by user. 
->- In settings, users can choose to `Clear custom icons and color preferences` that they set over time. This setting only works on files and is meant for users who prefer to move towards Appearance rules. 
+>- In settings, users can choose `Clear custom icons, colors from files` to remove custom icon and colour preferences they set over time. This setting only works on files and is meant for users who prefer to move towards Appearance rules. 
 #### Custom colours
 
 **Custom colours** apply to summary, details of folders, tag groups, subtags depending upon the chosen style, and to the text of the file items. To set a custom colour, `Right-click` to open context menu, choose your colour and desired opacity from the modal and save. User preferences set here will be saved in the data file. In the styles section, it is described how custom colours apply differently to each style. User set colours in one style are consistent across. 
@@ -382,16 +383,16 @@ Portals comes with Phosphor and Lucide icon sets. Phosphor icon set is embedded 
 
 #### Appearance rules 
 
-Appearance rules only apply to files in Portals explorer. These are user defined rules based on frontmatter properties of files to assign colors or icons. Any future files with the rules assigned frontmatter properties will automatically get the colors or icons defined in the rules. 
+Appearance rules only apply to files in Portals explorer. These are user-defined rules based on frontmatter properties or file properties such as Extension to assign colours or icons. Files that match a rule automatically receive its colours or icons. 
 ##### Setting appearance rules 
 
 To set rules, users can open the **Appearance rules** modal. It can be opened in two ways, 
-- `Cmd/Ctrl-P`to open Command Palette, then type Appearance rules. 
+- `Cmd/Ctrl-P` to open the Command Palette, then type `Open appearance rules`. 
 - From **Utilities** section of Portals settings. 
 
 Once open, 
 - Click the `Add New Rule` button to start. 
-- Select existing property & value from the search that pops over the `Property` and `Value`buttons. 
+- Select an existing property and value from the search that pops over the `Property` and `Value` buttons. `File property → Extension` accepts comma-separated extensions such as `md, pdf`. 
 - Select icon & color for the set using the Color and Icon selectors that pop from the `Icon` and `Color` buttons. 
 - Click `Save rules` button at the bottom of the modal. 
 - To delete a rule, use the `Trash` icon on the rows to delete a rule. 
@@ -438,15 +439,15 @@ In this part users can directly apply YAML to the Markdown files. Simply press `
 ---
 
 ### Foldable floating Action Buttons
-Four buttons at the bottom‑left of the file panel (can be folded/unfolded into a single button via `Right‑Click`):
+A foldable column of action buttons at the bottom‑left of the file panel. `Right-click` the collapse/fold button to fold or unfold the rest of the buttons:
 
 | Button                           | Icon              | Action                                                                                                                                                       |
 | -------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | New Note                         | file-plus         | Create a new note in the current folder/tag space.                                                                                                           |
-| New Folder (Folder portals only) | folder-plus       | Create a new subfolder.                                                                                                                                      |
+| New folder (Folder portals only)  | folder-plus       | Create a new subfolder.                                                                                                                                      |
 | Tag groups (Tag portals only)    | funnel            | Open the **Tag groups** modal – choose which subtags appear as separate collapsible sections.                                                                |
 | Sections                         | rows              | Only enabled when the setting 'Enable sections' is on. Helps user choose sections preferences.                                                               |
-| Sort files and folders           | caret-up-down     | Change sorting (Name A→Z, Name Z→A, Created oldest/newest, Modified oldest/newest).                                                                          |
+| Sort                              | caret-up-down     | Change sorting (Name A→Z, Name Z→A, Created oldest/newest, Modified oldest/newest).                                                                          |
 | Toggle preview                   | circle-plus/minus | Toggles bulk preview on or off. Users can manually turn individual file previews on or off, those choices are respected even when using bulk preview button. |
 | Collapse/fold                    | stack             | Click to collapse all subfolders (root stays expanded). Right click to fold/ unfold icons.                                                                   |
 
@@ -463,7 +464,7 @@ Portals supports Obsidian's native page preview core plugin. If enabled, all sup
 Multi-select is available for files, folders and tags. This feature works through a pop-out multi toolbar attached  at the bottom of the file container. All actions related to the feature will be available in the pop-out toolbar and not in context menu. 
 - Use `Alt+Click` on desktop or `Swipe-right`  on touch devices to select multiple files or folders. 
 - Use `Alt+Shift+Click` to select all items in a range of two items clicked on. 
-- The current actions available in multi-select toolbar are `Delete`, `Move`, `Create folder using selected`, `Hide`, `Reset colours`, `Reset icons` and `Deselect`. These actions are available depending on the types of items selected using multi-select.
+- The current actions available in the multi-select toolbar are `Delete`, `Move`, `Create folder from selected`, `Reset colors`, `Reset icons`, `Edit frontmatter` (Markdown files), `Hide`, `Toggle preview` (when file previews are enabled), and `Clear selection`. Available actions depend on the types of items selected.
 
 > Note: Context menu on multi-select still acts on the first selected file or folder.  So make sure to use actions in multi-select toolbar. 
 
@@ -501,27 +502,38 @@ The actions available with command palette are as follows:
 | Commands                        | Effect                                                                                                                                                                                       |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Open explorer                   | Enables portals view. Important for loading the plugin post first install or after disabling portals view.                                                                                   |
-| Add portal tabs                 | Opens the Add portal modal, used for configuring portal tabs from folders, tabs or subfolders.                                                                                               |
-| Remove portal tabs              | Helps remove existing portal tabs from view.                                                                                                                                                 |
-| Configure side portals          | Opens the side portal modal, used to configure side portal tabs.                                                                                                                             |
-| Reorder folders/ tags           | Opens reorder modal to rearrange summary items (not files) on portal level. For subfolders, call the same from context menu.                                                                 |
+| Add portal tab                  | Opens the Add portal modal for adding folder, subfolder, or tag portals.                                                                                                                      |
+| Remove portal tab               | Opens the modal for removing existing portal tabs.                                                                                                                                            |
+| Set reminder for current file   | Adds or edits a reminder on the active file.                                                                                                                                                 |
+| Configure side portal tabs      | Opens the modal for configuring which tabs appear in the left and right side portals.                                                                                                        |
+| Reorder folders/tags            | Opens reorder modal to rearrange summary items (not files) on portal level. For subfolders, call the same from context menu.                                                                 |
 | Bulk frontmatter edit           | Needs at least one file selected using multi-select. Opens the frontmatter editor modal.                                                                                                     |
 | Open guide                      | Opens this guide in a web viewer page on GitHub.                                                                                                                                             |
-| Toggle sections                 | Enables or disables sections in explorer.                                                                                                                                                    |
-| Toggle file previews            | Enables or disables file previews in explorer.                                                                                                                                               |
+| Toggle sections in explorer     | Enables or disables sections in the explorer.                                                                                                                                                |
+| Fold or expand all sections     | Folds or expands all sections in the current portal.                                                                                                                                          |
+| Toggle file previews in explorer | Toggles file previews for the current selection/portal depending on available preview actions.                                                                                               |
+| Open right side panel (alt side portal) | Opens the right side portal panel.                                                                                                                                                    |
+| Open appearance rules           | Opens the Appearance rules modal.                                                                                                                                                             |
+| Show recent files               | Opens the Recent side portal.                                                                                                                                                                 |
+| Show bookmarks                  | Opens the Bookmarks side portal.                                                                                                                                                              |
+| Show context notes              | Opens the Context Notes side portal.                                                                                                                                                          |
+| Show journal                    | Opens the Journal side portal.                                                                                                                                                                |
+| Show hidden items               | Opens the Hidden side portal.                                                                                                                                                                 |
+| Show properties                 | Opens the Properties side portal.                                                                                                                                                             |
+| Show trash                      | Opens the Trash side portal.                                                                                                                                                                  |
+| Show reminders                  | Opens the Reminders side portal.                                                                                                                                                              |
 | Switch root vault portal tab    | Switches to the root folder portal (pinned root from settings), if enabled.                                                                                                                  |
 | Stack all unstacked portal tabs | Stacks all unstacked portal tabs into a new stack.                                                                                                                                           |
 | Switch to previous portal       | Switches back to the last open portal.                                                                                                                                                       |
-| Switch to {[n]} {portal name}   | Connects every portal to a separate command by name (when `Register portals in Obsidian command palette` is enabled). Up to 10 portals can also be assigned a number from the portal tab context menu as a `[n]` prefix and visual tab badge for hotkey reminders. |
-| Open {side portal name}         | Open any side portal directly from commands. Plugin packs eight individual commands to cover all existing side portals.                                                                      |
+| Switch to [n] {portal name}     | Connects every portal to a separate command named `Switch to <portal name>` (or `Switch to [<n>] <portal name>` when assigned a quick tab number), available when `Register portals in Obsidian command palette` is enabled. Up to 10 portals can be numbered from the portal tab context menu for hotkey use and tab badges. |
 |                                 |                                                                                                                                                                                              |
 
 ---
 ## IMPORTANT POINTS
 ### About Folder trees
 - Any folder can be added as a portal tab via `Settings → Portals`. 
-- If the name of a folder that was added changes, the portal tab will not show any contents as portals are right now kept simply as direct paths. 
-- For any issues faced during removing a portal that has been renamed/ deleted, use the `Clean up dead portals` options in **Maintenance and help** at the bottom of settings page. 
+- Renaming or moving a folder in Obsidian updates portal paths and path-keyed preferences automatically, preserving each portal’s display name, icon, colour, stack, and quick-tab number.
+- For leftover portals whose folder was removed outside Obsidian, use `Clean up dead portals` on the **Maintenance** page in settings. 
 -  **Drag and Drop** : This is only available in folder trees and only on desktop. Drag and drop between portals is not available right now and planned for a future release. 
 ### About Tag trees
 Tag trees can be added using the same method as folder trees via `Settings → Portals`. The view of a tag tree depends on the type of tag usage. 
@@ -552,7 +564,7 @@ Tag trees can be added using the same method as folder trees via `Settings → P
 
 ---
 ## SETTINGS OVERVIEW
-The setting page supports Obsidian's native searchable settings. Each item on the docket is a searchable entry directly accessible from Obsidian setting's search. The setting page is broken down into groups and sections, 
+The settings page supports Obsidian’s native searchable settings. Each item is a searchable entry directly accessible from Obsidian’s settings search. The page is broken down into groups and sections: 
 
 ### Configuration
 The first group is Configuration which includes several pages
@@ -560,19 +572,19 @@ The first group is Configuration which includes several pages
 
 | Setting                                | Description                                                                                                            |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Replace file explorer                  | Opens Portals in the left sidebar on startup.                                                                          |
+| Replace file explorer in left sidebar | Opens Portals in the left sidebar on startup.                                                                          |
 | Compact tree view                      | Reduces spacing to show more items.                                                                                    |
-| Auto collapse tree                     | Automatically fold/unfold folder and tag trees                                                                         |
+| Auto-collapse folders and tags         | Automatically fold/unfold folder and tag trees.                                                                        |
 | Styles                                 | Choose tree visual theme.                                                                                              |
-| Background colour style                | How tab colours are applied to the file area (Gradient/Solid/None).                                                    |
+| Background color type                  | How tab colours are applied to the file area (Gradient/Solid/No color).                                                |
 | Bold folder names                      | Makes folder names bold.                                                                                               |
-| Show extensions for non‑Markdown files | Displays a badge (e.g., `.PDF`) instead of a dot.                                                                      |
-| Quick add icons                        | Choose how to display quick add icons on folder/ tag summaries in file tree.                                           |
-| Show file tooltips                     | Shows file tooltips of word count, last modified and file name, if truncated.                                          |
+| Extension badge for non-markdown files | Displays a badge (e.g., `.PDF`) instead of a dot; hides the extension from the filename when on.                     |
+| Quick-add icons                        | Choose how to display quick-add icons on folder/tag rows (Off/On/Desktop only).                                        |
+| Show tree item tooltips                | Shows file details (word count, last modified), folder/tag subitem counts, and truncated names.                          |
 | Show file preview                      | Shows a snippet of text under the file name. The snippet is the file content post frontmatter.                         |
 | Show file info bar                     | Tied to file preview. Shows file tags in folder portals under preview and folders in tag portals under file preview.   |
 | Show task progress                     | Tied to file preview. Shows a progress bar, progress ring or numeric task progress based on checkboxes inside a file.  |
-| Enable Sections                        | Show sections within each folder or tag to help sort and categorise files using user customisable sections.            |
+| Enable sections                        | Show sections within each folder or tag to help sort and categorise files using user customisable sections.            |
 #### Portal tabs
 ###### Tabs
 
@@ -582,23 +594,24 @@ The first group is Configuration which includes several pages
 | Tab name display        | Choose how to display item name on portal                                                             |
 | Tab icon position       | Choose the position of icon on named portal tabs                                                      |
 | Show quick tab badge    | Shows a badge to denote an assigned number for quick switching tabs using commands or hotkeys.        |
-| Tab colours              | Global toggle for tab border colours, side portal colours, icon dots, context note highlights and more. |
+| Tab colors              | Global toggle for tab border colours, side portal colours, icon dots, context note highlights and more. |
+| Tab colours to summaries | Portals style only: applies tab colours to folder/tag summaries and side portal accents.                |
 ###### Root vault
 | Setting                   | Description                                                          |
 | ------------------------- | -------------------------------------------------------------------- |
-| Pin vault root            | Shows the vault root as a pinned tab (placed on the left by default, and draggable). |
-| Pin root vault appearance | Style setting for pin root vault portal.                             |
+| Pin vault                 | Shows the vault root as a pinned tab (placed on the left by default, and draggable). |
+| Pinned vault appearance  | Style setting for the pinned vault root portal.                     |
 | Add new portal            | Opens a modal to add new folder/ tag portals using available data.   |
-| Categorised portal list   | Shows a list of all folders, tags, subfolders being used as portals. |
+| Active tabs               | Shows a list of all folders, tags, and subfolders being used as portals. |
 ###### Stacks
 
 | Setting              | Description                                              |
 | -------------------- | -------------------------------------------------------- |
 | Hide stack names     | Hides the names on stack tabs in portal header.          |
-| Stack icon positions | Choose the position of icon on named stacks              |
+| Stack icon position  | Choose the position of icon on named stacks              |
 | Show stack count     | Shows total number of items in a stack.                  |
-| coloured stack icon   | Highlights stack with app accent or user defined colours. |
-| Auto collapse stacks | Stacks will auto collapse when another stack is opened.  |
+| Colored stack icon    | Highlights stack with app accent or user defined colours. |
+| Auto-collapse stacks  | Stacks will auto collapse when another stack is opened.  |
 
 #### Side Portal
 
@@ -607,7 +620,7 @@ The first group is Configuration which includes several pages
 | Setting                       | Description                                                           |
 | ----------------------------- | --------------------------------------------------------------------- |
 | Side portal                   | Enable/disable the bottom panel.                                      |
-| Choose side portals           | Select which tabs appear (Recent, Context Notes, Bookmarks, Journal). |
+| Choose side portals           | Select which tabs appear in the left and right side portals (Recent, Bookmarks, Context Notes, Journal, Hidden, Properties, Trash, Reminders). |
 | Disable side portal on mobile | Hides side portal on small screens.                                   |
 ###### Context Notes
 
@@ -616,9 +629,9 @@ The first group is Configuration which includes several pages
 | Enable context notes            | Master switch for all context note features.                                                        |
 | Tag Notes folder                | Dedicated folder for tag notes.                                                                     |
 | Show context notes in file tree | If disabled, context notes are hidden from the tree.                                                |
-| Context note highlight type     | Choose how to highlight headers that have context notes.                                            |
-| Open context notes from icon    | Use the setting to open context note directly from header icon.                                     |
-| Show closest context notes      | Context note side portal shows context notes based on the active file instead of the active portal. |
+| Context note highlight type     | Highlight folders/tags with a context note using an accent icon, underline, or off.                   |
+| Open context note from icon     | Opens the context note directly from the folder/tag header icon.                                    |
+| Show closest context note       | Context note side portal follows the active file’s folder ancestor chain or tag hierarchy, falling back to the portal’s own context note. |
 ###### Journal 
 
 | Setting                       | Description                                                                         |
@@ -626,14 +639,14 @@ The first group is Configuration which includes several pages
 | Journal date format           | Choose the date format used in daily notes folder on note title names.              |
 | Journal folder                | Folder where daily notes live.                                                      |
 | Quote delimiter               | Symbols used to mark quotes, e.g, `double-equal(==)` or `double-asterisk(**)`       |
-| Quote indicator on date cards | Shows an indicator on journal date cards for status of quote extraction.            |
+| Show quote indicator on date cards | Shows an indicator on Journal date cards for quote extraction status.        |
 | Journal default quote tab     | Helps change the default opening tab of journal. System default is **Random** tab.  |
 ###### Properties 
 
 | Setting             | Description                                              |
 | ------------------- | -------------------------------------------------------- |
-| Show current value  | Show property value on listed files after sorting.       |
-| Hide filtered count | Hide the count of total filtered items before file list. |
+| Show current value   | Show property value on listed files after sorting.       |
+| Hide filtered badge | Hide the count of total filtered items before the file list. |
 ###### Reminders
 | Setting                   | Description                                                                                |
 | ------------------------- | ------------------------------------------------------------------------------------------ |
@@ -651,17 +664,18 @@ The first group is Configuration which includes several pages
 | ------------------ | -------------------------------------------------------------------------------------------------------------- |
 | Export settings    | Exports json file of user data. Shows an option to choose location on desktop. On mobile, saves to vault root. |
 | Import settings    | Imports json file of user data                                                                                 |
-| Auto backups       | Helps auto backup data on Obsidian reload. Can be changed per device using the cloud icon.                     |
-| Auto backup folder | Folder where auto backups are stored (default: vault root).                                                    |
+| Auto backup settings on startup | Helps auto backup data on Obsidian reload. Can be changed per device using the cloud icon. |
+| Select Auto backup folder       | Folder where auto backups are stored (default: vault root). |
 ###### Force cleanup
 
 | Settings                                 | Description                                                                                                                                                 |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Clean up dead portals                    |Remove portal tabs for folders or tags that no longer exist & clear leftover preferences for portals removed earlier. This cannot be undone.                                            |
 | Clean up dead hidden keys                | Use this to clean data.json only if changes were made outside Obsidian to hidden files, folders or tags. Changes inside Obsidian are updated automatically. |
-| Reset preview preferences                | Clears saved data about previews for a fresh start.                                                                                                         |
+| Reset all preview preferences            | Clears saved per-file preview choices for a fresh start.                                                                                                   |
+| Clear section fold preferences           | Clears manually folded section preferences so section defaults and the floating fold button take over again.                                               |
 | Clean up orphaned setting fields         | Removes stale data.json fields left over from older plugin versions.                                                                                        |
-| Clean custom icons and colors from files | Removes custom icons and colors entries from data.json related to files only.                                                                               |
+| Clear custom icons, colors from files    | Removes custom icon and colour entries from data.json for files only.                                                                                      |
 
 ### Utilities
 The second group is Utilities, displayed on the main settings page, these include,
@@ -670,22 +684,22 @@ The second group is Utilities, displayed on the main settings page, these includ
 | --------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Plugin icon library         | Switch plugin hardcoded icons between Lucide and Phosphor library. Does not affect custom icons      |
 | Appearance rules            | Opens the Appearance rules modal.                                                                    |
-| Register dynamic commands   | Registers all portals as commands. Users can type their portal names directly to call the commands.  |
-| Global date display setting | Date setting for display dates. Files are saved with year first format.                              |
-| User Guide                  | Opens this user guide on GitHub                                                                      |
+| Register portals in Obsidian command palette | Registers every portal as a `Portals: Switch to...` command so you can call it by name or assign a hotkey. |
+| General date display format | Display format for dates. Files continue to save dates as `YYYY-MM-DD`.                               |
+| User guide                  | Opens this user guide on GitHub.                                                                     |
 | Release notes               | Opens release notes on GitHub                                                                        |
 
 ---
 ## TROUBLESHOOTING TIPS
 
-- **My custom icon disappeared after rename** – it should persist; if not, restart Obsidian.  
+- **My custom icon disappeared after rename** – custom icons should migrate with the renamed file or folder. If one is missing, check that an Appearance rule or a different portal is not overriding it.  
 - **Journal quotes not showing** – ensure journal folder is set correctly and daily notes use the chosen delimiter.  
 - **Side portal not visible** – check that `Side portal` is enabled and not disabled on mobile.  
-- **Shift+Click doesn’t create context note** – verify that context notes are enabled in settings. 
+- **Shift+Click doesn’t create a context note** – verify that context notes are enabled in settings. 
 - **Drag & drop not working on mobile** – Drag and drop is disabled on mobile for now to implement properly later on. Use context menu “Move to” instead.
 - **Backup data file** - After setting the plugin up to desired customisations, please create a backup. The plugin is in active development and will go through several changes over time, it's advisable to keep a data backup. Users can do this two ways:
 	- Copy the `data.json` file at `.obsidian/plugins/portals` and save it at a secure location. 
-	- Open `Settings → Portals`,  switch to **Utilities** page, scroll down to the **Backup/ restore** section and click on the `Export` button, save the file at a secure location. 
+	- Open `Settings → Portals`, switch to the **Maintenance** page, scroll down to the **Backup & restore** section and click `Export`, then save the file at a secure location. 
 - **Auto backups**, saves a data backup with obsidian reloads. Important points related to auto backups,
 	- Saves by default at vault root, can be configured to user defined folder
 	- Saves 3 copies named by system date and time. 

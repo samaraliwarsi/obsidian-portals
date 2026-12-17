@@ -41,7 +41,7 @@ export function registerAllCommands (plugin: PortalsPlugin) {
     });
     plugin.addCommand({
         id: 'remove-portal-tab',
-        name: 'Remove-portal-tab',
+        name: 'Remove portal tab',
         callback: () => {
             const leaf = plugin.app.workspace.getLeavesOfType(VIEW_TYPE_PORTALS)[0];
             if (leaf && leaf.view instanceof PortalsView) {

@@ -21,7 +21,7 @@ Portals enhances your Obsidian file navigation by letting you pin any folder or 
 - **Stacks** – group multiple tabs into collapsible stacks.
 - **Custom icons, colours & emojis** – Use Phosphor, Lucide, or native emojis; picker includes favourites and a custom paste field.
 - **Auto collapse folders** - Automatically fold and unfold folders or tag summaries that are in use.
-- **Apperance Rules** - Color and assign icons to files based on frontmatter properties using priority based rules.
+- **Appearance Rules** - Color and assign icons to files based on frontmatter or file properties (such as Extension) using priority-based rules.
 - **File preview** – Show content snippets below filenames; toggle per file or globally. This can include tags and tasks.
 - **Sections** – Organise folders or tags into collapsible section breaks (by property or extension).
 - **Dynamic commands** – Every portal tab (folder or tag) is registered as its own command in the command palette for quick switching without leaving the keyboard.

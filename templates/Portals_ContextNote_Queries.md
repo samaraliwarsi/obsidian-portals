@@ -2,7 +2,7 @@
 
 Seasoned **Dataview** user? Skip this guide and fly!
 
-Here are a few **DataView query ideas**, ranging from simple lists to semi-advanced summaries, that can help you visualise and access data in your from the folder notes, directly from the side portal. Install [Dataview](https://obsidian.md/plugins?id=dataview), enable the plugin and turn on inline Javascript queries (for advanced views). Copy the styles you like and paste it into your folder notes, make sure to switch the path inside the query. For a root folder, you can directly write the name of the folder. If it's further inside the tree, make sure to get the path right (eg. `folder/folder`) 
+Here are a few **Dataview query ideas**, ranging from simple lists to semi-advanced summaries, that can help you visualise and access data from folder notes directly in the side portal. Install [Dataview](https://obsidian.md/plugins?id=dataview), enable the plugin and turn on inline Javascript queries (for advanced views). Copy the styles you like and paste it into your folder notes, make sure to switch the path inside the query. For a root folder, you can directly write the name of the folder. If it's further inside the tree, make sure to get the path right (eg. `folder/folder`) 
 
 ---
 ## Views
@@ -17,7 +17,7 @@ LIMIT 5
 
 **Edit options:**  
 - Replace `"Corner"` with your actual folder path.  
-- Change `LIMIT 10` to any number to show more/fewer files.  
+- Change `LIMIT 5` to any number to show more/fewer files.  
 - Modify `SORT file.name ASC` to sort by other fields (e.g., `file.ctime DESC`). 
 
 ---
@@ -49,7 +49,7 @@ LIMIT 5
 
 **Edit options:**  
 - Replace `"Corner"` with your folder path.  
-- Change `LIMIT 10` as needed.  
+- Change `LIMIT 5` as needed.  
 - To show all tasks (including completed), remove `WHERE !completed`.  
 - Add additional filters like `WHERE text.includes("urgent")`.
 
@@ -117,13 +117,14 @@ WHERE any(file.outlinks, (l) => !l.file)
 
 ---
 ### 8. Statistics Summary
-Uses DataViewJS to show total notes, tasks, and average word count. 
+Uses DataviewJS to show total notes, tasks, and list items. 
 
 ```dataviewjs
 const folder = dv.pages('"Corner"');
 dv.paragraph(`**Total notes:** ${folder.length}`);
 dv.paragraph(`**Total tasks:** ${folder.file.tasks.length}`);
-dv.paragraph(`**Average word count:** ${Math.round(folder.file.lists.length / folder.length)}`);
+dv.paragraph(`**Total list items:** ${folder.file.lists.length}`);
+dv.paragraph(`**Average list items per note:** ${folder.length ? Math.round(folder.file.lists.length / folder.length) : 0}`);
 ```
 
 **Edit options:**  
@@ -133,7 +134,7 @@ dv.paragraph(`**Average word count:** ${Math.round(folder.file.lists.length / fo
 
 ---
 ### 9. Calendar Heatmap of Edits
-Displays a calendar heatmap of when files were last modified (requires DataViewJS and Heatmap Calendar).  
+Displays a calendar heatmap of when files were last modified (requires DataviewJS and Heatmap Calendar).  
 
 ```dataviewjs
 const folder = "/"; // 👈 change to your actual folder
@@ -172,14 +173,14 @@ This script generates a table for the current month, with each day colored based
 // Configuration
 const folder = '"/"'; // change to your folder
 const year = 2026; // or use new Date().getFullYear()
-const month = 2;   // 0 = January, 1 = February, ... 11 = December
+const month = 2;   // 1 = January, 2 = February, ... 12 = December
 
 // Get pages and count per day
 const pages = dv.pages(folder);
 const dayCount = {};
 
 pages.forEach(p => {
-  let d = p.file.ctime; // or p.file.ctime
+  let d = p.file.ctime; // or p.file.mtime
   if (d.year === year && d.month === month) {
     let day = d.day;
     dayCount[day] = (dayCount[day] || 0) + 1;
@@ -190,8 +191,8 @@ pages.forEach(p => {
 const maxCount = Math.max(...Object.values(dayCount), 1);
 
 // Generate month calendar
-const daysInMonth = new Date(year, month + 1, 0).getDate();
-const firstDay = new Date(year, month, 1).getDay(); // 0 = Sunday
+const daysInMonth = new Date(year, month, 0).getDate();
+const firstDay = new Date(year, month - 1, 1).getDay(); // 0 = Sunday
 
 let html = '<table style="border-collapse: collapse;">';
 html += '<tr><th>Sun</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th></tr><tr>';
@@ -219,7 +220,7 @@ dv.paragraph(html);
 
 **Edit options:**  
 - Set `folder` to your target folder (e.g., `'"Journal"'`).  
-- Change `year` and `month` to the desired year/month (0-based month).  
+- Change `year` and `month` to the desired year/month (1-based month: 1 = January, 12 = December).  
 - Use `p.file.mtime` instead of `ctime` to track last modified dates.  
 - Adjust color: replace `rgb(${intensity}, 0,0)` with `rgb(0, ${intensity}, 0)` for green, etc.  
 - Modify cell size (`width:20px; height:20px;`) or border style.
