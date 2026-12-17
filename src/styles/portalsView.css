@@ -675,6 +675,12 @@ body.portals-dragging {
     user-select: none;
 }
 
+.portals-splitter:hover,
+body.portals-dragging .portals-splitter {
+    border-top-color: var(--background-modifier-border-hover);
+    background: color-mix(in srgb, var(--background-modifier-border) 18%, transparent);
+}
+
 /* Secondary panel */
 .portals-secondary-panel {
     flex-shrink: 0;
@@ -684,6 +690,10 @@ body.portals-dragging {
 
 .portals-secondary-panel.is-collapsed {
   border-top: 1.5px solid var(--background-modifier-border);
+}
+
+.portals-secondary-panel.is-collapsed .portals-split-content {
+  display: none;
 }
 
 .portals-secondary-panel.is-disabled {
@@ -749,7 +759,7 @@ body.portals-dragging {
 .portals-split-tab .portals-tab-icon svg {
     font-style: normal;
     color: inherit;
-    stroke: currentColor;
+    stroke: currentcolor;
 }
 
 .portals-collapse-icon {
