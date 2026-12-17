@@ -520,6 +520,14 @@ margin-left: 4px;
 vertical-align: middle;
 }
 
+.open-dot-inactive {
+    background-color: transparent;
+    border: 1px dotted var(--text-faint);
+    box-sizing: border-box;
+    box-shadow: none;
+    opacity: 0.7;
+}
+
 .open-dot-hidden {
     display: none;
 }
@@ -537,6 +545,12 @@ vertical-align: middle;
 
 .file-extension.is-open {
     color: var(--space-border-color, var(--text-accent));
+}
+
+.file-extension.is-open-inactive {
+    color: var(--text-faint);
+    border-bottom: 1px dotted var(--text-faint);
+    opacity: 0.8;
 }
 
 /* Highlight for newly created items */

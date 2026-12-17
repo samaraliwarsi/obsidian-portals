@@ -13,7 +13,7 @@ import { TagTreeRenderer } from './trees/tagtreeRenderer';
 import { FloatingButtonsRenderer } from './renderers/floatingButtonRenderer';
 import { ReorderItemsModal } from './modals/native/reorderItemsModal';
 import { FrontmatterPopup } from './modals/frontmatterPopup';
-import { FileItemFactory, isFilePreviewVisible } from './utils/fileItemFactory';
+import { FileItemFactory, getFileOpenState, isFilePreviewVisible } from './utils/fileItemFactory';
 import { RenamePortalModal } from './modals/renamePortalModal';
 import { RemovePortalModal } from './modals/removePortalModal';
 import { SidePortalModal } from './modals/sidePortalModal';
@@ -332,25 +332,36 @@ export class PortalsView extends ItemView {
 
         this.saveTreeScroll();
 
-        // 1. Remove all existing open dots
+        // 1. Remove all existing open dots/badge states
         treeContainer.querySelectorAll('.open-dot').forEach(el => el.remove());
-        treeContainer.querySelectorAll('.file-extension.is-open').forEach(el => el.removeClass('is-open'));
+        treeContainer.querySelectorAll('.file-extension').forEach(el => el.removeClass('is-open', 'is-open-inactive'));
+
+        // 2. Mark every open file: active gets the accent dot, inactive open tabs
+        // get the muted dotted marker on their own file row only.
+        const openFiles = this.getOpenFilePaths();
+        if (file && !openFiles.has(file.path)) openFiles.add(file.path);
+        const activePath = file?.path ?? null;
+        const enableExtBadge = this.plugin.settings.enableFileExtensionNonMD;
+        for (const path of openFiles) {
+            const fileEl = treeContainer.querySelector(`.file-item[data-path="${path}"]`);
+            if (!(fileEl instanceof HTMLElement)) continue;
+            const openState = getFileOpenState(path, activePath, openFiles);
+            const target = this.app.vault.getAbstractFileByPath(path);
+            const nonMd = target instanceof TFile && target.extension !== 'md';
+
+            if (nonMd && enableExtBadge) {
+                const extSpan = fileEl.querySelector('.file-extension');
+                if (extSpan) {
+                    extSpan.addClass(openState === 'active' ? 'is-open' : 'is-open-inactive');
+                }
+            } else {
+                fileEl.createSpan({
+                    cls: openState === 'active' ? 'open-dot' : 'open-dot open-dot-inactive',
+                });
+            }
+        }
 
         if (file) {
-            // 2. Add dot to the newly active file
-            const fileEl = treeContainer.querySelector(`.file-item[data-path="${file.path}"]`);
-            if (fileEl) {
-                const nonMd = file.extension !== 'md';
-                const enableExtBadge = this.plugin.settings.enableFileExtensionNonMD;
-
-                if (nonMd && enableExtBadge) {
-                    const extSpan = fileEl.querySelector('.file-extension');
-                    if (extSpan) extSpan.addClass('is-open');
-                } else {
-                    fileEl.createSpan({ cls: 'open-dot' });
-                }
-            }
-
             const space = this.plugin.settings.selectedSpace;
 
             // 3. Folder Portals: Highlight ancestor folders

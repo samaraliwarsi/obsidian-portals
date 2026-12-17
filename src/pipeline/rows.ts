@@ -3,7 +3,7 @@ import type PortalsPlugin from '../main';
 import type { PortalsView } from '../view';
 import { TreeEventHelpers } from '../utils/treeEventHelpers';
 import { ContextMenuFactory } from '../utils/contextMenuFactory';
-import { FileItemFactory, getToggledPreviewExclusion, isFilePreviewVisible } from '../utils/fileItemFactory';
+import { FileItemFactory, getFileOpenState, getToggledPreviewExclusion, isFilePreviewVisible } from '../utils/fileItemFactory';
 
 // Everything a row builder needs. A row is a projection of state: it reads the
 // context, never the DOM.
@@ -87,9 +87,17 @@ export class Rows {
             fileEl.setCssProps({ '--file-color': '' });
         }
 
-        const isOpen = openFiles.has(file.path);
+        const openState = getFileOpenState(
+            file.path,
+            app.workspace.getActiveFile()?.path,
+            openFiles,
+        );
         let openDotSpan: HTMLSpanElement | null = null;
-        if (isOpen) openDotSpan = fileEl.createSpan({ cls: 'open-dot' });
+        if (openState !== 'none') {
+            openDotSpan = fileEl.createSpan({
+                cls: openState === 'active' ? 'open-dot' : 'open-dot open-dot-inactive',
+            });
+        }
 
         if (plugin.settings.enableFileExtensionNonMD && file.extension && file.extension !== 'md') {
             const extSpan = fileEl.createSpan({ cls: 'file-extension' });
@@ -97,7 +105,8 @@ export class Rows {
             if (openDotSpan) {
                 openDotSpan.setCssProps({ display: 'none' });
             }
-            if (isOpen) extSpan.addClass('is-open');
+            if (openState === 'active') extSpan.addClass('is-open');
+            else if (openState === 'inactive') extSpan.addClass('is-open-inactive');
         }
 
         if (plugin.settings.showFilePreview && file.extension === 'md') {

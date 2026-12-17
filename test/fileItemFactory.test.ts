@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FileItemFactory, getToggledPreviewExclusion, isFilePreviewVisible } from '../src/utils/fileItemFactory';
+import { FileItemFactory, getFileOpenState, getToggledPreviewExclusion, isFilePreviewVisible } from '../src/utils/fileItemFactory';
 
 // countWords is private; the tooltip is its only caller.
 const countWords = (content: string): number =>
@@ -46,6 +46,13 @@ test('inline code and CJK text are counted', () => {
 
 test('underscored identifiers stay one word', () => {
     assert.equal(countWords('snake_case name'), 2);
+});
+
+test('open state is active over open, and inactive only for other open tabs', () => {
+    const open = new Set(['active.md', 'other.md']);
+    assert.equal(getFileOpenState('active.md', 'active.md', open), 'active');
+    assert.equal(getFileOpenState('other.md', 'active.md', open), 'inactive');
+    assert.equal(getFileOpenState('closed.md', 'active.md', open), 'none');
 });
 
 test('preview visibility follows the collapsed-mode default', () => {

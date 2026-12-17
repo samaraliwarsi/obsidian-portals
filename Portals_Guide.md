@@ -403,7 +403,7 @@ Once open,
 
 ---
 ### Active Dot
-The files that are open in any editor tab show an accent colour dot on the right hand side of each file. The same applies to the entire folder chain or tag tree chain of the file open in the active editor tab. Inactive editor tabs do not show active dot for folder or tag chain. This is a default state and cannot be changed. Active dot also works in **Recents** in **Side Portal**. Active dot's colour syncs with the `Tab colours` setting, using which each portal tab can display a different colour of the dot, as defined by user's portal tab colours. 
+The file open in the active editor tab shows an accent colour dot on the right hand side of its row. The same applies to the entire folder chain or tag tree chain of the active file. Inactive editor tabs do not add dots to folder or tag chains; files open in inactive editor tabs show only a muted, dotted indicator on their own file row. This is a default state and cannot be changed. The same active/inactive distinction applies in **Recents** in **Side Portal**. Active dot's colour syncs with the `Tab colours` setting, using which each portal tab can display a different colour of the dot, as defined by user's portal tab colours. 
 
 ---
 ### Custom reordering for folders and tags

@@ -6,6 +6,17 @@ import { Frontmatter } from '../types';
 import { parseTasks } from './taskParser';
 
 
+export type FileOpenState = 'active' | 'inactive' | 'none';
+
+export function getFileOpenState(
+    filePath: string,
+    activePath: string | null | undefined,
+    openFiles: ReadonlySet<string>,
+): FileOpenState {
+    if (filePath === activePath) return 'active';
+    return openFiles.has(filePath) ? 'inactive' : 'none';
+}
+
 export function isFilePreviewVisible(excluded: boolean | undefined, previewsCollapsed: boolean): boolean {
     return previewsCollapsed ? excluded === false : excluded !== true;
 }

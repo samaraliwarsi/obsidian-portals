@@ -2,7 +2,7 @@ import { App, TFile } from 'obsidian';
 import type PortalsPlugin from '../main';
 import type { PortalsView } from '../view';
 import { ContextMenuFactory } from '../utils/contextMenuFactory';
-import { FileItemFactory } from '../utils/fileItemFactory';
+import { FileItemFactory, getFileOpenState } from '../utils/fileItemFactory';
 
 
 export class RecentFilesRenderer {
@@ -38,6 +38,7 @@ export class RecentFilesRenderer {
         }
 
         const openFiles = this.view.getOpenFilePaths();
+        const activePath = this.app.workspace.getActiveFile()?.path;
 
         for (const file of existingRecentFiles) {
             const fileEl = contentEl.createDiv({ cls: 'file-item recent-file-item' });
@@ -48,10 +49,12 @@ export class RecentFilesRenderer {
             nameSpan.addClass('portals-item-name');
             fileEl.dataset.path = file.path;
             // open dot / extension badge
-            const isOpen = openFiles.has(file.path);
+            const openState = getFileOpenState(file.path, activePath, openFiles);
             let openDotspan: HTMLSpanElement | null = null;
-            if (isOpen) {
-                openDotspan = fileEl.createSpan({ cls: 'open-dot' });
+            if (openState !== 'none') {
+                openDotspan = fileEl.createSpan({
+                    cls: openState === 'active' ? 'open-dot' : 'open-dot open-dot-inactive',
+                });
             }
             const enableExtBadge = this.plugin.settings.enableFileExtensionNonMD && file.extension && file.extension !== 'md';
             if (enableExtBadge) {
@@ -60,8 +63,10 @@ export class RecentFilesRenderer {
                 if (openDotspan) {
                     openDotspan.classList.add('open-dot-hidden');
                 }
-                if (isOpen) {
+                if (openState === 'active') {
                     extSpan.addClass('is-open');
+                } else if (openState === 'inactive') {
+                    extSpan.addClass('is-open-inactive');
                 }
             }
             const reminderIndicator = this.plugin.settings.reminderTreeIndicator;
