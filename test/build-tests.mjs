@@ -19,6 +19,7 @@ const entries = [
     'test/filePropertyValues.test.ts',
     'test/frontmatterEditHelpers.test.ts',
     'test/pathHelpers.test.ts',
+    'test/frontmatterCacheHelpers.test.ts',
 ];
 
 await rm(path.join(root, 'test/.build'), { recursive: true, force: true });

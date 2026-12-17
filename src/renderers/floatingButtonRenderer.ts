@@ -233,22 +233,26 @@ export class FloatingButtonsRenderer {
                     const { key, criterion, prop } = sectionPrefs();
                     if (criterion === 'property') {
                         e.preventDefault();
-                        const properties = Array.from(FrontmatterClinicRenderer.getProperties().keys()).sort(sortStringsNaturally);
-                        new SearchPopover(e.currentTarget as HTMLElement, {
-                            items: properties,
-                            currentSelected: prop,
-                            onSelect: (selected: string) => {
-                                const entry = {
-                                    ...(this.plugin.settings.spaceSectionPrefs[key] ?? {}),
-                                    propertyName: selected,
-                                    criterion: 'property' as const,
-                                };
-                                this.plugin.settings.spaceSectionPrefs[key] = entry;
-                                this.view.saveTreeScroll();
-                                void this.plugin.saveSettings('tree:structure', { reason: 'section property changed' });
-                            },
-                            placeholder: 'Property name...'
-                        });
+                        const anchor = e.currentTarget as HTMLElement;
+                        void (async () => {
+                            await FrontmatterClinicRenderer.buildCache(this.app);
+                            const properties = Array.from(FrontmatterClinicRenderer.getProperties().keys()).sort(sortStringsNaturally);
+                            new SearchPopover(anchor, {
+                                items: properties,
+                                currentSelected: prop,
+                                onSelect: (selected: string) => {
+                                    const entry = {
+                                        ...(this.plugin.settings.spaceSectionPrefs[key] ?? {}),
+                                        propertyName: selected,
+                                        criterion: 'property' as const,
+                                    };
+                                    this.plugin.settings.spaceSectionPrefs[key] = entry;
+                                    this.view.saveTreeScroll();
+                                    void this.plugin.saveSettings('tree:structure', { reason: 'section property changed' });
+                                },
+                                placeholder: 'Property name...'
+                            });
+                        })();
                     }
                 });
             }

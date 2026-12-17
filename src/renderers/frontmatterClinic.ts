@@ -15,6 +15,11 @@ import { FrontmatterPopup } from '../modals/frontmatterPopup';
 import { SaveViewModal } from '../modals/native/saveViewModal';
 import { formatDisplayDate, parseLocalDate } from '../utils/dateHelpers';
 import { collectTypedPropertyValues, inferPropertyType } from '../utils/frontmatterEditHelpers';
+import {
+    buildCachedFrontmatter,
+    reconcileFileFrontmatterCache,
+    removeFrontmatterFileCache,
+} from '../utils/frontmatterCacheHelpers';
 import { sortFilesBySetting, sortStringsNaturally } from '../utils/sortHelpers';
 import { beginRender, endRender } from '../pipeline/probe';
 
@@ -23,6 +28,7 @@ const clinicCache = {
     properties: new Map<string, Set<string>>(),
     noFrontmatterPaths: new Set<string>(),
     ready: false,
+    building: false,
     buildingPromise: null as Promise<void> | null,
     refs: {
         counts: new Map<string, Map<string, number>>(),
@@ -57,6 +63,7 @@ export class FrontmatterClinicRenderer {
         if (clinicCache.ready) return;
         if (clinicCache.buildingPromise) return clinicCache.buildingPromise;
 
+        clinicCache.building = true;
         clinicCache.buildingPromise = (async () => {
             try {
                 clinicCache.properties.clear();
@@ -82,6 +89,7 @@ export class FrontmatterClinicRenderer {
                 clinicCache.refs.counts.clear();
                 clinicCache.refs.fileFrontmatter.clear();
             } finally {
+                clinicCache.building = false;
                 clinicCache.buildingPromise = null;
             }
         })();
@@ -133,94 +141,16 @@ export class FrontmatterClinicRenderer {
     }
 
     static updateFileCache(app: App, file: TFile) {
+        // Before the first full scan, leave the cache untouched; buildCache()
+        // will populate it for every file when the cache becomes ready.
+        if (!clinicCache.ready && !clinicCache.building) return;
         const frontmatter = app.metadataCache.getFileCache(file)?.frontmatter || {};
-        const currentFM = new Map<string, string | string[]>();
-        for (const [key, value] of Object.entries(frontmatter)) {
-            currentFM.set(key, value as string | string[]);
-        }
-
-        const oldFM: Map<string, string | string[]> = 
-            clinicCache.refs.fileFrontmatter.get(file.path) ?? new Map<string, string | string[]>();
-
-        clinicCache.noFrontmatterPaths.delete(file.path);
-
-        if (currentFM.size === 0) {
-            clinicCache.noFrontmatterPaths.add(file.path);
-            for (const [key, value] of oldFM.entries()) {
-                FrontmatterClinicRenderer.decrementValueCounts(key, value);
-            }
-            clinicCache.refs.fileFrontmatter.delete(file.path);
-            return;
-        }
-
-        for (const [key, value] of currentFM.entries()) {
-            if (!clinicCache.properties.has(key)) {
-                clinicCache.properties.set(key, new Set());
-            }
-            if (!clinicCache.refs.counts.has(key)) {
-                clinicCache.refs.counts.set(key, new Map());
-            }
-            const countMap = clinicCache.refs.counts.get(key)!;
-            const values = Array.isArray(value) ? value.map(v => String(v)) : [String(value)];
-            for (const v of values) {
-                const count = countMap.get(v) || 0;
-                countMap.set(v, count + 1);
-                clinicCache.properties.get(key)!.add(v);
-            }
-        }
-
-        for (const [key, oldValue] of oldFM.entries()) {
-            const newValue = currentFM.get(key);
-            if (newValue === undefined) {
-                FrontmatterClinicRenderer.decrementValueCounts(key, oldValue);
-            } else {
-                const oldValues = new Set(Array.isArray(oldValue) ? oldValue.map(String) : [String(oldValue)]);
-                const newValues = new Set(Array.isArray(newValue) ? newValue.map(String) : [String(newValue)]);
-                for (const v of oldValues) {
-                    if (!newValues.has(v)) {
-                        FrontmatterClinicRenderer.decrementValueCount(key, v);
-                    }
-                }
-            }
-        }
-        clinicCache.refs.fileFrontmatter.set(file.path, currentFM);
-    }
-
-    private static decrementValueCounts(key: string, value: string | string[]) {
-        const values = Array.isArray(value) ? value.map(String) : [String(value)];
-        for (const v of values) {
-            FrontmatterClinicRenderer.decrementValueCount(key, v);
-        }
-    }
-
-    private static decrementValueCount(key: string, value: string) {
-        const countMap = clinicCache.refs.counts.get(key);
-        if (!countMap) return;
-        const count = countMap.get(value) || 0;
-        if (count <= 1) {
-            countMap.delete(value);
-            const propSet = clinicCache.properties.get(key);
-            if (propSet) {
-                propSet.delete(value);
-                if (propSet.size === 0) {
-                    clinicCache.properties.delete(key);
-                    clinicCache.refs.counts.delete(key);
-                }
-            }
-        } else {
-            countMap.set(value, count - 1);
-        }
+        const currentFM = buildCachedFrontmatter(frontmatter);
+        reconcileFileFrontmatterCache(clinicCache, file.path, currentFM);
     }
 
     static removeFileCache(path: string) {
-        const oldFM = clinicCache.refs.fileFrontmatter.get(path);
-        if (oldFM) {
-            for (const [key, value] of oldFM.entries()) {
-                FrontmatterClinicRenderer.decrementValueCounts(key, value);
-            }
-            clinicCache.refs.fileFrontmatter.delete(path);
-        }
-        clinicCache.noFrontmatterPaths.delete(path);
+        removeFrontmatterFileCache(clinicCache, path);
     }
 
     static resetCache() {
@@ -229,6 +159,7 @@ export class FrontmatterClinicRenderer {
         clinicCache.refs.counts.clear();
         clinicCache.refs.fileFrontmatter.clear();
         clinicCache.ready = false;
+        clinicCache.building = false;
         clinicCache.buildingPromise = null;
     }
 

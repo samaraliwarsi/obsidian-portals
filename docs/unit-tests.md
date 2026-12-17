@@ -111,6 +111,18 @@ menu/modal graph; grouping never calls it.
 | hidden files | a section whose files are all hidden is dropped | empty headers with nothing under them |
 | early exits | `enableSections` off, or a single section, returns false | headers drawn for a single group |
 
+## frontmatterCacheHelpers.test.ts — Clinic cache refcounts
+
+Pure per-file replacement logic behind the Properties (Clinic) cache. Each update
+removes that file's old contribution before adding its current values.
+
+| Test | Checks | Guards against |
+|---|---|---|
+| repeated updates | unchanged scalar/array values stay at refcount 1 | counts increasing on every save |
+| value change | old value option disappears after one update | stale Clinic dropdown values |
+| shared array values | two files sharing a tag remain counted correctly after edits | under/over-counting shared values |
+| empty/removed file | emptying or deleting frontmatter removes all its values | ghost options after property removal or file delete |
+
 ## pathHelpers.test.ts — canonical root paths
 
 Shared vault path and root-space section key helpers, plus the settings
