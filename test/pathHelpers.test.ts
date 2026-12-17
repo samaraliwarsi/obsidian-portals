@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     buildSpaceSectionKey,
+    isProtectedPortalFolderPath,
     joinVaultPath,
     migrateLegacySectionKeys,
     normalizeLegacySectionKey,
@@ -14,6 +15,22 @@ test('joinVaultPath treats both empty and slash root as vault root', () => {
     assert.equal(joinVaultPath('Folder', 'note.md'), 'Folder/note.md');
     assert.equal(joinVaultPath('/Folder', '/note.md'), 'Folder/note.md');
     assert.equal(joinVaultPath('/', 'Folder/note.md'), 'Folder/note.md');
+});
+
+test('isProtectedPortalFolderPath protects root, portals, and portal ancestors', () => {
+    const spaces = [
+        { type: 'folder', path: 'Portals' },
+        { type: 'folder', path: 'Portals/Sub' },
+        { type: 'tag', path: 'Portals' },
+        { type: 'folder', path: 'Other' },
+    ];
+    assert.equal(isProtectedPortalFolderPath('/', []), true);
+    assert.equal(isProtectedPortalFolderPath('Portals', spaces), true);
+    assert.equal(isProtectedPortalFolderPath('Portals/Sub', spaces), true);
+    assert.equal(isProtectedPortalFolderPath('Portals/Other', spaces), false);
+    assert.equal(isProtectedPortalFolderPath('Portals2', spaces), false);
+    assert.equal(isProtectedPortalFolderPath('Other', spaces), true);
+    assert.equal(isProtectedPortalFolderPath('Folder', spaces), false);
 });
 
 test('buildSpaceSectionKey keeps root-space keys single-slash', () => {

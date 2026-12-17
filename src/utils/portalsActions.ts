@@ -5,7 +5,7 @@ import { IconPickerModal } from '../modals/native/iconPicker';
 import { ColorPickerModal } from '../modals/colorModal';
 import { ConfirmModal } from '../modals/confirmModal';
 import { SelectFolderModal } from '../modals/native/selectFolderModal';
-import { joinVaultPath } from './pathHelpers';
+import { isProtectedPortalFolderPath, joinVaultPath } from './pathHelpers';
 
 // ====================================================================
 // All vault‑operation helpers, customisation helpers, and rename helpers
@@ -260,6 +260,10 @@ export class PortalsActions {
             new Notice('Cannot delete the vault root');
             return;
         }
+        if (isProtectedPortalFolderPath(folder.path, plugin.settings.spaces)) {
+            new Notice('Cannot delete a portal folder');
+            return;
+        }
         view.saveTreeScroll();
         try {
             await app.fileManager.trashFile(folder);
@@ -279,7 +283,9 @@ export class PortalsActions {
     }
 
     static async deleteSelectedItems(app: App, plugin: PortalsPlugin, view: PortalsView): Promise<void> {
-        const paths = Array.from(view.selectedItems).filter(path => path !== '/');
+        const paths = Array.from(view.selectedItems).filter(
+            path => path !== '/' && !isProtectedPortalFolderPath(path, plugin.settings.spaces)
+        );
         if (paths.length === 0) return;
         const confirmMsg = `Delete ${paths.length} item(s) permanently?`;
 
@@ -382,6 +388,10 @@ export class PortalsActions {
                 new Notice('Cannot move the vault root');
                 continue;
             }
+            if (item instanceof TFolder && isProtectedPortalFolderPath(item.path, plugin.settings.spaces)) {
+                new Notice(`Cannot move portal folder "${item.name}"`);
+                continue;
+            }
 
             if (item instanceof TFolder) {
                 const destination = targetFolder.path;
@@ -414,7 +424,9 @@ export class PortalsActions {
 
     static async createFolderFromSelected(app: App, plugin: PortalsPlugin, view: PortalsView): Promise<void> {
         if (view.selectedItems.size === 0) return;
-        const paths = Array.from(view.selectedItems).filter(path => path !== '/');
+        const paths = Array.from(view.selectedItems).filter(
+            path => path !== '/' && !isProtectedPortalFolderPath(path, plugin.settings.spaces)
+        );
         if (paths.length === 0) return;
         const firstItemPath = paths[0];
         if (!firstItemPath) return;
@@ -429,7 +441,7 @@ export class PortalsActions {
         } else {
             view.saveTreeScroll();
         }
-        const parentFolder = PortalsActions.getCommonParentFolder(app, view);
+        const parentFolder = PortalsActions.getCommonParentFolder(app, paths);
         if (!parentFolder) {
             new Notice('Selected items are not in a common parent folder');
             return;
@@ -471,9 +483,9 @@ export class PortalsActions {
         }
     }
 
-    private static getCommonParentFolder(app: App, view: PortalsView): TFolder | null {
+    private static getCommonParentFolder(app: App, paths: string[]): TFolder | null {
         let commonParent: TFolder | null = null;
-        for (const path of view.selectedItems) {
+        for (const path of paths) {
             const item = app.vault.getAbstractFileByPath(path);
             if (!item) return null;
             let parent = item.parent;
@@ -743,9 +755,13 @@ export class PortalsActions {
         input.addEventListener('blur', cleanup);
     }
 
-    static startRenameFolder(app: App, _plugin: PortalsPlugin, view: PortalsView, folder: TFolder, summaryEl: HTMLElement): void {
+    static startRenameFolder(app: App, plugin: PortalsPlugin, view: PortalsView, folder: TFolder, summaryEl: HTMLElement): void {
         if (folder.path === '/') {
             new Notice('Cannot rename the vault root');
+            return;
+        }
+        if (isProtectedPortalFolderPath(folder.path, plugin.settings.spaces)) {
+            new Notice('Cannot rename a portal folder');
             return;
         }
         const nameSpan = summaryEl.querySelector('.portals-item-name') as HTMLElement;

@@ -24,7 +24,7 @@ import { shouldShowTabName } from './utils/tabNames';
 import { beginRender, endRender } from './pipeline/probe';
 import { TreeEventHelpers } from './utils/treeEventHelpers';
 import { Rows } from './pipeline/rows';
-import { joinVaultPath } from './utils/pathHelpers';
+import { isProtectedPortalFolderPath, joinVaultPath } from './utils/pathHelpers';
 
 const MIN_EXPANDED_HEIGHT = 150;
 
@@ -983,14 +983,24 @@ export class PortalsView extends ItemView {
         }
 
         if (this.selectedItems.size === 0) return;
-        const hasTagKeys = Array.from(this.selectedItems).some(key => key.startsWith('tag:'));
-        const rootOnlySelection = this.selectedItems.size === 1 && this.selectedItems.has('/');
+        const selectedKeys = Array.from(this.selectedItems);
+        const hasTagKeys = selectedKeys.some(key => key.startsWith('tag:'));
+        const hasProtectedFolderKeys = selectedKeys.some(key =>
+            !key.startsWith('tag:') && isProtectedPortalFolderPath(key, this.plugin.settings.spaces)
+        );
+        const isPortalHeaderOnly = selectedKeys.length === 1 && (
+            selectedKeys[0] === '/' ||
+            this.plugin.settings.spaces.some(space =>
+                (space.type === 'folder' && space.path === selectedKeys[0]) ||
+                (space.type === 'tag' && `tag:${space.path}` === selectedKeys[0])
+            )
+        );
 
         // Create toolbar
         const toolbar = splitContainer.createDiv({ cls: 'portals-multiselect-toolbar' });
         this.multiSelectToolbar = toolbar;
 
-        if (!hasTagKeys && !rootOnlySelection) {
+        if (!hasTagKeys && !hasProtectedFolderKeys) {
             // Add buttons (same as before)
             const deleteBtn = toolbar.createEl('button', { cls: 'clickable-icon' });
             this.attachTooltip(deleteBtn, 'Delete selected');
@@ -1034,7 +1044,7 @@ export class PortalsView extends ItemView {
         }
 
         // Hide button
-        if (!rootOnlySelection) {
+        if (!isPortalHeaderOnly && !hasProtectedFolderKeys) {
             const hideBtn = toolbar.createEl('button', { cls: 'clickable-icon' });
             this.attachTooltip(hideBtn, 'Hide items');
             this.plugin.renderPluginIcon(hideBtn, 'eye-slash');
@@ -1042,7 +1052,7 @@ export class PortalsView extends ItemView {
         }
 
         // Preview toggle for files only
-        if (!rootOnlySelection && this.plugin.settings.showFilePreview) {
+        if (!isPortalHeaderOnly && !hasProtectedFolderKeys && this.plugin.settings.showFilePreview) {
             const previewBtn = toolbar.createEl('button', { cls: 'clickable-icon' });
             this.attachTooltip(previewBtn, 'Toggle preview');
             this.plugin.renderPluginIcon(previewBtn, 'plus-minus')
@@ -1237,7 +1247,9 @@ export class PortalsView extends ItemView {
     }
 
     private async hideSelectedItems() {
-        const keys = Array.from(this.selectedItems).filter(key => key !== '/');
+        const keys = Array.from(this.selectedItems).filter(key =>
+            key !== '/' && !isProtectedPortalFolderPath(key, this.plugin.settings.spaces)
+        );
         if (keys.length === 0) return;
 
         for (const key of keys) {

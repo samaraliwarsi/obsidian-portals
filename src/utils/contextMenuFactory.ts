@@ -8,6 +8,7 @@ import { PortalsActions } from './portalsActions';
 import { FrontmatterPopup } from '../modals/frontmatterPopup';
 import { ColorPickerModal } from '../modals/colorModal';
 import { RenamePortalModal } from '../modals/renamePortalModal';
+import { isProtectedPortalFolderPath } from './pathHelpers';
 
 interface MenuItemWithSubmenu extends MenuItem {
     setSubmenu(): Menu;
@@ -201,22 +202,27 @@ export class ContextMenuFactory {
         menu.addSeparator();
         
 
+        const protectedPortalFolder = isProtectedPortalFolderPath(folder.path, view.plugin.settings.spaces);
         if (folder.path !== '/') {
-            menu.addItem(item => item
-                .setTitle('Delete')
-                .setIcon('trash')
-                .setWarning(true)
-                .onClick(() => PortalsActions.deleteFolder(view.app, view.plugin, view, folder)));
+            if (!protectedPortalFolder) {
+                menu.addItem(item => item
+                    .setTitle('Delete')
+                    .setIcon('trash')
+                    .setWarning(true)
+                    .onClick(() => PortalsActions.deleteFolder(view.app, view.plugin, view, folder)));
+            }
 
             menu.addItem(item => item
                 .setTitle('Duplicate')
                 .setIcon('copy')
                 .onClick(() => PortalsActions.duplicateFolder(view.app, view.plugin, view, folder)));
 
-            menu.addItem(item => item
-                .setTitle('Rename')
-                .setIcon('pencil')
-                .onClick(() => PortalsActions.startRenameFolder(view.app, view.plugin, view, folder, summaryEl)));
+            if (!protectedPortalFolder) {
+                menu.addItem(item => item
+                    .setTitle('Rename')
+                    .setIcon('pencil')
+                    .onClick(() => PortalsActions.startRenameFolder(view.app, view.plugin, view, folder, summaryEl)));
+            }
         }
 
         // Hide conditional to portal forming folder

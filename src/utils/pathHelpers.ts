@@ -26,6 +26,27 @@ export function normalizeLegacySectionKey(key: string): string {
     return key.replace(/^(folder|tag):\/\/+/, '$1:/');
 }
 
+export interface FolderPortalSpaceLike {
+    type: string;
+    path: string;
+}
+
+/**
+ * True when deleting/renaming this folder would break a folder portal: either
+ * the folder itself is a portal or it contains a configured portal folder.
+ * The vault root "/" is always protected.
+ */
+export function isProtectedPortalFolderPath(
+    folderPath: string,
+    spaces: readonly FolderPortalSpaceLike[]
+): boolean {
+    if (folderPath === '/') return true;
+    return spaces.some(space =>
+        space.type === 'folder' &&
+        (space.path === folderPath || space.path.startsWith(folderPath + '/'))
+    );
+}
+
 export interface LegacySectionKeySettings {
     sectionOrders?: Record<string, string[]>;
     sectionManualFolds?: Record<string, Record<string, boolean>>;
