@@ -238,39 +238,6 @@ export function registerAllCommands (plugin: PortalsPlugin) {
         }
     });
 
-    /*for (let i = 1; i <= 10; i++) {
-        plugin.addCommand({
-            id: `open-portal-${i}`,
-            name: `Open portal ${i}`,
-            callback: () => {
-                const space = plugin.settings.spaces.find(s => s.quickTabNumber === i);
-                if (!space) {
-                    new Notice(`No portal assigned to number ${i}.`);
-                    return;
-                }
-
-                // If the portal is in a collapsed stack, expand it
-                if (space.stackId) {
-                    const stack = plugin.settings.portalStacks.find(s => s.id === space.stackId);
-                    if (stack && stack.collapsed) {
-                        stack.collapsed = false;
-                    }
-                }
-
-                // Save previous selection for the switch‑previous command
-                plugin.settings.previousSelectedSpace = plugin.settings.selectedSpace
-                    ? { path: plugin.settings.selectedSpace.path, type: plugin.settings.selectedSpace.type }
-                    : null;
-
-                plugin.settings.selectedSpace = { path: space.path, type: space.type };
-                if (space.type === 'folder' && !plugin.settings.openFolders.includes(space.path)) {
-                    plugin.settings.openFolders.push(space.path);
-                }
-                void plugin.saveSettings();
-            }
-        });
-    }*/
-
     const sideTabCommands: { id: string; name: string; tabId: string }[] = [
         { id: 'open-side-recent', name: 'Show recent files', tabId: 'recent' },
         { id: 'open-side-context-notes', name: 'Show context notes', tabId: 'context-notes' },

@@ -201,21 +201,23 @@ export class ContextMenuFactory {
         menu.addSeparator();
         
 
-        menu.addItem(item => item
-            .setTitle('Delete')
-            .setIcon('trash')
-            .setWarning(true)
-            .onClick(() => PortalsActions.deleteFolder(view.app, view.plugin, view, folder)));
+        if (folder.path !== '/') {
+            menu.addItem(item => item
+                .setTitle('Delete')
+                .setIcon('trash')
+                .setWarning(true)
+                .onClick(() => PortalsActions.deleteFolder(view.app, view.plugin, view, folder)));
 
-        menu.addItem(item => item
-            .setTitle('Duplicate')
-            .setIcon('copy')
-            .onClick(() => PortalsActions.duplicateFolder(view.app, view.plugin, view, folder)));
+            menu.addItem(item => item
+                .setTitle('Duplicate')
+                .setIcon('copy')
+                .onClick(() => PortalsActions.duplicateFolder(view.app, view.plugin, view, folder)));
 
-        menu.addItem(item => item
-            .setTitle('Rename')
-            .setIcon('pencil')
-            .onClick(() => PortalsActions.startRenameFolder(view.app, view.plugin, view, folder, summaryEl)));
+            menu.addItem(item => item
+                .setTitle('Rename')
+                .setIcon('pencil')
+                .onClick(() => PortalsActions.startRenameFolder(view.app, view.plugin, view, folder, summaryEl)));
+        }
 
         // Hide conditional to portal forming folder
         if (folder.path !== view.plugin.settings.selectedSpace?.path) {

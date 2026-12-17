@@ -1,0 +1,74 @@
+/**
+ * Builds a canonical vault-relative path. Obsidian's root folder path is "/",
+ * but vault paths must not begin with a slash; both "" and "/" mean root here.
+ */
+export function joinVaultPath(folderPath: string | null | undefined, name: string): string {
+    const base = (folderPath ?? '').replace(/^\/+|\/+$/g, '');
+    const child = name.replace(/^\/+/, '');
+    return base ? `${base}/${child}` : child;
+}
+
+/**
+ * Builds the key used for section orders/manual folds. The space path and
+ * parent folder path are both included for normal spaces; for the root space,
+ * keep the conventional "folder:/..." form instead of producing "folder:///".
+ */
+export function buildSpaceSectionKey(type: string, spacePath: string, parentPath: string): string {
+    if (!spacePath || spacePath === '/') {
+        const parent = parentPath === '/' ? '' : parentPath.replace(/^\/+/, '');
+        return `${type}:/${parent}`;
+    }
+    return `${type}:${spacePath}/${parentPath}`;
+}
+
+/** Converts legacy root-space section keys such as folder:/// to folder:/. */
+export function normalizeLegacySectionKey(key: string): string {
+    return key.replace(/^(folder|tag):\/\/+/, '$1:/');
+}
+
+export interface LegacySectionKeySettings {
+    sectionOrders?: Record<string, string[]>;
+    sectionManualFolds?: Record<string, Record<string, boolean>>;
+}
+
+/**
+ * One-time, idempotent migration for section keys created by the old root-space
+ * join (folder:/// and folder://Portals). Returns true if anything changed.
+ */
+export function migrateLegacySectionKeys(settings: LegacySectionKeySettings): boolean {
+    let changed = false;
+
+    if (settings.sectionOrders) {
+        for (const [key, order] of Object.entries(settings.sectionOrders)) {
+            const normalized = normalizeLegacySectionKey(key);
+            if (normalized === key) continue;
+            changed = true;
+            const existing = settings.sectionOrders[normalized];
+            if (existing) {
+                const merged = [...existing];
+                for (const item of order) {
+                    if (!merged.includes(item)) merged.push(item);
+                }
+                settings.sectionOrders[normalized] = merged;
+            } else {
+                settings.sectionOrders[normalized] = [...order];
+            }
+            delete settings.sectionOrders[key];
+        }
+    }
+
+    if (settings.sectionManualFolds) {
+        for (const [key, folds] of Object.entries(settings.sectionManualFolds)) {
+            const normalized = normalizeLegacySectionKey(key);
+            if (normalized === key) continue;
+            changed = true;
+            settings.sectionManualFolds[normalized] = {
+                ...(settings.sectionManualFolds[normalized] ?? {}),
+                ...folds,
+            };
+            delete settings.sectionManualFolds[key];
+        }
+    }
+
+    return changed;
+}

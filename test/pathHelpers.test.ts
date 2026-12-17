@@ -1,0 +1,52 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    buildSpaceSectionKey,
+    joinVaultPath,
+    migrateLegacySectionKeys,
+    normalizeLegacySectionKey,
+} from '../src/utils/pathHelpers';
+
+test('joinVaultPath treats both empty and slash root as vault root', () => {
+    assert.equal(joinVaultPath('/', 'note.md'), 'note.md');
+    assert.equal(joinVaultPath('', 'note.md'), 'note.md');
+    assert.equal(joinVaultPath(undefined, 'note.md'), 'note.md');
+    assert.equal(joinVaultPath('Folder', 'note.md'), 'Folder/note.md');
+    assert.equal(joinVaultPath('/Folder', '/note.md'), 'Folder/note.md');
+    assert.equal(joinVaultPath('/', 'Folder/note.md'), 'Folder/note.md');
+});
+
+test('buildSpaceSectionKey keeps root-space keys single-slash', () => {
+    assert.equal(buildSpaceSectionKey('folder', '/', '/'), 'folder:/');
+    assert.equal(buildSpaceSectionKey('folder', '/', 'Portals'), 'folder:/Portals');
+    assert.equal(buildSpaceSectionKey('folder', 'Portals', 'Portals'), 'folder:Portals/Portals');
+    assert.equal(buildSpaceSectionKey('tag', 'Corner', 'tag:Corner'), 'tag:Corner/tag:Corner');
+});
+
+test('normalizeLegacySectionKey collapses old root-space double slashes', () => {
+    assert.equal(normalizeLegacySectionKey('folder:///'), 'folder:/');
+    assert.equal(normalizeLegacySectionKey('folder://Portals'), 'folder:/Portals');
+    assert.equal(normalizeLegacySectionKey('folder:/Portals'), 'folder:/Portals');
+    assert.equal(normalizeLegacySectionKey('folder:Portals/Portals'), 'folder:Portals/Portals');
+});
+
+test('migrateLegacySectionKeys migrates and merges old root keys idempotently', () => {
+    const settings = {
+        sectionOrders: {
+            'folder:///': ['Homepage', 'none', '3diculous'],
+            'folder://Portals': ['md', 'base'],
+            'folder:/': ['Homepage', 'Corner'],
+        },
+        sectionManualFolds: {
+            'folder:///': { '3diculous': true },
+        },
+    };
+    assert.equal(migrateLegacySectionKeys(settings), true);
+    assert.deepEqual(settings.sectionOrders['folder:/'], ['Homepage', 'Corner', 'none', '3diculous']);
+    assert.deepEqual(settings.sectionOrders['folder:/Portals'], ['md', 'base']);
+    assert.equal(settings.sectionOrders['folder:///'], undefined);
+    assert.equal(settings.sectionOrders['folder://Portals'], undefined);
+    assert.deepEqual(settings.sectionManualFolds['folder:/'], { '3diculous': true });
+    assert.equal(settings.sectionManualFolds['folder:///'], undefined);
+    assert.equal(migrateLegacySectionKeys(settings), false);
+});

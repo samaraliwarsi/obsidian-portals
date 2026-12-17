@@ -23,6 +23,19 @@ test('invalid or empty input yields null', () => {
     assert.equal(parseLocalDate('not a date'), null);
 });
 
+test('non-date strings are not coerced by Date heuristics', () => {
+    assert.equal(parseLocalDate('1'), null);
+    assert.equal(parseLocalDate('2'), null);
+    assert.equal(parseLocalDate('Phase 3'), null);
+    assert.equal(parseLocalDate('10-25-2026'), null);
+});
+
+test('invalid calendar dates do not roll over', () => {
+    assert.equal(parseLocalDate('2026-02-31'), null);
+    assert.equal(parseLocalDate('2026-13-01'), null);
+    assert.equal(parseLocalDate('31-04-2026'), null);
+});
+
 test('ISO strings with time still parse', () => {
     const d = parseLocalDate('2026-10-18T10:00:00Z');
     assert.ok(d);

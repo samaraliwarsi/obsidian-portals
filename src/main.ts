@@ -21,6 +21,7 @@ import { readDeviceOverride } from './utils/deviceDensity';
 import { registerHarness } from './dev/harness';
 import type { InvalidateOptions, RenderIntent } from './pipeline/renderBus';
 import { getFilePropertyDefinition } from './utils/filePropertyValues';
+import { migrateLegacySectionKeys } from './utils/pathHelpers';
 
 interface AppWithInternalPlugins extends App {
     internalPlugins: unknown;
@@ -548,6 +549,12 @@ export default class PortalsPlugin extends Plugin {
     async loadSettings() {
         const data = (await this.loadData()) as Record<string, unknown> | null;
         this.settings = Object.assign({}, DEFAULT_SETTINGS, data ?? {});
+
+        // Fix root-space section keys written by the old path join
+        // (folder:/// -> folder:/, folder://Portals -> folder:/Portals).
+        if (migrateLegacySectionKeys(this.settings)) {
+            await this.saveSettings();
+        }
 
         // migrate side tabs - ensure no tab appears in both panels
         if (this.settings.splitViewTabs && this.settings.alternateSideTabs) {

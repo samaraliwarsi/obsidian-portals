@@ -24,6 +24,7 @@ import { shouldShowTabName } from './utils/tabNames';
 import { beginRender, endRender } from './pipeline/probe';
 import { TreeEventHelpers } from './utils/treeEventHelpers';
 import { Rows } from './pipeline/rows';
+import { joinVaultPath } from './utils/pathHelpers';
 
 const MIN_EXPANDED_HEIGHT = 150;
 
@@ -983,12 +984,13 @@ export class PortalsView extends ItemView {
 
         if (this.selectedItems.size === 0) return;
         const hasTagKeys = Array.from(this.selectedItems).some(key => key.startsWith('tag:'));
+        const rootOnlySelection = this.selectedItems.size === 1 && this.selectedItems.has('/');
 
         // Create toolbar
         const toolbar = splitContainer.createDiv({ cls: 'portals-multiselect-toolbar' });
         this.multiSelectToolbar = toolbar;
 
-        if (!hasTagKeys) {
+        if (!hasTagKeys && !rootOnlySelection) {
             // Add buttons (same as before)
             const deleteBtn = toolbar.createEl('button', { cls: 'clickable-icon' });
             this.attachTooltip(deleteBtn, 'Delete selected');
@@ -1032,13 +1034,15 @@ export class PortalsView extends ItemView {
         }
 
         // Hide button
-        const hideBtn = toolbar.createEl('button', { cls: 'clickable-icon' });
-        this.attachTooltip(hideBtn, 'Hide items');
-        this.plugin.renderPluginIcon(hideBtn, 'eye-slash');
-        hideBtn.addEventListener('click', () => { void this.hideSelectedItems(); });
+        if (!rootOnlySelection) {
+            const hideBtn = toolbar.createEl('button', { cls: 'clickable-icon' });
+            this.attachTooltip(hideBtn, 'Hide items');
+            this.plugin.renderPluginIcon(hideBtn, 'eye-slash');
+            hideBtn.addEventListener('click', () => { void this.hideSelectedItems(); });
+        }
 
         // Preview toggle for files only
-        if (this.plugin.settings.showFilePreview) {
+        if (!rootOnlySelection && this.plugin.settings.showFilePreview) {
             const previewBtn = toolbar.createEl('button', { cls: 'clickable-icon' });
             this.attachTooltip(previewBtn, 'Toggle preview');
             this.plugin.renderPluginIcon(previewBtn, 'plus-minus')
@@ -1233,7 +1237,8 @@ export class PortalsView extends ItemView {
     }
 
     private async hideSelectedItems() {
-        const keys = Array.from(this.selectedItems);
+        const keys = Array.from(this.selectedItems).filter(key => key !== '/');
+        if (keys.length === 0) return;
 
         for (const key of keys) {
             await this.hideItem(key, true);
@@ -2441,7 +2446,7 @@ export class PortalsView extends ItemView {
                 const file = this.app.vault.getAbstractFileByPath(filePath);
                 if (!file) return;
 
-                const targetPath = `${folder.path}/${file.name}`;
+                const targetPath = joinVaultPath(folder.path, file.name);
                 if (targetPath === file.path) return;
 
                 try {

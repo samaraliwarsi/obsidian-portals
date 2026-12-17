@@ -1,6 +1,7 @@
 import { TFile, TFolder, Notice, Platform } from 'obsidian';
 import type { PortalsView } from '../view';
 import { handleContextNoteCreation, getContextNote } from '../renderers/contextNotes';
+import { joinVaultPath } from './pathHelpers';
 
 export class TreeEventHelpers {
 
@@ -156,7 +157,7 @@ export class TreeEventHelpers {
     // External drops choose a free name in the target folder: "photo.png",
     // "photo 1.png", "photo 2.png"…
     static uniqueChildPath(exists: (path: string) => boolean, folderPath: string, name: string): string {
-        const join = (candidate: string) => folderPath ? `${folderPath}/${candidate}` : candidate;
+        const join = (candidate: string) => joinVaultPath(folderPath, candidate);
         if (!exists(join(name))) return join(name);
         const dot = name.lastIndexOf('.');
         const stem = dot > 0 ? name.slice(0, dot) : name;

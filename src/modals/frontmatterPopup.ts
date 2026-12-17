@@ -2,25 +2,23 @@ import { App, TFile, Notice, Menu, Platform, parseYaml } from 'obsidian';
 import type PortalsPlugin from '../main';
 import type { PortalsView } from '../view';
 import { SearchPopover } from './popovers/searchPopover';
-import { ConfirmModal } from './confirmModal'; 
-import { formatDisplayDate, formatLocalDate, parseLocalDate } from '../utils/dateHelpers';
+import { ConfirmModal } from './confirmModal';
 import { Frontmatter } from '../types';
 import { sortStringsNaturally } from '../utils/sortHelpers';
 import { PortalsModal } from './portalsModal';
+import {
+    PropertyType,
+    applyFrontmatterMutation,
+    collectPropertyValueOptions,
+    findOriginalScalarValue,
+    inferPropertyType,
+    toDatetimeLocalValue,
+} from '../utils/frontmatterEditHelpers';
 
 declare module 'obsidian' {
     interface Menu {
         dom?: HTMLElement;
     }
-}
-
-type PropertyType = 'string' | 'number' | 'boolean' | 'date' | 'datetime' | 'list';
-
-function getFrontmatterProperty(frontmatter: unknown, key: string): unknown {
-    if (frontmatter && typeof frontmatter === 'object' && !Array.isArray(frontmatter)) {
-        return (frontmatter as Record<string, unknown>)[key];
-    }
-    return undefined;
 }
 
 export class FrontmatterPopup extends PortalsModal {
@@ -39,6 +37,7 @@ export class FrontmatterPopup extends PortalsModal {
     private valueSearchPopover: SearchPopover | null = null;
     private allProperties: string[] = [];
     private propertyValues: string[] = [];
+    private displayToRawValue = new Map<string, string>();
     private propertyType: PropertyType = 'string';
     private propertyName = '';
     private value = '';
@@ -54,7 +53,7 @@ export class FrontmatterPopup extends PortalsModal {
         });
         this.plugin = plugin;
         this.view = view;
-        this.files = files;
+        this.files = [...files];
     }
 
     protected buildContent(_container: HTMLElement): void {
@@ -71,6 +70,60 @@ export class FrontmatterPopup extends PortalsModal {
         this.onClose?.();
     }
 
+    private *iterateVaultFrontmatters(): Iterable<Record<string, unknown> | undefined> {
+        for (const file of this.app.vault.getMarkdownFiles()) {
+            yield this.app.metadataCache.getFileCache(file)?.frontmatter;
+        }
+    }
+
+    private refreshPropertyList(): void {
+        const propSet = new Set<string>();
+        for (const fm of this.iterateVaultFrontmatters()) {
+            if (fm) Object.keys(fm).forEach(k => propSet.add(k));
+        }
+        this.allProperties = Array.from(propSet).filter(p => p.length > 0).sort(sortStringsNaturally);
+    }
+
+    private selectExistingProperty(p: string): void {
+        this.propertyName = p;
+        this.propBtn.setText(p);
+        this.propertyInput.value = p;
+        this.propertyIsExisting = true;
+        this.value = '';
+        this.valueIsExisting = false;
+        this.derivePropertyType();
+        this.updateValueOptions();
+        this.updateValueInput();
+    }
+
+    private selectExistingValue(v: string): void {
+        this.value = v;
+        this.valueIsExisting = true;
+        if (this.valueInput) {
+            this.valueInput.value = this.getInputCompatibleValue(v);
+        }
+        this.updateValueInputState();
+    }
+
+    private getInputCompatibleValue(val: string): string {
+        if (!val) return '';
+        const raw = this.displayToRawValue.get(val) ?? val;
+        if (this.propertyType === 'date') {
+            return raw;
+        }
+        if (this.propertyType === 'datetime') {
+            return toDatetimeLocalValue(raw);
+        }
+        return val;
+    }
+
+    private invalidatePreservingSelection(): void {
+        const savedSelection = new Set(this.view.selectedItems);
+        this.plugin.renderBus.invalidate('tree:structure', { reason: 'frontmatter applied' });
+        this.view.selectedItems = savedSelection;
+        window.setTimeout(() => this.view.reapplySelectionHighlights(), 50);
+    }
+
     private buildUI(): void {
         const { container, files } = this;
 
@@ -78,29 +131,24 @@ export class FrontmatterPopup extends PortalsModal {
         container.createDiv({ text: 'Frontmatter editing', cls: 'fm-popup-title' });
         container.createEl('p', {
             text: files.length === 1
-            ? `Editing frontmatter of ${files[0]?.name ?? 'a file'}`
-            : `Editing frontmatter of ${files.length} markdown files`,
+                ? `Editing frontmatter of ${files[0]?.name ?? 'a file'}`
+                : `Editing frontmatter of ${files.length} markdown files`,
             cls: 'portals-fm-modal-select-status'
         });
 
         // Gather all known properties
-        const propSet = new Set<string>();
-        for (const file of this.app.vault.getMarkdownFiles()) {
-            const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
-            if (fm) Object.keys(fm).forEach(k => propSet.add(k));
-        }
-        this.allProperties = Array.from(propSet).filter(p => p.length > 0).sort(sortStringsNaturally);
+        this.refreshPropertyList();
 
-       // ── Property picker ──
+        // ── Property picker ──
         const propRow = container.createDiv({ cls: 'fm-input-wrapper' });
         propRow.createSpan({ text: 'Property', cls: 'fm-wrapper-text' });
         const propGroup = propRow.createDiv({ cls: 'fm-input-group' });
         this.propBtn = propGroup.createEl('button', {
             text: this.propertyName || 'Choose from existing, right-click to search',
-            cls: 'portals-reset-btn fm-input-btn' 
+            cls: 'portals-reset-btn fm-input-btn'
         });
         if (!Platform.isMobile) {
-            this.view.attachTooltip(this.propBtn, 'Select or search property', 300, 'right')
+            this.view.attachTooltip(this.propBtn, 'Select or search property', 300, 'right');
         }
         // Left‑click → show menu of all properties
         this.propBtn.addEventListener('click', (e) => {
@@ -111,14 +159,7 @@ export class FrontmatterPopup extends PortalsModal {
                 menu.addItem(item => item
                     .setTitle(p)
                     .onClick(() => {
-                        this.propertyName = p;
-                        this.propBtn.setText(p);
-                        this.propertyInput.value = p;
-                        this.updateValueInputState();
-                        this.propertyIsExisting = true;
-                        this.derivePropertyType();
-                        this.updateValueOptions();
-                        this.updateValueInput();
+                        this.selectExistingProperty(p);
                     }));
             });
             const rect = this.propBtn.getBoundingClientRect();
@@ -136,13 +177,13 @@ export class FrontmatterPopup extends PortalsModal {
             cls: 'portals-fm-search-input',
         });
         if (!Platform.isMobile) {
-            this.view.attachTooltip(this.propertyInput, 'Create new property', 300, 'right')
+            this.view.attachTooltip(this.propertyInput, 'Create new property', 300, 'right');
         }
         this.propertyInput.addEventListener('input', () => {
             this.propertyName = this.propertyInput.value;
-            this.updateValueInputState();
-            this.propBtn.setText(this.propertyName || 'Existing');
-            this.propertyIsExisting = false;
+            this.propBtn.setText(this.propertyName || 'Choose from existing, right-click to search');
+            this.propertyIsExisting = this.allProperties.includes(this.propertyName);
+            this.valueIsExisting = false;
             this.derivePropertyType();
             this.updateValueOptions();
             this.updateValueInput();
@@ -165,16 +206,15 @@ export class FrontmatterPopup extends PortalsModal {
                     .onClick(() => {
                         this.propertyType = t;
                         this.typeBtn.setText(t);
-                        this.updateValueInput();
-                        this.updateValueOptions();
                         this.value = '';
-                        this.valBtn.setText('Select a property first');
+                        this.valueIsExisting = false;
+                        this.updateValueOptions();
+                        this.updateValueInput();
                     }));
             });
             const rect = this.typeBtn.getBoundingClientRect();
             menu.showAtPosition({ x: rect.left, y: rect.bottom });
         });
-        
 
         // ── Value picker ──
         const valRow = container.createDiv({ cls: 'fm-input-wrapper' });
@@ -197,20 +237,21 @@ export class FrontmatterPopup extends PortalsModal {
                 menu.addItem(item => item
                     .setTitle(v)
                     .onClick(() => {
-                        this.value = v;
-                        this.valueInput.value = v;
-                        this.updateValueInputState();
-                        this.valueIsExisting = true;                     
+                        this.selectExistingValue(v);
                     }));
             });
             const rect = this.valBtn.getBoundingClientRect();
             menu.showAtPosition({ x: rect.left, y: rect.bottom });
         });
         this.valBtn.addEventListener('contextmenu', (e) => {
+            if (!this.propertyName) {
+                new Notice('Please select a property first.');
+                return;
+            }
             e.preventDefault();
             this.showValueSearch(this.valBtn);
         });
-        
+
         this.updateValueInput();
 
         const yamlSection = container.createEl('details', { cls: 'fm-yaml-section' });
@@ -232,13 +273,13 @@ export class FrontmatterPopup extends PortalsModal {
             cls: 'portals-fm-modal-select-status',
         });
         if (!Platform.isMobile) {
-            this.view.attachTooltip(this.yamlTextarea, 'Add custom YAML here', 300, 'right')
+            this.view.attachTooltip(this.yamlTextarea, 'Add custom YAML here', 300, 'right');
         }
         const yamlBtnRow = yamlContent.createDiv({ cls: 'fm-yaml-btn-row' });
         this.copyYamlBtn = yamlBtnRow.createEl('button', { text: 'Copy', cls: 'portals-reset-btn fm-yaml-btn' });
         this.view.attachTooltip(this.copyYamlBtn, 'Copy from file');
         this.pasteYamlBtn = yamlBtnRow.createEl('button', { text: 'Paste', cls: 'portals-reset-btn fm-yaml-btn' });
-        this.view.attachTooltip(this.pasteYamlBtn, 'Paste to files')
+        this.view.attachTooltip(this.pasteYamlBtn, 'Paste to files');
         this.clearYamlBtn = yamlBtnRow.createEl('button', { text: 'Clear', cls: 'portals-reset-btn fm-yaml-btn warning' });
         this.view.attachTooltip(this.clearYamlBtn, 'Clear all');
         this.copyYamlBtn.disabled = this.files.length !== 1;
@@ -298,7 +339,7 @@ export class FrontmatterPopup extends PortalsModal {
                     return;
                 }
                 newProps = parsed as Frontmatter;
-            } catch  {
+            } catch {
                 new Notice('Invalid YAML. Check the formatting and try again.');
                 return;
             }
@@ -322,14 +363,14 @@ export class FrontmatterPopup extends PortalsModal {
                     }
                 }
                 if (changed) {
-                    this.plugin.renderBus.invalidate('tree:structure', { reason: 'frontmatter applied' });
+                    this.invalidatePreservingSelection();
                 }
                 new Notice(`Pasted YAML into ${changed} file(s).`);
             };
             void applyChanges();
         });
 
-        // clear all button 
+        // Clear all button
         this.clearYamlBtn.addEventListener('click', () => {
             if (this.files.length === 0) return;
             void (async () => {
@@ -351,7 +392,7 @@ export class FrontmatterPopup extends PortalsModal {
                     }
                 }
                 if (cleared) {
-                    this.plugin.renderBus.invalidate('tree:structure', { reason: 'frontmatter applied' });
+                    this.invalidatePreservingSelection();
                 }
                 new Notice(`Cleared frontmatter in ${cleared} file(s).`);
             })();
@@ -359,27 +400,27 @@ export class FrontmatterPopup extends PortalsModal {
 
         // ── Buttons ──
         const btnDiv = container.createDiv({ cls: 'modal-button-container' });
-        btnDiv.createEl('button', { 
-            text: 'Save', 
-            cls: 'mod-cta' })
-            .addEventListener('click', () => {
-                void this.apply('add')
-            });
-        btnDiv.createEl('button', { 
-            text: 'Remove', 
-            cls: 'mod-warning' })
-            .addEventListener('click', () => {
-                void this.apply('remove')
-            });
-        btnDiv.createEl('button', { 
-            text: 'Close' })
-            .addEventListener('click', () => this.close());
+        btnDiv.createEl('button', {
+            text: 'Save',
+            cls: 'mod-cta'
+        }).addEventListener('click', () => {
+            void this.apply('add');
+        });
+        btnDiv.createEl('button', {
+            text: 'Remove',
+            cls: 'mod-warning'
+        }).addEventListener('click', () => {
+            void this.apply('remove');
+        });
+        btnDiv.createEl('button', {
+            text: 'Close'
+        }).addEventListener('click', () => this.close());
         this.updateValueInputState();
     }
 
     private updateValueInputState(): void {
         if (!this.valBtn || !this.valueInput) return;
-        if (this.propertyName) {
+        if (this.propertyName.trim()) {
             // Normal active state
             this.valBtn.setText(this.value || 'Choose from existing, right-click to search');
             this.valueInput.disabled = false;
@@ -396,36 +437,39 @@ export class FrontmatterPopup extends PortalsModal {
         if (this.valueInput) this.valueInput.remove();
         const oldBtn = this.valueGroup.querySelector('.fm-today-btn');
         if (oldBtn) oldBtn.remove();
+
+        const inputVal = this.getInputCompatibleValue(this.value);
         if (this.propertyType === 'date') {
             this.valueInput = this.valueGroup.createEl('input', {
                 type: 'date',
-                value: this.value,
+                value: inputVal,
                 cls: 'portals-fm-search-input',
             });
         } else if (this.propertyType === 'datetime') {
             this.valueInput = this.valueGroup.createEl('input', {
                 type: 'datetime-local',
-                value: this.value,
+                value: inputVal,
                 cls: 'portals-fm-search-input',
             });
         } else {
             this.valueInput = this.valueGroup.createEl('input', {
                 type: 'text',
-                value: this.value,
+                value: inputVal,
                 cls: 'portals-fm-search-input',
             });
         }
 
         if (!Platform.isMobile) {
-            this.view.attachTooltip(this.valueInput, 'Create new value', 300, 'right')
+            this.view.attachTooltip(this.valueInput, 'Create new value', 300, 'right');
         }
 
         this.valueInput.addEventListener('input', () => {
             this.value = this.valueInput.value;
-            this.updateValueInputState();
             this.valueIsExisting = false;
+            this.updateValueInputState();
         });
         this.valueInput.addEventListener('contextmenu', (e) => {
+            if (!this.propertyName) return;
             e.preventDefault();
             this.showValueSearch(this.valueInput);
         });
@@ -436,91 +480,43 @@ export class FrontmatterPopup extends PortalsModal {
             todayBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const now = new Date();
+                const yyyy = now.getFullYear();
+                const mm = String(now.getMonth() + 1).padStart(2, '0');
+                const dd = String(now.getDate()).padStart(2, '0');
                 if (this.propertyType === 'date') {
-                    const yyyy = now.getFullYear();
-                    const mm = String(now.getMonth() + 1).padStart(2, '0');
-                    const dd = String(now.getDate()).padStart(2, '0');
                     const dateStr = `${yyyy}-${mm}-${dd}`;
                     this.value = dateStr;
                     this.valueInput.value = dateStr;
                 } else {
                     // datetime-local expects YYYY-MM-DDTHH:MM
-                    const yyyy = now.getFullYear();
-                    const mm = String(now.getMonth() + 1).padStart(2, '0');
-                    const dd = String(now.getDate()).padStart(2, '0');
                     const hh = String(now.getHours()).padStart(2, '0');
                     const min = String(now.getMinutes()).padStart(2, '0');
                     const datetimeStr = `${yyyy}-${mm}-${dd}T${hh}:${min}`;
                     this.value = datetimeStr;
                     this.valueInput.value = datetimeStr;
                 }
-                this.updateValueInputState();
                 this.valueIsExisting = false;
+                this.updateValueInputState();
             });
         }
         this.updateValueInputState();
     }
 
     private derivePropertyType(): void {
-        if (!this.propertyName) {
-            this.propertyType = 'string';
-            this.typeBtn.setText('string');
-            return;
-        }
-
-        let type: PropertyType | null = null;
-        for (const file of this.app.vault.getMarkdownFiles()) {
-            const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
-            const v = getFrontmatterProperty(fm, this.propertyName);
-            if (v === undefined) continue;
-
-            let currentType: PropertyType;
-            if (Array.isArray(v)) {
-                currentType = 'list';
-            } else if (typeof v === 'number') {
-                currentType = 'number';
-            } else if (typeof v === 'boolean') {
-                currentType = 'boolean';
-            } else if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
-                currentType = 'date';
-            } else {
-                currentType = 'string';
-            }
-
-            if (type !== null && type !== currentType) {
-                type = 'string';
-                break;
-            }
-            type = currentType;
-        }
-        // If no existing property, default to string
-        if (type === null) type = 'string';
+        const type = inferPropertyType(this.propertyName, this.iterateVaultFrontmatters());
         this.propertyType = type;
         this.typeBtn.setText(type);
-        this.updateValueInput();
     }
 
     private updateValueOptions(): void {
-        const valSet = new Set<string>();
-        const displayFormat = this.plugin.settings.dateDisplayFormat;
-        for (const file of this.app.vault.getMarkdownFiles()) {
-            const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
-            const v = getFrontmatterProperty(fm, this.propertyName);
-            if (v !== undefined) {
-                const vals = Array.isArray(v) ? v : [v];
-                vals.forEach(x => {
-                    let str = String(x);
-                    if (this.propertyType === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(str)) {
-                        const dateObj = parseLocalDate(str);
-                        if (dateObj) str = formatDisplayDate(dateObj, displayFormat);
-                    } else if (this.propertyType === 'datetime') {
-                        str = str.replace('T', ' ');
-                    }
-                    valSet.add(str);
-                });
-            }
-        }
-        this.propertyValues = Array.from(valSet).sort(sortStringsNaturally);
+        const { options, displayToRaw } = collectPropertyValueOptions(
+            this.propertyName,
+            this.propertyType,
+            this.iterateVaultFrontmatters(),
+            this.plugin.settings.dateDisplayFormat
+        );
+        this.propertyValues = options;
+        this.displayToRawValue = displayToRaw;
     }
 
     private showPropertySearch(anchor: HTMLElement): void {
@@ -529,14 +525,7 @@ export class FrontmatterPopup extends PortalsModal {
             items: this.allProperties,
             currentSelected: this.propertyName,
             onSelect: (item) => {
-                this.propertyName = item;
-                this.propBtn.setText(item);
-                this.propertyInput.value = item;
-                this.updateValueInputState();
-                this.propertyIsExisting = true;
-                this.value = '';
-                this.updateValueOptions();
-                this.updateValueInput();
+                this.selectExistingProperty(item);
             },
         });
         this.propertySearchPopover = popover;
@@ -548,100 +537,75 @@ export class FrontmatterPopup extends PortalsModal {
             items: this.propertyValues,
             currentSelected: this.value,
             onSelect: (item) => {
-                this.value = item;
-                this.valueInput.value = item;
-                this.updateValueInputState();
-                this.valueIsExisting = true;
+                this.selectExistingValue(item);
             },
         });
         this.valueSearchPopover = popover;
     }
 
-    private parseValue(input: string): string | number | boolean | string[] {
-        switch (this.propertyType) {
-            case 'number': {
-                const n = parseFloat(input);
-                return isNaN(n) ? 0 : n;
-            }
-            case 'boolean':
-                return input.toLowerCase() === 'true';
-            case 'list':
-                return input.split(',').map(s => s.trim()).filter(s => s.length > 0);
-            case 'date': {
-                    const parsedDate = parseLocalDate(input);
-                    if (parsedDate) {
-                        return formatLocalDate(parsedDate);
-                    }
-                    return input;
-                }
-            case 'datetime':
-                return input; // ISO string
-            default:
-                return input;
-        }
-    }
-
-    private getOriginalTypedValue(): unknown {
-        if (!this.propertyName || !this.value) return undefined;
-        for (const file of this.app.vault.getMarkdownFiles()) {
-            const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
-            if (!fm) continue;
-            const raw = getFrontmatterProperty(fm, this.propertyName);
-            if (raw === undefined) continue;
-            const vals = Array.isArray(raw) ? raw : [raw];
-
-            if (vals.some(v => {
-                const strVal = String(v);
-                if (/^\d{4}-\d{2}-\d{2}$/.test(strVal)) {
-                    const dateObj = parseLocalDate(strVal);
-                    if (dateObj) {
-                        return formatDisplayDate(dateObj, this.plugin.settings.dateDisplayFormat) === this.value;
-                    }
-                }
-                return strVal === this.value;
-            })) {
-                return Array.isArray(raw) ? raw : raw;
-            }
-        }
-        return undefined;
-    }
-
     private async apply(op: 'add' | 'remove'): Promise<void> {
+        if (!this.propertyName.trim()) {
+            new Notice('Please select or enter a property name first.');
+            return;
+        }
+        if (op === 'add' && !this.value.trim()) {
+            new Notice('Please enter or select a value first.');
+            return;
+        }
+
+        const displayFormat = this.plugin.settings.dateDisplayFormat;
+        const originalScalarValue = (op === 'add' && this.propertyIsExisting && this.valueIsExisting)
+            ? findOriginalScalarValue(
+                this.propertyName,
+                this.value,
+                this.iterateVaultFrontmatters(),
+                displayFormat,
+                this.displayToRawValue
+            )
+            : undefined;
+
         let changed = 0;
         for (const file of this.files) {
             if (file.extension !== 'md') continue;
             try {
+                let fileChanged = false;
                 await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
-                    if (op === 'add') {
-                        if (this.propertyIsExisting && this.valueIsExisting) {
-                            const originalVal = this.getOriginalTypedValue();
-                            if (originalVal !== undefined) {
-                                fm[this.propertyName] = originalVal;
-                                changed++;
-                                return;
-                            }
-                        }
-                        fm[this.propertyName] = this.parseValue(this.value);
-                        changed++;
-                    } else {
-                        if (fm[this.propertyName] !== undefined) {
-                            delete fm[this.propertyName];
-                            changed++;
-                        }
-                    }
+                    fileChanged = applyFrontmatterMutation(fm, {
+                        op,
+                        propertyName: this.propertyName,
+                        propertyType: this.propertyType,
+                        value: this.value,
+                        propertyIsExisting: this.propertyIsExisting,
+                        valueIsExisting: this.valueIsExisting,
+                        originalScalarValue,
+                        dateDisplayFormat: displayFormat,
+                        displayToRaw: this.displayToRawValue,
+                    });
                 });
+                if (fileChanged) {
+                    changed++;
+                }
             } catch (e) {
                 console.error(`Failed to process frontmatter for ${file.path}`, e);
             }
         }
+
         if (changed) {
-            const savedSelection = new Set(this.view.selectedItems);
-            this.plugin.renderBus.invalidate('tree:structure', { reason: 'frontmatter applied' });
-            this.view.selectedItems = savedSelection;
-            window.setTimeout(() => this.view.reapplySelectionHighlights(), 50);
+            this.invalidatePreservingSelection();
+            window.setTimeout(() => {
+                if (this.container.isConnected) {
+                    this.refreshPropertyList();
+                    this.updateValueOptions();
+                }
+            }, 150);
         }
+
         new Notice(`Updated ${changed} file(s).`);
         this.value = '';
+        this.valueIsExisting = false;
+        if (this.valueInput) {
+            this.valueInput.value = '';
+        }
         this.updateValueInputState();
     }
 }

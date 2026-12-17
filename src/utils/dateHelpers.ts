@@ -1,33 +1,42 @@
-// Parses a YYYY-MM-DD string into a Date object in the user's LOCAL timezone.
+const ISO_OR_DMY_DATE_RE = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
+const YEAR_LAST_DATE_RE = /^(\d{1,2})-(\d{1,2})-(\d{4})$/;
+const ISO_DATETIME_RE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/;
+
+function makeValidatedLocalDate(year: number, month: number, day: number): Date | null {
+    if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return null;
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    const date = new Date(year, month - 1, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+        return null;
+    }
+    return date;
+}
+
+// Parses a date-only string in local time. Accepts YYYY-MM-DD and the legacy
+// DD-MM-YYYY form; rejects invalid days/months instead of letting Date roll over.
 export function parseLocalDate(dateStr: string): Date | null {
     if (!dateStr) return null;
-    
-    // Handle strings like "2026-10-18"
-    const parts = dateStr.split('-');
-    // Auto-detect fromat by checking which part has 4 digits (the year)
-    if (parts.length === 3) {
-        if (parts[0]?.length === 4) {
-            // Format: YYYY-MM-DD
-            const year = Number(parts[0]);
-            const month = Number(parts[1]) - 1;
-            const day = Number(parts[2]);
-            if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
-                return new Date(year, month, day);
-            }
-        } else if (parts[2]?.length === 4) {
-            // Format: DD-MM-YYYY
-            const day = Number(parts[0]);
-            const month = Number(parts[1]) - 1;
-            const year = Number(parts[2]);
-            if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
-                return new Date(year, month, day);
-            }
-        }
+    const trimmed = dateStr.trim();
+    if (!trimmed) return null;
+
+    const isoMatch = ISO_OR_DMY_DATE_RE.exec(trimmed);
+    if (isoMatch) {
+        return makeValidatedLocalDate(Number(isoMatch[1]), Number(isoMatch[2]), Number(isoMatch[3]));
     }
-    
-    // Fallback for other valid date formats (like ISO strings with time)
-    const d = new Date(dateStr);
-    return isNaN(d.getTime()) ? null : d;
+
+    const yearLastMatch = YEAR_LAST_DATE_RE.exec(trimmed);
+    if (yearLastMatch) {
+        return makeValidatedLocalDate(Number(yearLastMatch[3]), Number(yearLastMatch[2]), Number(yearLastMatch[1]));
+    }
+
+    // Explicit ISO datetime only; do not fall back to Date's arbitrary string
+    // heuristics (new Date("2"), new Date("Phase 3"), etc.).
+    if (ISO_DATETIME_RE.test(trimmed)) {
+        const d = new Date(trimmed.replace(' ', 'T'));
+        if (!isNaN(d.getTime())) return d;
+    }
+
+    return null;
 }
 
 /**

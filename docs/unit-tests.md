@@ -73,6 +73,8 @@ All local-time, so assertions use `getFullYear/getMonth/getDate` rather than ISO
 | parses `YYYY-MM-DD` | components match the input | UTC shift moving the day |
 | parses `DD-MM-YYYY` | year-last form detected | day/month swap |
 | invalid / empty | `null` | a bad reminder date becoming today |
+| non-date strings | `1`, `2`, `Phase 3`, `10-25-2026` → `null` | JS `Date` heuristics turning scalar values into year-2001 dates / month overflow |
+| invalid calendar dates | `2026-02-31`, `2026-13-01`, `31-04-2026` → `null` | `Date` rollover hiding invalid dates |
 | ISO with time | still parses | journal filenames with timestamps |
 | local formatting | `formatLocalDate` pads and keeps the day | the `toISOString` off-by-one |
 | display formats | all three settings formats | wrong global date format |
@@ -108,6 +110,34 @@ menu/modal graph; grouping never calls it.
 | unknown criterion | no sections | leftover grouping from a removed criterion |
 | hidden files | a section whose files are all hidden is dropped | empty headers with nothing under them |
 | early exits | `enableSections` off, or a single section, returns false | headers drawn for a single group |
+
+## pathHelpers.test.ts — canonical root paths
+
+Shared vault path and root-space section key helpers, plus the settings
+migration for legacy `folder:///` keys. No Obsidian runtime needed.
+
+| Test | Checks | Guards against |
+|---|---|---|
+| `joinVaultPath` | `""` and `"/"` both act as vault root; relative folders join normally | `//note.md` and `//Folder/note.md` paths |
+| `buildSpaceSectionKey` | root space yields `folder:/` and `folder:/Portals`; normal spaces stay unchanged | `folder:///` section keys being written again |
+| legacy key normalization | collapses leading double slashes after the type prefix; canonical keys unchanged | repeated migration or corrupting normal keys |
+| section key migration | moves and merges `sectionOrders` and `sectionManualFolds`; second run is a no-op | losing saved root section order |
+
+## frontmatterEditHelpers.test.ts — safe frontmatter mutations
+
+Pure helpers behind the frontmatter modal: list merge/remove and scalar
+assignment/removal. The modal/DOM wiring itself stays manual-test territory.
+
+| Test | Checks | Guards against |
+|---|---|---|
+| existing tag add | appends only the matched tag to the target file; duplicate add is a no-op; source file untouched | copying a whole tags array from another file |
+| custom tags / aliases | strips leading \# on tags, promotes legacy scalar tags, keeps commas in chosen alias values | malformed tags, splitting stored aliases |
+| list remove | removes only matching entries; deletes the key when the last item goes; non-matching files pass through | deleting the whole list when removing one value |
+| scalar remove | with value deletes only matching file; empty value deletes property unconditionally | wiping mismatched scalar properties |
+| date round-trip | display formats map back to raw `YYYY-MM-DD` without day/month ambiguity | DD-MM-YYYY vs MM-DD-YYYY mix-ups |
+| type inference | built-in lists, mixed scalar/array properties, datetimes, null values | arrays parsed as scalars / wrong input type |
+| typed inline choices | display map preserves number/boolean/string values and maps formatted date labels back to raw ISO dates | Clinic inline edit coercing `2`/`Phase 3` into dates or losing numeric types |
+| empty guards | blank property name or blank Save value mutates nothing | writing empty keys or corrupt values |
 
 ## Reading a run
 

@@ -5,6 +5,7 @@ import { IconPickerModal } from '../modals/native/iconPicker';
 import { ColorPickerModal } from '../modals/colorModal';
 import { ConfirmModal } from '../modals/confirmModal';
 import { SelectFolderModal } from '../modals/native/selectFolderModal';
+import { joinVaultPath } from './pathHelpers';
 
 // ====================================================================
 // All vault‑operation helpers, customisation helpers, and rename helpers
@@ -174,12 +175,12 @@ export class PortalsActions {
         const ext = file.extension;
         const baseName = file.basename;
         let newName = `${baseName} copy.${ext}`;
-        let newPath = dir ? `${dir}/${newName}` : newName;
+        let newPath = joinVaultPath(dir, newName);
         let counter = 1;
         while (app.vault.getAbstractFileByPath(newPath)) {
             counter++;
             newName = `${baseName} copy ${counter}.${ext}`;
-            newPath = dir ? `${dir}/${newName}` : newName;
+            newPath = joinVaultPath(dir, newName);
         }
         try {
                         view.saveTreeScroll();
@@ -200,15 +201,19 @@ export class PortalsActions {
     }
 
     static async duplicateFolder(app: App, _plugin: PortalsPlugin, view: PortalsView, folder: TFolder): Promise<void> {
+        if (folder.path === '/') {
+            new Notice('Cannot duplicate the vault root');
+            return;
+        }
         const parent = folder.parent;
         const parentPath = parent ? parent.path : '';
         let newName = `${folder.name} copy`;
-        let newPath = parentPath ? `${parentPath}/${newName}` : newName;
+        let newPath = joinVaultPath(parentPath, newName);
         let counter = 1;
         while (app.vault.getAbstractFileByPath(newPath)) {
             counter++;
             newName = `${folder.name} copy ${counter}`;
-            newPath = parentPath ? `${parentPath}/${newName}` : newName;
+            newPath = joinVaultPath(parentPath, newName);
         }
         try {
             view.saveTreeScroll();
@@ -251,6 +256,10 @@ export class PortalsActions {
     static async deleteFolder(
         app: App, plugin: PortalsPlugin, view: PortalsView, folder: TFolder
     ): Promise<void> {
+        if (folder.path === '/') {
+            new Notice('Cannot delete the vault root');
+            return;
+        }
         view.saveTreeScroll();
         try {
             await app.fileManager.trashFile(folder);
@@ -270,17 +279,15 @@ export class PortalsActions {
     }
 
     static async deleteSelectedItems(app: App, plugin: PortalsPlugin, view: PortalsView): Promise<void> {
-        if (view.selectedItems.size === 0) return;
-        const confirmMsg = `Delete ${view.selectedItems.size} item(s) permanently?`;
+        const paths = Array.from(view.selectedItems).filter(path => path !== '/');
+        if (paths.length === 0) return;
+        const confirmMsg = `Delete ${paths.length} item(s) permanently?`;
 
         const confirmed = await ConfirmModal.confirm(app, confirmMsg);
         if (!confirmed) return;
 
-                const paths = Array.from(view.selectedItems);
-
-        const firstItem = view.selectedItems.values().next();
-        if (firstItem.done) return;
-        const firstItemPath = firstItem.value;
+        const firstItemPath = paths[0];
+        if (!firstItemPath) return;
         const item = app.vault.getAbstractFileByPath(firstItemPath);
         const parentFolderPath = item?.parent?.path;
         const parentEl = parentFolderPath
@@ -371,6 +378,10 @@ export class PortalsActions {
         for (const path of effectivePaths) {
             const item = app.vault.getAbstractFileByPath(path);
             if (!item) continue;
+            if (item.path === '/') {
+                new Notice('Cannot move the vault root');
+                continue;
+            }
 
             if (item instanceof TFolder) {
                 const destination = targetFolder.path;
@@ -380,7 +391,7 @@ export class PortalsActions {
                 }
             }
 
-            const newPath = targetFolder.path ? `${targetFolder.path}/${item.name}` : item.name;
+            const newPath = joinVaultPath(targetFolder.path, item.name);
             if (app.vault.getAbstractFileByPath(newPath)) {
                 new Notice(`${item.name} already exists in destination, skipped.`);
                 continue;
@@ -403,10 +414,10 @@ export class PortalsActions {
 
     static async createFolderFromSelected(app: App, plugin: PortalsPlugin, view: PortalsView): Promise<void> {
         if (view.selectedItems.size === 0) return;
-                const paths = Array.from(view.selectedItems);
-        const firstItem = view.selectedItems.values().next();
-        if (firstItem.done) return;
-        const firstItemPath = firstItem.value; 
+        const paths = Array.from(view.selectedItems).filter(path => path !== '/');
+        if (paths.length === 0) return;
+        const firstItemPath = paths[0];
+        if (!firstItemPath) return;
         const item = app.vault.getAbstractFileByPath(firstItemPath);
         const parentFolderPath = item?.parent?.path;
         const parentEl = parentFolderPath
@@ -426,7 +437,7 @@ export class PortalsActions {
         const folderName = await PortalsActions.promptForFolderName(app);
         if (!folderName) return;
 
-        const newFolderPath = `${parentFolder.path}/${folderName}`;
+        const newFolderPath = joinVaultPath(parentFolder.path, folderName);
         if (app.vault.getAbstractFileByPath(newFolderPath)) {
             new Notice('Folder already exists');
             return;
@@ -438,7 +449,7 @@ export class PortalsActions {
             for (const path of paths) {
                 const item = app.vault.getAbstractFileByPath(path);
                 if (!item) continue;
-                const newPath = `${newFolderPath}/${item.name}`;
+                const newPath = joinVaultPath(newFolderPath, item.name);
                 if (app.vault.getAbstractFileByPath(newPath)) {
                     new Notice(`${item.name} already exists in new folder, skipped.`);
                     continue;
@@ -700,7 +711,7 @@ export class PortalsActions {
                 let newName: string;
                 if (isMd) newName = newBase + '.' + file.extension;
                 else newName = hideExtension ? newBase + '.' + file.extension : newBase;
-                const newPath = file.parent ? `${file.parent.path}/${newName}` : newName;
+                const newPath = joinVaultPath(file.parent?.path, newName);
                 view.saveTreeScroll();
                 try {
                     await app.vault.rename(file, newPath);
@@ -733,6 +744,10 @@ export class PortalsActions {
     }
 
     static startRenameFolder(app: App, _plugin: PortalsPlugin, view: PortalsView, folder: TFolder, summaryEl: HTMLElement): void {
+        if (folder.path === '/') {
+            new Notice('Cannot rename the vault root');
+            return;
+        }
         const nameSpan = summaryEl.querySelector('.portals-item-name') as HTMLElement;
         if (!nameSpan) return;
 
@@ -760,7 +775,7 @@ export class PortalsActions {
             (async () => {
                 if (!newName || newName === folder.name) { cleanup(); return; }
                 const parent = folder.parent?.path || '';
-                const newPath = parent ? `${parent}/${newName}` : newName;
+                const newPath = joinVaultPath(parent, newName);
                 view.saveTreeScroll();
                 try {
                     await app.vault.rename(folder, newPath);
@@ -858,7 +873,7 @@ export class PortalsActions {
         const parentFolder = file.parent!;
         const folderName = file.basename;
         const contextNoteName = `${folderName}.md`;
-        const newFolderPath = `${parentFolder.path}/${folderName}`;
+        const newFolderPath = joinVaultPath(parentFolder.path, folderName);
 
         if (app.vault.getAbstractFileByPath(newFolderPath)) {
             new Notice(`A folder named "${folderName}" already exists.`);
@@ -871,7 +886,7 @@ export class PortalsActions {
         view.saveTreeScroll();
         try {
             await app.vault.createFolder(newFolderPath);
-            const newFilePath = `${newFolderPath}/${contextNoteName}`;
+            const newFilePath = joinVaultPath(newFolderPath, contextNoteName);
             await app.vault.rename(file, newFilePath);
 
             if (icon) {

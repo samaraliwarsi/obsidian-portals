@@ -2,6 +2,7 @@ import { TFile, App, Platform } from 'obsidian';
 import type PortalsPlugin from '../main';
 import type { PortalsView } from '../view';
 import { Rows } from '../pipeline/rows';
+import { buildSpaceSectionKey } from './pathHelpers';
 
 type SectionKey = string;   // e.g. '.md', 'propValue'
 
@@ -278,6 +279,6 @@ export class SectionRenderer {
     private static getOrderKey(plugin: PortalsPlugin, parentPath: string): string {
         const space = plugin.settings.selectedSpace;
         if (!space) return parentPath;
-        return `${space.type}:${space.path}/${parentPath}`;
+        return buildSpaceSectionKey(space.type, space.path, parentPath);
     }
 }

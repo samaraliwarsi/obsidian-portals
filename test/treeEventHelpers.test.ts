@@ -21,4 +21,6 @@ test('extension-less names keep the whole stem', () => {
 
 test('vault root has no leading slash', () => {
     assert.equal(TreeEventHelpers.uniqueChildPath(makeExists([]), '', 'note.md'), 'note.md');
+    assert.equal(TreeEventHelpers.uniqueChildPath(makeExists([]), '/', 'note.md'), 'note.md');
+    assert.equal(TreeEventHelpers.uniqueChildPath(makeExists(['note.md']), '/', 'note.md'), 'note 1.md');
 });

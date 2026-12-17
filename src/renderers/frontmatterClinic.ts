@@ -13,7 +13,8 @@ import { PortalsView } from '../view';
 import { ContextMenuFactory } from '../utils/contextMenuFactory';
 import { FrontmatterPopup } from '../modals/frontmatterPopup';
 import { SaveViewModal } from '../modals/native/saveViewModal';
-import { formatDisplayDate, formatLocalDate, parseLocalDate } from '../utils/dateHelpers';
+import { formatDisplayDate, parseLocalDate } from '../utils/dateHelpers';
+import { collectTypedPropertyValues, inferPropertyType } from '../utils/frontmatterEditHelpers';
 import { sortFilesBySetting, sortStringsNaturally } from '../utils/sortHelpers';
 import { beginRender, endRender } from '../pipeline/probe';
 
@@ -882,35 +883,31 @@ export class FrontmatterClinicRenderer {
                     e.preventDefault();
                     e.stopPropagation(); 
 
-                    const valuesSet = FrontmatterClinicRenderer.getProperties().get(badgeProperty) || new Set<string>();
-                    const rawValues = Array.from(valuesSet).sort(sortStringsNaturally);
-
-                    const displayToRaw = new Map<string, string>();
-                    const displayValues = rawValues.map(v => {
-                        if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
-                            const d = parseLocalDate(v);
-                            if (d) {
-                                const formatted = formatDisplayDate(d, this.plugin.settings.dateDisplayFormat);
-                                displayToRaw.set(formatted, v);
-                                return formatted;
-                            }
-                        }
-                        return v;
-                    });
+                    const vaultFrontmatters = this.app.vault.getMarkdownFiles()
+                        .map(vaultFile => this.app.metadataCache.getFileCache(vaultFile)?.frontmatter as Record<string, unknown> | undefined);
+                    const typedValues = collectTypedPropertyValues(
+                        badgeProperty,
+                        vaultFrontmatters,
+                        this.plugin.settings.dateDisplayFormat,
+                    );
+                    const propertyType = inferPropertyType(badgeProperty, vaultFrontmatters);
+                    const displayValues = Array.from(typedValues.keys()).sort(sortStringsNaturally);
 
                     if (!displayValues.includes('none')) {
                         displayValues.unshift('none');
                     }
-                    
+
                     this.showSearchPopoverForClinic(valueSpan, displayValues, displayValue, (selected) => {
-                        const newValue = selected === 'none' ? 'none' : (displayToRaw.get(selected) || selected);
+                        const selectedRaw = selected === 'none' ? 'none' : typedValues.get(selected);
+                        const newValue = selectedRaw === undefined ? selected : selectedRaw;
                         void (async () => {
                             await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
-                                if (newValue === 'none') {
+                                if (selected === 'none') {
                                     delete fm[badgeProperty];
+                                } else if (propertyType === 'list' && !Array.isArray(newValue)) {
+                                    fm[badgeProperty] = [newValue];
                                 } else {
-                                    const parsedDate = parseLocalDate(newValue);
-                                    fm[badgeProperty] = parsedDate ? formatLocalDate(parsedDate) : newValue;
+                                    fm[badgeProperty] = newValue;
                                 }
                             });
                         })();

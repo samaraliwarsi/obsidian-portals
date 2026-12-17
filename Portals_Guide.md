@@ -46,7 +46,7 @@ Folders, tags can be added as portals in two ways,
 	- Select the folders or tags from the list and click `Add`. Once selected, the folder or tag will be greyed out. 
 	- All active portals will be listed in settings in a collapsible list separated as Root folders, tags and subfolders.
 
-> **Show Vault Root** – Root vault can only be added from settings. Enable in settings to show obsidian vault’s root as a tab. Vault root will always be on the left, the setting of `Tab name display` will have no effect on it. 
+> **Show Vault Root** – Root vault can only be added from settings. Enable in settings to show Obsidian vault’s root as a tab. Vault root is placed on the left by default and can be dragged to reorder like any other tab; the setting of `Tab name display` will have no effect on it. 
 ### Portal tab customisations 
 
 **Reordering and context menu customisations**
@@ -76,9 +76,9 @@ Tab colours define whether the bottom border of an active tab, or the left borde
 - It applies to side portal tabs of Journal, Properties, Hidden etc. 
 - It applies to `Styles`, specifically to the file tree, recents, hidden, properties and bookmarks with **Portals** style. 
 #### Quick Tab Switcher
-Assign a numeric shortcut (1–10) to any portal tab for rapid keyboard switching.
-- `Right-click` a portal tab → **Quick switch tabs** → assign a number using the Quick switch tabs modal.
-- Use command palette `Portals: Open portal <number>` or assign a hotkey (e.g., `Alt+1`) in Obsidian’s Hotkeys settings.
+Assign a numeric badge (1–10) to any portal tab as a visual aid for rapid keyboard switching.
+- `Right-click` a portal tab → **Set quick tab number…** → assign a number using the Quick switch tabs modal.
+- Use command palette `Portals: Switch to [<number>] <portal name>` (or `Portals: Switch to <portal name>`) or assign a hotkey (e.g., `Alt+1`, `Shift+2`) in Obsidian’s Hotkeys settings. *(Requires `Register portals in Obsidian command palette` to be enabled in `Settings → Portals` → **Utilities**.)*
 - Display the numeric badge on tabs: enable `Show quick tab badge` in `Settings → Portals` → **Portal tabs** page.
 
 ---
@@ -512,7 +512,7 @@ The actions available with command palette are as follows:
 | Switch root vault portal tab    | Switches to the root folder portal (pinned root from settings), if enabled.                                                                                                                  |
 | Stack all unstacked portal tabs | Stacks all unstacked portal tabs into a new stack.                                                                                                                                           |
 | Switch to previous portal       | Switches back to the last open portal.                                                                                                                                                       |
-| Open Portal {n}                 | Connects every portal to a separate command by their name. Apart from this, 10 portals can be assigned from portal tab context menu for visual display. Allows quick switching between tabs. |
+| Switch to {[n]} {portal name}   | Connects every portal to a separate command by name (when `Register portals in Obsidian command palette` is enabled). Up to 10 portals can also be assigned a number from the portal tab context menu as a `[n]` prefix and visual tab badge for hotkey reminders. |
 | Open {side portal name}         | Open any side portal directly from commands. Plugin packs eight individual commands to cover all existing side portals.                                                                      |
 |                                 |                                                                                                                                                                                              |
 
@@ -586,7 +586,7 @@ The first group is Configuration which includes several pages
 ###### Root vault
 | Setting                   | Description                                                          |
 | ------------------------- | -------------------------------------------------------------------- |
-| Pin vault root            | Always show the root as the first tab.                               |
+| Pin vault root            | Shows the vault root as a pinned tab (placed on the left by default, and draggable). |
 | Pin root vault appearance | Style setting for pin root vault portal.                             |
 | Add new portal            | Opens a modal to add new folder/ tag portals using available data.   |
 | Categorised portal list   | Shows a list of all folders, tags, subfolders being used as portals. |
