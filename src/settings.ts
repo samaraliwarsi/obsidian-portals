@@ -306,17 +306,6 @@ export class SpacesSettingTab extends PluginSettingTab {
                     .filter(entry => entry !== 'folder:/');
             }
         }
-        if (key === 'tabColorEnabled' || key === 'treeStyle') {
-            // The summary-colour row is only meaningful for Portals style with tab
-            // colours on; re-evaluate it in place.
-            this.summaryColourToggleRefresher?.();
-        }
-        if (key === 'pinVaultRoot') {
-            // Pin state changed: rebuild the appearance row and the portal list so
-            // both reflect the new spaces array.
-            this.pinnedAppearanceRefresher?.();
-            this.activeTabsRefresher?.();
-        }
         if (key === 'sidePanelEnabled' && value === false) {
             this.plugin.settings.secondaryPanelCollapsed = true;
         }
@@ -337,6 +326,19 @@ export class SpacesSettingTab extends PluginSettingTab {
         
         // write the value to settings first
         (this.plugin.settings as unknown as Record<string, unknown>)[key] = value;
+
+        // Refreshers read live settings, so run them only after the assignment.
+        if (key === 'tabColorEnabled' || key === 'treeStyle') {
+            // The summary-colour row is only meaningful for Portals style with tab
+            // colours on; re-evaluate it in place.
+            this.summaryColourToggleRefresher?.();
+        }
+        if (key === 'pinVaultRoot') {
+            // Pin state changed: rebuild the appearance row and the portal list so
+            // both reflect the new spaces array.
+            this.pinnedAppearanceRefresher?.();
+            this.activeTabsRefresher?.();
+        }
 
         const intent = SETTING_INTENT[key] ?? 'all';
 
