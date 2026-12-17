@@ -174,9 +174,15 @@ const PANELS: Record<string, PanelFactory> = {
     properties: (env) => {
         env.contentEl.addClass('portals-frontmatter-clinic');
         const renderer = new FrontmatterClinicRenderer(env.app, env.plugin, env.contentEl, env.view);
+        env.view.clinicRenderer = renderer;
         return {
             render: () => renderer.render(),
-            destroy: () => renderer.destroy(),
+            destroy: () => {
+                renderer.destroy();
+                if (env.view.clinicRenderer === renderer) {
+                    env.view.clinicRenderer = null;
+                }
+            },
         };
     },
 

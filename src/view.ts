@@ -410,7 +410,7 @@ export class PortalsView extends ItemView {
             return;
         }
         
-        if (this.plugin.settings.activeSplitTab === 'properties' && this.clinicRenderer) {
+        if ((this.plugin.settings.activeSplitTab === 'properties' || this.plugin.settings.alternateActiveTab === 'properties') && this.clinicRenderer) {
             this.clinicRenderer.openFrontmatterModal(files);
         } else {
             new FrontmatterPopup(this.app, this.plugin, this, files).open();
@@ -1349,13 +1349,13 @@ export class PortalsView extends ItemView {
             await this.plugin.saveData(this.plugin.settings);
             this.renderContent();
         } else if (currentSpace.type === 'tag') {
-            const spaceContent = this.containerEl.querySelector('.portals-space-content');
-            if (spaceContent) {
-                const allDetails =spaceContent.querySelectorAll('details')
-                for (let i = 1; i < allDetails.length; i++) {
-                    (allDetails[i] as HTMLDetailsElement).open =false;
-                }
-            }
+            // Persist the collapse; setting details.open alone would be undone on
+            // the next render from the saved expansion arrays.
+            const tagName = currentSpace.path;
+            this.plugin.settings.expandedGroups[tagName] = [];
+            this.plugin.settings.expandedTagHierarchy[tagName] = [];
+            await this.plugin.saveData(this.plugin.settings);
+            this.renderContent();
         }
         })().catch(err => console.error('Error collapsing folders:', err));
     }

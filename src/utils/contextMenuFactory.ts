@@ -41,7 +41,7 @@ export class ContextMenuFactory {
             .setTitle('Edit frontmatter')
             .setIcon('list-plus')
             .onClick(() => {
-                if (view.plugin.settings.activeSplitTab === 'properties' && view.clinicRenderer) {
+                if ((view.plugin.settings.activeSplitTab === 'properties' || view.plugin.settings.alternateActiveTab === 'properties') && view.clinicRenderer) {
                     view.clinicRenderer.openFrontmatterModal([file]);
                 } else {
                     new FrontmatterPopup(view.app, view.plugin, view, [file]).open()
