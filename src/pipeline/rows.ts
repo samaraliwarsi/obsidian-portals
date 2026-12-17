@@ -3,7 +3,7 @@ import type PortalsPlugin from '../main';
 import type { PortalsView } from '../view';
 import { TreeEventHelpers } from '../utils/treeEventHelpers';
 import { ContextMenuFactory } from '../utils/contextMenuFactory';
-import { FileItemFactory } from '../utils/fileItemFactory';
+import { FileItemFactory, getToggledPreviewExclusion, isFilePreviewVisible } from '../utils/fileItemFactory';
 
 // Everything a row builder needs. A row is a projection of state: it reads the
 // context, never the DOM.
@@ -106,7 +106,7 @@ export class Rows {
 
             const toggleBtn = fileEl.createSpan({ cls: 'portals-file-action-icons' });
             const excludedAtBuild = plugin.settings.previewExcludedFiles[file.path];
-            const shownAtBuild = view.previewsCollapsed ? excludedAtBuild === false : excludedAtBuild !== true;
+            const shownAtBuild = isFilePreviewVisible(excludedAtBuild, view.previewsCollapsed);
             plugin.renderPluginIcon(toggleBtn, shownAtBuild ? 'minus-circle' : 'plus-circle');
 
             let previewEl: HTMLDivElement | null = null;
@@ -115,7 +115,10 @@ export class Rows {
 
             toggleBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const newExcludedState = !plugin.settings.previewExcludedFiles[file.path];
+                const newExcludedState = getToggledPreviewExclusion(
+                    plugin.settings.previewExcludedFiles[file.path],
+                    view.previewsCollapsed,
+                );
                 plugin.settings.previewExcludedFiles[file.path] = newExcludedState;
                 void plugin.saveData(plugin.settings);
 
@@ -156,7 +159,7 @@ export class Rows {
                 // collapsed branch below sees it as "explicitly enabled" and shows
                 // every preview when the user asked to hide them all.
                 const excludedNow = plugin.settings.previewExcludedFiles[file.path];
-                const visibleNow = view.previewsCollapsed ? excludedNow === false : excludedNow !== true;
+                const visibleNow = isFilePreviewVisible(excludedNow, view.previewsCollapsed);
                 if (!visibleNow) {
                     setPreviewVisibility(previewEl, false);
                     setPreviewVisibility(infoBar, false);

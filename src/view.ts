@@ -13,7 +13,7 @@ import { TagTreeRenderer } from './trees/tagtreeRenderer';
 import { FloatingButtonsRenderer } from './renderers/floatingButtonRenderer';
 import { ReorderItemsModal } from './modals/native/reorderItemsModal';
 import { FrontmatterPopup } from './modals/frontmatterPopup';
-import { FileItemFactory } from './utils/fileItemFactory';
+import { FileItemFactory, isFilePreviewVisible } from './utils/fileItemFactory';
 import { RenamePortalModal } from './modals/renamePortalModal';
 import { RemovePortalModal } from './modals/removePortalModal';
 import { SidePortalModal } from './modals/sidePortalModal';
@@ -281,9 +281,10 @@ export class PortalsView extends ItemView {
                     } else {
                         const previewEl = fileEl.createDiv({ cls: 'portals-file-preview' });
                         previewEl.setText(snippet);
-                        const explicit = this.plugin.settings.previewExcludedFiles[file.path];
-                        const collapsed = this.previewsCollapsed;
-                        const showPreview = collapsed ? explicit === false : explicit !== true;
+                        const showPreview = isFilePreviewVisible(
+                            this.plugin.settings.previewExcludedFiles[file.path],
+                            this.previewsCollapsed,
+                        );
                         if (!showPreview) previewEl.addClass('file-item-preview-hidden');
                         fileEl.addClass('file-item-has-preview');
                         
@@ -299,9 +300,10 @@ export class PortalsView extends ItemView {
                 const taskEl = FileItemFactory.buildTaskPreview(fileEl, content, this.plugin);                
                 if (taskEl) {
                     fileEl.addClass('file-item-has-preview');
-                    const explicit = this.plugin.settings.previewExcludedFiles[file.path];
-                    const collapsed = this.previewsCollapsed;
-                    const showPreview = collapsed ? explicit === false : explicit !== true;
+                    const showPreview = isFilePreviewVisible(
+                        this.plugin.settings.previewExcludedFiles[file.path],
+                        this.previewsCollapsed,
+                    );
                     if (!showPreview) taskEl.addClass('file-item-preview-hidden');
                     if (appearance.color) {
                         taskEl.addClass('has-file-color');
@@ -1059,7 +1061,7 @@ export class PortalsView extends ItemView {
             previewBtn.addEventListener('click', () => {
                 this.saveTreeScroll();
                 for (const path of this.selectedItems) {
-                    FileItemFactory.toggleFilePreview(this.plugin, path);
+                    FileItemFactory.toggleFilePreview(this.plugin, path, this.previewsCollapsed);
                 }
                 this.renderContent();
                 this.clearSelection();

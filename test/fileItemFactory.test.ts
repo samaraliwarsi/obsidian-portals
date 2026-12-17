@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FileItemFactory } from '../src/utils/fileItemFactory';
+import { FileItemFactory, getToggledPreviewExclusion, isFilePreviewVisible } from '../src/utils/fileItemFactory';
 
 // countWords is private; the tooltip is its only caller.
 const countWords = (content: string): number =>
@@ -46,4 +46,30 @@ test('inline code and CJK text are counted', () => {
 
 test('underscored identifiers stay one word', () => {
     assert.equal(countWords('snake_case name'), 2);
+});
+
+test('preview visibility follows the collapsed-mode default', () => {
+    assert.equal(isFilePreviewVisible(undefined, false), true);
+    assert.equal(isFilePreviewVisible(true, false), false);
+    assert.equal(isFilePreviewVisible(undefined, true), false);
+    assert.equal(isFilePreviewVisible(false, true), true);
+    assert.equal(isFilePreviewVisible(true, true), false);
+});
+
+test('preview toggle is a single click in collapsed mode', () => {
+    assert.equal(getToggledPreviewExclusion(undefined, true), false);
+    assert.equal(getToggledPreviewExclusion(false, true), true);
+    assert.equal(getToggledPreviewExclusion(undefined, false), true);
+});
+
+test('bulk preview toggle uses collapsed state', () => {
+    const settings = { previewExcludedFiles: {} as Record<string, boolean> };
+    const plugin = {
+        settings,
+        saveData: () => Promise.resolve(),
+    } as unknown as Parameters<typeof FileItemFactory.toggleFilePreview>[0];
+    FileItemFactory.toggleFilePreview(plugin, 'note.md', true);
+    assert.equal(settings.previewExcludedFiles['note.md'], false);
+    FileItemFactory.toggleFilePreview(plugin, 'note.md', true);
+    assert.equal(settings.previewExcludedFiles['note.md'], true);
 });

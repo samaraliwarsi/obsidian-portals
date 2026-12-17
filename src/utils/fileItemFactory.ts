@@ -6,6 +6,15 @@ import { Frontmatter } from '../types';
 import { parseTasks } from './taskParser';
 
 
+export function isFilePreviewVisible(excluded: boolean | undefined, previewsCollapsed: boolean): boolean {
+    return previewsCollapsed ? excluded === false : excluded !== true;
+}
+
+/** Returns the new previewExcludedFiles value that flips the effective visibility. */
+export function getToggledPreviewExclusion(excluded: boolean | undefined, previewsCollapsed: boolean): boolean {
+    return isFilePreviewVisible(excluded, previewsCollapsed);
+}
+
 export class FileItemFactory {
 
     private static tooltipCache = new Map<string, { wordCount: number, mtime: number }>();
@@ -116,11 +125,13 @@ export class FileItemFactory {
         return words ? words.length : 0;
     }
 
-    public static toggleFilePreview(plugin: PortalsPlugin, filePath: string, iconEl?: HTMLElement): boolean {
-        const tempExcluded = plugin.settings.previewExcludedFiles[filePath] ?? false;
-        plugin.settings.previewExcludedFiles[filePath] = !tempExcluded;
+    public static toggleFilePreview(plugin: PortalsPlugin, filePath: string, previewsCollapsed = false, iconEl?: HTMLElement): boolean {
+        const newState = getToggledPreviewExclusion(
+            plugin.settings.previewExcludedFiles[filePath],
+            previewsCollapsed,
+        );
+        plugin.settings.previewExcludedFiles[filePath] = newState;
         void plugin.saveData(plugin.settings);
-        const newState = !tempExcluded;
         if (iconEl) {
             plugin.renderPluginIcon(iconEl, newState ? 'plus-circle' : 'minus-circle');
         }

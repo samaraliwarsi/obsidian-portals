@@ -63,6 +63,7 @@ Files: `test/*.test.ts`. Stub: `test/stubs/obsidian.ts`. Builder: `test/build-te
 | tables / callouts | pipe table → 2, `> [!note] Title` → 2 | syntax counted as words |
 | inline code / CJK | backticked code counts; `你好 世界` → 2 | non-Latin text reporting zero |
 | underscored identifiers | `snake_case name` → 2 | splitting identifiers at the underscore |
+| preview toggle visibility | absent entry is hidden only while previews are collapsed; toggling flips effective visibility in one click | per-file preview requiring two clicks after bulk collapse |
 
 ## dateHelpers.test.ts — reminder and journal dates
 
