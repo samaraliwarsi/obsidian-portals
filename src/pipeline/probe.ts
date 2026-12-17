@@ -5,7 +5,7 @@
 // To profile:
 //
 //     npm run probe:on     # copies dev/instrument.ts over this file
-//     npm run probe:off    # restores this stub from git
+//     npm run probe:off    # restores this stub from dev/probe-stub.ts
 //
 // This file must always exist, even when unused: the call sites import it, and a
 // missing module degrades every binding to 'any' (tsc fails, and the linter

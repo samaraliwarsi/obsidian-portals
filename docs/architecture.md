@@ -180,7 +180,7 @@ src/
     RightSideView.ts         right side panel: strip + content
     contextNotes.ts          context-note cache and rendering (own scroll cache)
     frontmatterClinic.ts     properties panel: cache, filters, grouping, saved views
-    remindersRenderer.ts     reminders panel (reuses Rows.file)
+    remindersRenderer.ts     reminders panel (grouped date sections with its own file rows)
     recentFiles.ts  journalView.ts  trashRenderer.ts
     bookmarksRenderer.ts  hiddenItems.ts
     floatingButtonRenderer.ts  the bottom-left action buttons and their menus
@@ -190,7 +190,7 @@ src/
     overlayStack.ts          one Escape handler, newest layer first (modals + popovers)
     addPortalModal.ts  confirmModal.ts  colorModal.ts  frontmatterPopup.ts
     quickTabNumberModal.ts  removePortalModal.ts  renamePortalModal.ts  sidePortalModal.ts
-    popovers/                body-appended popovers: searchPopover, colorPopover, iconPickerPopover
+    popovers/                body-appended popovers: searchPopover, colorPopover, iconPickerPopover, filePropertyValuePopover
     native/                  Obsidian `Modal` subclasses: appearance rules, date picker, tag groups,
                              icon picker, reminders startup, reorder items, save view, select folder
 
@@ -200,15 +200,26 @@ src/
     commands.ts              command palette registration and dynamic portal commands
     fileItemFactory.ts       tooltips, word count, task progress, reminder indicator
     sectionsRenderer.ts      section grouping for the tree
+    colorParsing.ts          colour input parsing and formatting
+    deviceDensity.ts         per-device compact tab/tree overrides
+    filePropertyValues.ts    Extension file-property parsing, matching and grouping
+    frontmatterCacheHelpers.ts  Clinic frontmatter value/cache refcounts
+    frontmatterEditHelpers.ts   safe frontmatter mutation helpers
+    menuHelpers.ts           native menu placement with overlay layer
+    pathHelpers.ts           canonical vault paths and root-space section keys
     sortHelpers.ts  dateHelpers.ts  tagHelpers.ts  taskParser.ts  treeEventHelpers.ts  syncButton.ts
+    tabNames.ts              tab label visibility rules
     settingsRelated/settingDefinitions.ts   all settings controls (declarative API)
     Proxies/localFlags.ts    device-local flags in localStorage
     Proxies/urls.ts          outbound links
 
+  dev/
+    harness.ts               dev-only scenario runner, localStorage-gated
   icons/                     Lucide, Phosphor and emoji providers, mappings and lists
   styles/                    CSS sources; build-css.js combines them into styles.css
 dev/
   instrument.ts              the render recorder (dev only)
+  probe-stub.ts              clean stub copied back by probe:off
 ```
 
 ## Failure modes seen in practice
@@ -247,12 +258,12 @@ __portalsRender.disable()
 When finished:
 
 ```bash
-npm run probe:off    # restore the stub from git
+npm run probe:off    # copy dev/probe-stub.ts over src/pipeline/probe.ts
 ```
 
-`probe:off` does `git checkout HEAD -- src/pipeline/probe.ts`, so the stub must
-be committed for it to work — and you must not commit *while* the recorder is in
-place, or `HEAD` will hold the recorder and `probe:off` will restore that.
+`probe:off` copies the committed stub from `dev/probe-stub.ts` over
+`src/pipeline/probe.ts`, so it works regardless of what is in `HEAD`. Still do not
+commit the recorder while it is in place; run `npm run check:probe` before committing.
 
 Each render event carries: the surface, the intent that triggered it, the caller,
 the duration, and whether the row the reader was watching moved (`jumped`,
@@ -270,7 +281,7 @@ the duration, and whether the row the reader was watching moved (`jumped`,
 | Document                            | Use                                   |
 | ----------------------------------- | ------------------------------------- |
 | `docs/render-regression-matrix.md`  | 22 behaviour scenarios, pass criteria |
-| `docs/render-harness.md`            | design for automating that matrix (not built yet) |
+| `docs/render-harness.md`            | in-Obsidian scenario runner (11 implemented scenarios, S1–S11) |
 | `docs/unit-tests.md`                | what `npm test` covers, test by test |
 | `docs/testing.md`                   | the three test layers and when to use each |
 | `docs/probe-incident.md`            | what to do if the recorder is committed by mistake |
@@ -282,7 +293,5 @@ the duration, and whether the row the reader was watching moved (`jumped`,
 
 - A 100-file tag portal rebuilds in 50-70ms; `setTimeout` long-task warnings
   from Obsidian reflect real work, not a leak.
-- `chrome` still maps to a full rebuild; splitting the tab bar out of
-  `renderFullScope()` is the next optimisation.
 - Journal / trash / hidden do not restore panel scroll (accepted: rare visits,
   or a horizontal scroller).

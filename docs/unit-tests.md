@@ -166,6 +166,39 @@ assignment/removal. The modal/DOM wiring itself stays manual-test territory.
 | typed inline choices | display map preserves number/boolean/string values and maps formatted date labels back to raw ISO dates | Clinic inline edit coercing `2`/`Phase 3` into dates or losing numeric types |
 | empty guards | blank property name or blank Save value mutates nothing | writing empty keys or corrupt values |
 
+## deviceDensity.test.ts — per-device density overrides
+
+Uses a mocked `window.localStorage` to test the device-local override layer
+behind compact tabs/tree density.
+
+| Test | What it actually does | Passes when | Guards against |
+|---|---|---|---|
+| override read/write/clear | imports the module after installing fake localStorage, then reads, writes, and clears keys | `null` initially, written true/false values round-trip, cleared key is `null` | device overrides leaking across reset or not persisting in local storage |
+
+## filePropertyValues.test.ts — Extension file-property rules
+
+Pure parsing/matching logic for the Extension file property used by Appearance
+rules and the Properties (Clinic) panel.
+
+| Test | Checks | Guards against |
+|---|---|---|
+| extension list normalization | plain comma input, braces/dots, mixed case, duplicates and blanks normalize to lower-case extension list | malformed stored extension values |
+| parse errors / unknown extensions | empty input errors, valid list clean, unknown extension reported, path-containing extension rejected | invalid rule values being accepted silently |
+| case-insensitive matching | `MD` matches `md`; unrelated extension does not | extension filtering depending on case |
+| complete rules | blank editor rows incomplete; frontmatter and Extension rules complete only with required values | blank rule rows being saved |
+| registry behavior | definition lookup, labels, parse/unknown/truncation, matching, formatting, and Clinic group values | UI and matching drifting apart for the Extension property |
+
+## treeEventHelpers.test.ts — unique child paths for vault events
+
+Pure path-collision handling for file/folder creation events.
+
+| Test | Checks | Guards against |
+|---|---|---|
+| free name | unused name is returned unchanged under its parent | unnecessary suffixes |
+| collision suffix | `image.png` becomes `image 2.png` when base and 1 exist | overwriting an existing child |
+| extension-less names | `README` becomes `README 1` | suffixing after an absent extension |
+| vault root paths | root produces no leading slash and handles collisions | `/note.md` paths from empty/root folder inputs |
+
 ## Reading a run
 
 ```

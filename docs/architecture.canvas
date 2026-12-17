@@ -213,7 +213,7 @@
       "width": 320,
       "height": 100,
       "color": "3",
-      "text": "**Popovers (3)**\n`modals/popovers/*`\nsearch · colour · icon — body-appended, Escape via stack"
+      "text": "**Popovers (4)**\n`modals/popovers/*`\nsearch · colour · icon · file property — body-appended, Escape via stack"
     },
     {
       "id": "native",

@@ -1,9 +1,8 @@
 # Render harness
 
-**Built (first increment):** in-process runner, guard, `RenderBus.idle()`, fixture
-vault and two plumbing scenarios (S1 tree-only render, S2 chrome setting). The rest
-of this document is the design it follows, with the decisions taken during
-implementation noted inline.
+**Built:** in-process runner, guard, `RenderBus.idle()`, fixture vault, and 11
+scenarios (S1–S11). The rest of this document is the design it follows, with the
+decisions taken during implementation noted inline.
 
 ## Decisions taken
 
@@ -163,6 +162,7 @@ Roughly 150 lines, and the piece most likely to break on an Obsidian update.
 | S8 | add a note to the open portal | `view:tree === 1`, `view:all === 0`; cleanup deletes |
 | S9 | move a file to another folder | `view:tree === 1`, `view:all === 0`; cleanup moves it back |
 | S10 | rename a non-markdown file | `view:tree === 1`, `view:all === 0`; catches the missing image branch |
+| S11 | move a folder and a file together | `view:tree >= 1`, `view:all === 0`; both the folder subtree and file move |
 
 ## Assertions worth writing first
 

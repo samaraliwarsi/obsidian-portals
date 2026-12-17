@@ -28,7 +28,6 @@ const SETTING_INTENT: Partial<Record<string, RenderIntent>> = {
     stackIconAccent: 'chrome',
     stackAutoCollapse: 'chrome',
     showQuickTabNumbersOnTabs: 'chrome',
-    showInactiveTabNames: 'chrome',
 };
 
 export interface SpacesSettings {
@@ -43,9 +42,7 @@ export interface SpacesSettings {
     portalsTabColorsToSummaries: boolean;
     sortBy: 'name' | 'created' | 'modified';
     sortOrder: 'asc' | 'desc';
-    showInactiveTabNames: boolean;
     tabNameDisplay: 'none' | 'activeOnly' | 'all';
-    secondaryPanelHeight: number;
     lastExpandedHeight: number;
     secondaryPanelCollapsed: boolean;
     sidePanelEnabled: boolean;
@@ -118,7 +115,6 @@ export interface SpacesSettings {
     iconFavorites: { name: string; library: 'phosphor' | 'lucide' | 'emoji' }[];
     enableAutoBackup: boolean;
     backupFolderPath: string;
-    toggleSettingsSync: boolean;
     alternateSideTabs: string[]; // right
     alternateActiveTab: string; // active on right
     registerPortalsInCmdPalette: boolean;
@@ -147,10 +143,8 @@ export const DEFAULT_SETTINGS: SpacesSettings = {
     tabColorEnabled: true,
     portalsTabColorsToSummaries: true,
     sortBy: 'name',
-    showInactiveTabNames: false,
     tabNameDisplay: 'activeOnly',
     sortOrder: 'asc',
-    secondaryPanelHeight: 200,
     lastExpandedHeight: 200,
     secondaryPanelCollapsed: false,
     // Bottom-left side portal (Recent, Bookmarks…). On by default: it is part of
@@ -224,7 +218,6 @@ export const DEFAULT_SETTINGS: SpacesSettings = {
     iconFavorites: [] as {name: string; library: 'phosphor' | 'lucide' | 'emoji' }[],
     enableAutoBackup: false,
     backupFolderPath: '',
-    toggleSettingsSync: true,
     alternateSideTabs: ['recent'],
     alternateActiveTab: 'recent',
     registerPortalsInCmdPalette: true,

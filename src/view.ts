@@ -41,7 +41,6 @@ export class PortalsView extends ItemView {
     private tooltipTimeout: number | null = null;
     private tooltipShowTimeout: number | null = null;
     private collapseIconSpecialTooltipShown = false;
-    private vaultEventRef: (() => void) | null = null;
     public renaming: boolean = false;
     public selectedItems: Set<string> = new Set();
     private isDraggingSplitter: boolean = false;
@@ -58,10 +57,6 @@ export class PortalsView extends ItemView {
     private spaceScrollCache = new Map<string, number>();
     private scrollCaptureResumeAt = 0;
     private lastRenderedSpaceKey: string = '';
-    // True while a tree build is inserting rows. Setting the `open` attribute on a
-    // connected <details> fires a toggle event, which the auto-collapse handler
-    // would otherwise treat as the user opening a row.
-    private treeRendering = false;
     private scrollAnchor: { selector: string; offset: number; path?: string; isTag?: boolean } | null = null;
     private multiSelectToolbar: HTMLElement | null = null;
     public rangeSelectionAnchor: string | null = null;
@@ -1691,7 +1686,6 @@ export class PortalsView extends ItemView {
             if (!this.plugin.settings.secondaryPanelCollapsed && currentHeight > COLLAPSE_THRESHOLD) {
                 this.plugin.settings.lastExpandedHeight = currentHeight;
             }
-            this.plugin.settings.secondaryPanelHeight = currentHeight;
             this.plugin.settings.secondaryPanelCollapsed = false;
             secondaryPanel.classList.remove('is-collapsed');
             const collapseIcon = secondaryPanel.querySelector('.portals-collapse-icon');
@@ -1723,7 +1717,6 @@ export class PortalsView extends ItemView {
                     // The final move's RAF may have been cancelled by mouseup;
                     // persist the resting height here so the next render matches.
                     this.plugin.settings.secondaryPanelCollapsed = false;
-                    this.plugin.settings.secondaryPanelHeight = height;
                     if (height > 80) {
                         this.plugin.settings.lastExpandedHeight = height;
                     }
@@ -2026,11 +2019,9 @@ export class PortalsView extends ItemView {
                 s.path === this.plugin.settings.selectedSpace?.path && 
                 s.type === this.plugin.settings.selectedSpace?.type
             ) || spaces[0];
-            this.treeRendering = true;
             if (selectedSpace) {
                 this.buildSelectedSpaceContent(treeContainer, selectedSpace, this.getOpenFilePaths());
             }
-            window.requestAnimationFrame(() => { this.treeRendering = false; });
             const currentSpacekey = selectedSpace ? `${selectedSpace.type}:${selectedSpace.path}`: '';
             const spaceChanged = currentSpacekey !== this.lastRenderedSpaceKey;
             this.lastRenderedSpaceKey = currentSpacekey;
@@ -2286,10 +2277,7 @@ export class PortalsView extends ItemView {
             return;
         }
 
-        this.treeRendering = true;
         this.buildSelectedSpaceContent(treeContainer, selectedSpace, openFiles);
-        // Toggle events fire as tasks, so stay guarded until after the next frame.
-        window.requestAnimationFrame(() => { this.treeRendering = false; });
         // Only now is this space what the DOM actually shows.
         const spaceKey = `${selectedSpace.type}:${selectedSpace.path}`;
         this.lastRenderedSpaceKey = spaceKey;

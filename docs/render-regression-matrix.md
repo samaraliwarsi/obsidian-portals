@@ -91,11 +91,12 @@ Copy `main.js` to the vault plugin folder and reload Obsidian, then paste the
 helper block above. When you are done:
 
 ```bash
-npm run probe:off     # restores the stub from git
+npm run probe:off     # copies dev/probe-stub.ts over src/pipeline/probe.ts
 ```
 
-Do not commit while the recorder is in place — `probe:off` restores whatever
-`HEAD` holds. The recorder carries console logging, which is why it lives in
+Do not commit while the recorder is in place — run `npm run check:probe` before
+committing. `probe:off` copies the stub from `dev/probe-stub.ts`, regardless of
+what `HEAD` holds. The recorder carries console logging, which is why it lives in
 `dev/` and must never ship from `src/`.
 
 ## How to run
