@@ -420,11 +420,6 @@ export default class PortalsPlugin extends Plugin {
 
         this.addSettingTab(new SpacesSettingTab(this.app, this));
 
-        /* If replaceFileExplorer is enabled, set up the left sidebar
-        if (this.settings.replaceFileExplorer) {
-            window.setTimeout(() => { void this.setupPortalsSidebar(); }, 50);
-        }*/
-
         // Track recent files
         this.registerEvent(this.app.workspace.on('file-open', (file) => {
             if (file) {
@@ -739,6 +734,11 @@ export default class PortalsPlugin extends Plugin {
                 }
             }
         }
+        // Loading deferred leaves and deduplicating restored Portals leaves is
+        // housekeeping and always runs. Only opening/focusing Portals on startup
+        // is opt-in via the replaceFileExplorer setting.
+        if (!this.settings.replaceFileExplorer) return;
+
         const existing = workspace.getLeavesOfType(VIEW_TYPE_PORTALS);
         if (existing.length > 0) {
             const leaf = existing[0];
