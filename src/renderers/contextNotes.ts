@@ -237,7 +237,7 @@ export class ContextNotesRenderer {
 
     private readonly app: App;
     private readonly plugin: PortalsPlugin;
-    private readonly view: ContextNotesView; 
+    private view: ContextNotesView; 
     private container: HTMLElement;
     private readonly cache = new Map<string, { element: HTMLElement; component: Component }>();
     private readonly cacheOrder: string[] = [];
@@ -276,6 +276,10 @@ export class ContextNotesRenderer {
 
     public setContainer(container: HTMLElement): void {
         this.container = container;
+    }
+
+    public setView(view: ContextNotesView): void {
+        this.view = view;
     }
 
     public async render(): Promise<void> {

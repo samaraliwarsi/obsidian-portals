@@ -23,7 +23,11 @@ export interface PanelRenderer {
 interface PanelEnv {
     app: App;
     plugin: PortalsPlugin;
+    // Functional main view used by renderers for tooltips/file actions.
     view: PortalsView;
+    // Lifecycle owner: left PortalsView or right AltSidePanelView. Renderer
+    // maps are keyed by this so the two side panels never share state.
+    ownerView: PortalsView | AltSidePanelView;
     contentEl: HTMLElement;
 }
 
@@ -72,7 +76,7 @@ function restorePanelScroll(contentEl: HTMLElement, state: PanelScrollState): vo
     host.scrollTop = state.value;
 }
 
-export function getContextRenderer(view: PortalsView): ContextNotesRenderer | undefined {
+export function getContextRenderer(view: PortalsView | AltSidePanelView): ContextNotesRenderer | undefined {
     return contextRenderers.get(view);
 }
 
@@ -80,7 +84,7 @@ export function getJournalRenderer(view: PortalsView | AltSidePanelView): Journa
     return journalRenderers.get(view);
 }
 
-export function destroContextRenderer(view: PortalsView): void {
+export function destroContextRenderer(view: PortalsView | AltSidePanelView): void {
     const renderer = contextRenderers.get(view);
     if (renderer) {
         renderer.destroy();
@@ -118,13 +122,14 @@ const PANELS: Record<string, PanelFactory> = {
             env.contentEl.createEl('p', { text: 'Context notes are disabled.' });
             return null;
         }
-        const existing = contextRenderers.get(env.view);
+        const existing = contextRenderers.get(env.ownerView);
         if (existing) existing.saveScroll();
         let renderer = existing;
         if (!renderer) {
             renderer = new ContextNotesRenderer(env.app, env.plugin, env.view, env.contentEl, new Map());
-            contextRenderers.set(env.view, renderer);
+            contextRenderers.set(env.ownerView, renderer);
         } else {
+            renderer.setView(env.view);
             renderer.setContainer(env.contentEl);
         }
         const notes = renderer;
@@ -138,7 +143,7 @@ const PANELS: Record<string, PanelFactory> = {
 
     bookmarks: (env) => {
         const refresh = () => {
-            void renderSidePanelContent(env.app, env.plugin, env.contentEl, 'bookmarks', env.view);
+            void renderSidePanelContent(env.app, env.plugin, env.contentEl, 'bookmarks', env.view, env.ownerView);
         };
         const renderer = new BookmarksRenderer(env.app, env.plugin, env.view, refresh);
         renderer.setContainer(env.contentEl);
@@ -148,10 +153,15 @@ const PANELS: Record<string, PanelFactory> = {
     journal: (env) => {
         const container = env.contentEl.createDiv();
         const renderer = new JournalRenderer(env.app, env.plugin, container, env.view);
-        journalRenderers.set(env.view, renderer);
+        journalRenderers.set(env.ownerView, renderer);
         return {
             render: () => renderer.render(),
-            destroy: () => renderer.destroy(),
+            destroy: () => {
+                renderer.destroy();
+                if (journalRenderers.get(env.ownerView) === renderer) {
+                    journalRenderers.delete(env.ownerView);
+                }
+            },
         };
     },
 
@@ -193,6 +203,7 @@ async function renderPanelContent(
     contentEl: HTMLElement,
     tabId: string,
     mainView: PortalsView | null,
+    ownerView?: PortalsView | AltSidePanelView,
 ): Promise<void> {
     const previous = activeSidePanelRenderers.get(contentEl);
     if (previous) {
@@ -219,7 +230,7 @@ async function renderPanelContent(
     const factory = PANELS[tabId];
     if (!factory) return;
 
-    const panel = factory({ app, plugin, view: mainView, contentEl });
+    const panel = factory({ app, plugin, view: mainView, ownerView: ownerView ?? mainView, contentEl });
     if (!panel) return;
     activeSidePanelRenderers.set(contentEl, panel);
     await panel.render();
@@ -237,6 +248,7 @@ export async function renderSidePanelContent(
     contentEl: HTMLElement,
     tabId: string,
     mainView: PortalsView | null,
+    ownerView?: PortalsView | AltSidePanelView,
 ): Promise<void> {
     const probe = beginRender('panel:content', {
         detail: tabId,
@@ -244,7 +256,7 @@ export async function renderSidePanelContent(
         scrollSelector: '.portals-split-content',
     });
     try {
-        await renderPanelContent(app, plugin, contentEl, tabId, mainView);
+        await renderPanelContent(app, plugin, contentEl, tabId, mainView, ownerView);
     } finally {
         endRender(probe);
     }

@@ -981,11 +981,8 @@ export default class PortalsPlugin extends Plugin {
             this.app.workspace.getLeavesOfType(VIEW_TYPE_ALT_SIDE_PANEL).forEach(leaf => {
                 if (leaf.view instanceof AltSidePanelView) {
                     if (tabId && leaf.view.activeTabId !== tabId) return;
-                    const mainView = leaf.view.mainView;
-                    if (mainView) {
-                        const renderer = getContextRenderer(mainView);
-                        if (renderer) renderer.saveScroll();
-                    }
+                    const renderer = getContextRenderer(leaf.view);
+                    if (renderer) renderer.saveScroll();
                     void leaf.view.refreshContent();
                 }
             });

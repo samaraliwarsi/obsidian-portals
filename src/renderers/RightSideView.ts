@@ -3,7 +3,7 @@ import PortalsPlugin from '../main';
 import Sortable from 'sortablejs';
 import { renderSideTabs, updateSideTabs } from './sideTabs';
 import { PortalsView, VIEW_TYPE_PORTALS } from '../view';
-import { destroySidePanelRenderer, getContextRenderer, renderSidePanelContent } from './sidePanelContent';
+import { destroContextRenderer, destroySidePanelRenderer, getContextRenderer, renderSidePanelContent } from './sidePanelContent';
 
 
 export const VIEW_TYPE_ALT_SIDE_PANEL = 'portals-alt-side-panel';
@@ -67,7 +67,7 @@ export class AltSidePanelView extends ItemView {
             return;
         }
         if (this.activeTabId === 'context-notes') {
-            const renderer = getContextRenderer(this.mainView);
+            const renderer = getContextRenderer(this);
             if (renderer) renderer.saveScroll();
         }
         const tabs = this.plugin.settings.alternateSideTabs;
@@ -81,6 +81,9 @@ export class AltSidePanelView extends ItemView {
     private buildStrip(tabs: string[], active: string): void {
         this.stripSortable?.destroy();
         this.stripSortable = null;
+        // A strip rebuild replaces the content area; release the old panel so a
+        // journal/clinic renderer cannot keep running against detached DOM.
+        destroySidePanelRenderer(this);
         this.contentEl.empty();
 
         const header = this.contentEl.createDiv({ cls: 'portals-secondary-header' });
@@ -106,7 +109,7 @@ export class AltSidePanelView extends ItemView {
         this.contentArea = this.contentEl.createDiv({ cls: 'portals-split-content' });
         this.applySpaceAccent();
         if (this.mainView) {
-            void renderSidePanelContent(this.plugin.app, this.plugin, this.contentArea, active, this.mainView);
+            void renderSidePanelContent(this.plugin.app, this.plugin, this.contentArea, active, this.mainView, this);
         }
     }
 
@@ -159,7 +162,7 @@ export class AltSidePanelView extends ItemView {
         if (!this.mainView || !this.contentArea || !this.activeTabId) return;
 
         if (this.activeTabId !== 'context-notes') {
-            const renderer = getContextRenderer(this.mainView);
+            const renderer = getContextRenderer(this);
             if (renderer) renderer.saveScroll();
         }
         // Settings-driven refreshes must also refresh the tab labels, which live
@@ -170,7 +173,8 @@ export class AltSidePanelView extends ItemView {
             this.plugin,
             this.contentArea,
             this.activeTabId,
-            this.mainView
+            this.mainView,
+            this
         );     
     }
 
@@ -210,6 +214,7 @@ export class AltSidePanelView extends ItemView {
         this.stripSortable?.destroy();
         this.stripSortable = null;
         destroySidePanelRenderer(this);
+        destroContextRenderer(this);
         this.contentEl.empty();
     }
 }
