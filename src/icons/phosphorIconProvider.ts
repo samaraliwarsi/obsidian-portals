@@ -21,6 +21,7 @@ export class PhosphorIconProvider implements IconProvider {
             }
         }
         element.empty();
+        element.removeClass('portals-emoji-icon');
         element.createEl('i', { cls: `ph ph-${resolved}` });
     }
 }

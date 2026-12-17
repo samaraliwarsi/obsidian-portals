@@ -99,7 +99,7 @@ export class BookmarksRenderer {
                 const fileEl = container.createDiv({ cls: 'file-item' });
                 const iconSpan = fileEl.createSpan({ cls: 'file-icon' });
 
-                let iconClass = 'ph-file';
+                let iconClass = 'file';
                 if (item.type === 'url') iconClass = 'link';
                 else if (item.type === 'folder') iconClass = 'folder';
                 else if (item.type === 'file') iconClass = 'file';

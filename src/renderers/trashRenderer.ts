@@ -243,7 +243,7 @@ export class TrashRenderer {
     }
 
     // ────────── Restore: item → vault root, auto copy‑numbering ──────────
-    private async restoreItem(item: TrashItem): Promise<void> {
+    private async restoreItem(item: TrashItem, options: { silent?: boolean; refresh?: boolean } = {}): Promise<void> {
         const basename = item.path.split('/').pop()!;
         let targetPath = normalizePath(basename);
 
@@ -263,8 +263,8 @@ export class TrashRenderer {
 
         await this.app.vault.adapter.rename(item.path, targetPath);
         await this.cleanEmptyTrashParents(item.path);
-        new Notice(`Restored ${basename}`);
-        await this.plugin.refreshTrashIfActive();
+        if (!options.silent) new Notice(`Restored ${basename}`);
+        if (options.refresh !== false) await this.plugin.refreshTrashIfActive();
     }
 
     // Helper: delete empty parent directories in .trash after a move
@@ -319,7 +319,7 @@ export class TrashRenderer {
         let count = 0;
         for (const item of this.items) {
             try {
-                await this.restoreItem(item);
+                await this.restoreItem(item, { silent: true, refresh: false });
                 count++;
             } catch (e) {
                 console.error(e);

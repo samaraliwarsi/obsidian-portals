@@ -460,9 +460,18 @@ export class ContextNotesRenderer {
                     }
                 }
             });
-            // note body mclick
+            // note body click: ignore links, interactive controls (Dataview
+            // checkboxes/inputs/buttons), and drags that selected text.
+            const isInteractive = (target: EventTarget | null): boolean => {
+                if (!(target instanceof HTMLElement)) return false;
+                return !!target.closest(
+                    'a, input, textarea, select, button, label, [contenteditable="true"], [role="checkbox"], [role="button"]'
+                );
+            };
             noteContainer.addEventListener('click', (e) => {
-                if ((e.target as HTMLElement).closest('a')) return;
+                if (e.defaultPrevented || isInteractive(e.target)) return;
+                const selection = activeDocument.getSelection();
+                if (selection && !selection.isCollapsed) return;
                 let newLeaf: 'tab' | 'split' | false = false;
                 if (e.metaKey || e.ctrlKey) newLeaf = 'tab';
                 else if (e.shiftKey) newLeaf = 'split';
@@ -471,11 +480,10 @@ export class ContextNotesRenderer {
             });
             // note body middle click
             noteContainer.addEventListener('mouseup', (e: MouseEvent) => {
-                if (e.button === 1) {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    void this.app.workspace.getLeaf('tab').openFile(targetFile);
-                }
+                if (e.button !== 1 || isInteractive(e.target)) return;
+                e.stopPropagation();
+                e.preventDefault();
+                void this.app.workspace.getLeaf('tab').openFile(targetFile);
             });
 
             this.cache.set(path, { element: noteContainer, component });
