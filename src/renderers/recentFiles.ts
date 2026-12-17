@@ -94,8 +94,9 @@ export class RecentFilesRenderer {
                 } else if (e.shiftKey) {
                     e.preventDefault();
                     void this.app.workspace.getLeaf('split').openFile(file);
+                } else {
+                    void this.app.workspace.getLeaf().openFile(file);
                 }
-                void this.app.workspace.getLeaf().openFile(file);
             });
 
             fileEl.addEventListener('contextmenu', (e: MouseEvent) => {
