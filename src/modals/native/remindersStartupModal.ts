@@ -80,6 +80,10 @@ export class RemindersStartupModal extends Modal {
                     new Notice(`Reminder removed from ${file.basename}`);
                     row.remove();
                     this.files = this.files.filter(f => f !== file);
+                    // Update the cache before the synchronous panel refresh; the
+                    // metadata event's debounced timer would otherwise leave the
+                    // deleted reminder visible for a moment.
+                    this.plugin.reminderDates.delete(file.path);
                     
                     this.plugin.refreshSidePortal('reminders');
                     this.plugin.updateReminderBadge();

@@ -36,6 +36,7 @@ export default class PortalsPlugin extends Plugin {
     private refreshAltRightPanelTimeout: number | null = null;
     public registeredPortalCommandIds: string[] = [];
     private reminderRefreshTimer: number | null = null;
+    private pendingReminderPaths = new Set<string>();
     public fileTagCache = new Map<string, string>();
     private trashRefreshTimer: number | null = null;
     public textSettingRenderTimer: number | null = null;
@@ -216,22 +217,35 @@ export default class PortalsPlugin extends Plugin {
             }
 
             // --- Reminders & Badge Logic (Preserved from your old code) ---
+            // Multiple files can change inside one debounce window (e.g. bulk
+            // frontmatter edits). Track every pending path instead of closing
+            // over only the latest file.
+            this.pendingReminderPaths.add(file.path);
             if (this.reminderRefreshTimer) window.clearTimeout(this.reminderRefreshTimer);
             this.reminderRefreshTimer = window.setTimeout(() => {
                 this.reminderRefreshTimer = null;
                 
                 const prop = this.settings.reminderProperty || 'remind_at';
-                const cache = this.app.metadataCache.getFileCache(file);
-                // During a re-index the cache is briefly absent. Deleting on a
-                // missing cache wipes real reminders; only a cache that is
-                // present and has no property means "no reminder".
-                if (!cache) return;
-                const fm: Frontmatter | undefined = cache.frontmatter;
-                const raw = fm?.[prop];
-                if (raw) {
-                    this.reminderDates.set(file.path, String(raw));
-                } else {
-                    this.reminderDates.delete(file.path);
+                const paths = [...this.pendingReminderPaths];
+                this.pendingReminderPaths.clear();
+                for (const path of paths) {
+                    const target = this.app.vault.getAbstractFileByPath(path);
+                    if (!(target instanceof TFile)) {
+                        this.reminderDates.delete(path);
+                        continue;
+                    }
+                    const cache = this.app.metadataCache.getFileCache(target);
+                    // During a re-index the cache is briefly absent. Deleting on a
+                    // missing cache wipes real reminders; only a cache that is
+                    // present and has no property means "no reminder".
+                    if (!cache) continue;
+                    const fm: Frontmatter | undefined = cache.frontmatter;
+                    const raw = fm?.[prop];
+                    if (raw) {
+                        this.reminderDates.set(path, String(raw));
+                    } else {
+                        this.reminderDates.delete(path);
+                    }
                 }
                 const lSidePortal = this.settings.activeSplitTab;
                 const rSidePortal = this.settings.alternateActiveTab;
@@ -519,6 +533,7 @@ export default class PortalsPlugin extends Plugin {
             window.clearTimeout(this.reminderRefreshTimer);
             this.reminderRefreshTimer = null;
         }
+        this.pendingReminderPaths.clear();
         if (this.trashRefreshTimer) {
             window.clearTimeout(this.trashRefreshTimer);
             this.trashRefreshTimer = null;
