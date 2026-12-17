@@ -638,6 +638,37 @@ export class FrontmatterClinicRenderer {
 
             const hasFiles = this.filteredFiles.length > 0;
 
+            // Register external-change listeners even when the current result set
+            // is empty: otherwise an outside edit that makes a file match would
+            // never trigger a refresh. The listeners are idempotent and removed
+            // in destroy().
+            if (!this.frontmatterChangedRef) {
+                this.frontmatterChangedRef = this.app.metadataCache.on('changed', (file) => {
+                    if (file instanceof TFile && file.extension === 'md') {
+                        if (this.plugin.settings.activeSplitTab === 'properties' || this.plugin.settings.alternateActiveTab === 'properties') {
+                            void this.scheduleClinicRefresh();
+                        }
+                    }
+                });
+            }
+            if (!this._escapeHandler) {
+                this._escapeHandler = (e: KeyboardEvent) => {
+                    if (e.key !== 'Escape') return;
+                    if (this.clinicSelectedPaths.size === 0) return;
+                    const activeEl = activeDocument.activeElement;
+                    if (activeEl instanceof HTMLElement &&
+                        activeEl.closest('.modal-container, .modal, .prompt')
+                    ) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    this.clinicSelectedPaths.clear();
+                    this.container.querySelectorAll('.fm-file-item.is-selected').forEach(el => el.classList.remove('is-selected'));
+                    this.view.rangeSelectionAnchor = null;
+                    this.updateClinicToolbar();
+                };
+                activeDocument.addEventListener('keydown', this._escapeHandler);
+            }
+
             if (!this.plugin.settings.hideFilteredCount && hasFiles) {
                 const countRow = this.container.createDiv({ cls: 'fm-count-row' });
                 countRow.createSpan({ cls: 'fm-file-count', text: `${this.filteredFiles.length} results` });
@@ -727,33 +758,6 @@ export class FrontmatterClinicRenderer {
             
             this.updateClinicToolbar();
             if (this.destroyed) return;
-
-            if (!this.frontmatterChangedRef) {
-                this.frontmatterChangedRef = this.app.metadataCache.on('changed', (file) => {
-                    if (file instanceof TFile && file.extension === 'md') {
-                        if (this.plugin.settings.activeSplitTab === 'properties' || this.plugin.settings.alternateActiveTab === 'properties') {
-                            void this.scheduleClinicRefresh();
-                        }
-                    }
-                });
-            }
-            if (!this._escapeHandler) {
-                this._escapeHandler = (e: KeyboardEvent) => {
-                    if (e.key !== 'Escape') return;
-                    if (this.clinicSelectedPaths.size === 0) return;
-                    const activeEl = activeDocument.activeElement;
-                    if (activeEl instanceof HTMLElement &&
-                        activeEl.closest('.modal-container, .modal, .prompt')
-                    ) return;
-                    e.preventDefault();
-                    e.stopPropagation();
-                    this.clinicSelectedPaths.clear();
-                    this.container.querySelectorAll('.fm-file-item.is-selected').forEach(el => el.classList.remove('is-selected'));
-                    this.view.rangeSelectionAnchor = null;
-                    this.updateClinicToolbar();
-                };
-                activeDocument.addEventListener('keydown', this._escapeHandler);
-            }
         } catch (err) {
             console.error('[Clinic] render() CRASHED:', err);
         }
@@ -910,7 +914,6 @@ export class FrontmatterClinicRenderer {
                 this.view.openFileInNewTab(file);
             }
         });
-        this.updateClinicToolbar();
     }
 
     private sortClinicFiles(target: HTMLElement) {
