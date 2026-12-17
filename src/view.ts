@@ -1626,11 +1626,17 @@ export class PortalsView extends ItemView {
     private handleDragStart = (e: MouseEvent | TouchEvent) => {
         if (!this.isSidePanelEnabled()) return;
         this.isDraggingSplitter = true;
+        const clientY = e instanceof TouchEvent ? e.touches[0]?.clientY : e.clientY;
+        const splitterRect = this.currentSplitter?.getBoundingClientRect();
+        this.splitterDragOffsetY = clientY !== undefined && splitterRect
+            ? Math.min(Math.max(clientY - splitterRect.top, 0), splitterRect.height)
+            : 0;
         activeDocument.body.classList.add('portals-dragging');
         e.preventDefault();
     };
 
     private dragMoveRaf: number | null = null;
+    private splitterDragOffsetY = 0;
 
     private handleDragMove = (e: MouseEvent | TouchEvent) => {
         if (!this.isDraggingSplitter) return;
@@ -1641,7 +1647,7 @@ export class PortalsView extends ItemView {
         const splitter = this.currentSplitter;
         if (!secondaryPanel || !splitter) return;
 
-        const splitContainer = secondaryPanel.parentElement?.parentElement;
+        const splitContainer = secondaryPanel.closest<HTMLElement>('.portals-split-container');
         if (!splitContainer) return;
 
         const rect = splitContainer.getBoundingClientRect();
@@ -1649,10 +1655,14 @@ export class PortalsView extends ItemView {
         if (clientY === undefined) return;
 
         // --- Synchronous height update (immediate feedback) ---
-        const relativeY = clientY - rect.top;
+        // Keep the splitter under the pointer (accounting for where it was
+        // grabbed) and preserve 50px for both the tree and the side panel.
+        const splitterHeight = splitter.getBoundingClientRect().height;
+        const offsetY = Math.min(Math.max(this.splitterDragOffsetY, 0), splitterHeight);
         const minHeight = 50;
-        const maxHeight = rect.height - 50;
-        const newHeight = Math.min(maxHeight, Math.max(minHeight, rect.height - relativeY));
+        const maxHeight = Math.max(minHeight, rect.height - splitterHeight - minHeight);
+        const desiredHeight = rect.bottom - (clientY - offsetY) - splitterHeight;
+        const newHeight = Math.min(maxHeight, Math.max(minHeight, desiredHeight));
         secondaryPanel.setCssProps({ height: newHeight + 'px '});
         splitter.classList.remove('is-hidden');
 
@@ -1698,6 +1708,14 @@ export class PortalsView extends ItemView {
                     }
                     const collapseIcon = this.currentSecondaryPanel.querySelector('.portals-collapse-icon');
                     if (collapseIcon) collapseIcon.textContent = '▲';
+                } else if (Number.isFinite(height)) {
+                    // The final move's RAF may have been cancelled by mouseup;
+                    // persist the resting height here so the next render matches.
+                    this.plugin.settings.secondaryPanelCollapsed = false;
+                    this.plugin.settings.secondaryPanelHeight = height;
+                    if (height > 80) {
+                        this.plugin.settings.lastExpandedHeight = height;
+                    }
                 }
                 void this.plugin.saveData(this.plugin.settings);
             }
