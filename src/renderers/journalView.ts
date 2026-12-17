@@ -523,23 +523,22 @@ export class JournalRenderer {
                 const todayUTC = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
                 const oneYearAgoUTC = new Date(todayUTC);
                 oneYearAgoUTC.setUTCFullYear(todayUTC.getUTCFullYear() - 1);
-                const currentYear = todayUTC.getFullYear();
-                const oneYearAgo = new Date(today);
-                oneYearAgo.setFullYear(currentYear - 1);
+                const currentYear = todayUTC.getUTCFullYear();
 
                 // Filter allQuotes using same criteria as original
                 const matchingQuotes = this.allQuotes.filter(quote => {
                     const date = quote.date;
                     const quoteUTC = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-                    // Same day (any month) within last year
+                    // Same day (any month) within last year, excluding today's quote.
                     const sameDayLastYear = quoteUTC.getUTCDate() === todayUTC.getUTCDate() &&
                             quoteUTC >= oneYearAgoUTC &&
-                            quoteUTC <= todayUTC;
-                    // Same month and day within last 10 years
+                            quoteUTC < todayUTC;
+                    // Same month and day within last 10 years, excluding today's quote.
                     const sameMonthDayLast10Years = quoteUTC.getUTCMonth() === todayUTC.getUTCMonth() &&
                                     quoteUTC.getUTCDate() === todayUTC.getUTCDate() &&
                                     quoteUTC.getUTCFullYear() >= currentYear - 10 &&
-                                    quoteUTC.getUTCFullYear() <= currentYear;
+                                    quoteUTC.getUTCFullYear() <= currentYear &&
+                                    quoteUTC < todayUTC;
                     return sameDayLastYear || sameMonthDayLast10Years;
                 });
 

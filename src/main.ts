@@ -400,13 +400,13 @@ export default class PortalsPlugin extends Plugin {
 
                 // 2. Recent files & journal marks logic (moved from separated block)
                 void this.updateRecentFilesOnRename(oldPath, file.path);
-                if (this.settings.journalFolderPath && file.path.startsWith(this.settings.journalFolderPath)) {
-                    const marks = this.settings.markedJournalNotes;
-                    const index = marks.indexOf(oldPath);
-                    if (index !== -1) {
-                        marks[index] = file.path;
-                        void this.saveData(this.settings);
-                    }
+                // Update marked journal notes by path, regardless of whether the
+                // journal folder is configured here or inherited from Daily Notes.
+                const marks = this.settings.markedJournalNotes;
+                const index = marks.indexOf(oldPath);
+                if (index !== -1) {
+                    marks[index] = file.path;
+                    void this.saveData(this.settings);
                 }
             }
 
