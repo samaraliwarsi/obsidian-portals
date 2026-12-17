@@ -11,6 +11,12 @@ test('natural string sort orders numbers inside names', () => {
     assert.deepEqual(sorted, ['File 1', 'File 2', 'File 10']);
 });
 
+test('name sort is case-insensitive and natural', () => {
+    const files = [file('Zebra.md', 1, 1), file('apple.md', 2, 2), file('File 10.md', 3, 3), file('File 2.md', 4, 4)];
+    const asc = sortFilesBySetting(files, { sortBy: 'name', sortOrder: 'asc' } as never);
+    assert.deepEqual(asc.map(f => (f as { name: string }).name), ['apple.md', 'File 2.md', 'File 10.md', 'Zebra.md']);
+});
+
 test('name sort respects order and stays natural', () => {
     const files = [file('Note 10.md', 3, 3), file('Note 2.md', 1, 1), file('Note 1.md', 2, 2)];
     const asc = sortFilesBySetting(files, { sortBy: 'name', sortOrder: 'asc' } as never);

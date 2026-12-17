@@ -3,6 +3,7 @@ import type PortalsPlugin from '../main';
 import type { PortalsView } from '../view';
 import { Rows } from '../pipeline/rows';
 import { buildSpaceSectionKey } from './pathHelpers';
+import { sortFilesBySetting } from './sortHelpers';
 
 type SectionKey = string;   // e.g. '.md', 'propValue'
 
@@ -122,7 +123,7 @@ export class SectionRenderer {
             return Array.from(map.entries()).map(([key, fileList]) => ({
                 key,
                 label: `.${key === 'md' ? 'md (Markdown)' : key.toUpperCase()}`,
-                files: this.sortFiles(plugin, fileList),
+                files: sortFilesBySetting(fileList, plugin.settings),
             }));
         }
 
@@ -147,31 +148,11 @@ export class SectionRenderer {
             return Array.from(map.entries()).map(([key, fileList]) => ({
                 key,
                 label: key === 'none' ? 'No value' : key,
-                files: this.sortFiles(plugin, fileList),
+                files: sortFilesBySetting(fileList, plugin.settings),
             }));
         }
         // Fallback – no sections
         return [];
-    }
-
-    // ---------Internal sort (respects plugin’s current sortBy / sortOrder)-------------------------
-
-    private static sortFiles(plugin: PortalsPlugin, files: TFile[]): TFile[] {
-        const sorted = [...files];
-        const { sortBy, sortOrder } = plugin.settings;
-        sorted.sort((a, b) => {
-            let aVal: string | number;
-            let bVal: string | number;
-            switch (sortBy) {
-                case 'name': aVal = a.name; bVal = b.name; break;
-                case 'created': aVal = a.stat.ctime; bVal = b.stat.ctime; break;
-                case 'modified': aVal = a.stat.mtime; bVal = b.stat.mtime; break;
-                default: aVal = a.name; bVal = b.name;
-            }
-            if (sortOrder === 'asc') return (aVal < bVal ? -1 : aVal > bVal ? 1 : 0);
-            else return (aVal > bVal ? -1 : aVal < bVal ? 1 : 0);
-        });
-        return sorted;
     }
 
     // --------------Render a single section--------------------------------

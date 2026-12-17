@@ -27,6 +27,7 @@ Files: `test/*.test.ts`. Stub: `test/stubs/obsidian.ts`. Builder: `test/build-te
 | Test | Checks | Guards against |
 |---|---|---|
 | natural string sort | `File 2` orders before `File 10` | lexicographic sorting (`10` before `2`) |
+| case-insensitive name sort | `apple` before `Zebra`; sections share the same helper | raw ASCII comparison putting `Zebra` before `apple` |
 | name sort respects order | ascending and descending both natural | an inverted or non-natural sort |
 | created / modified sorts | uses `stat.ctime` / `stat.mtime` per setting | sorting by the wrong timestamp |
 | input not mutated | source array unchanged after sorting | callers' arrays being reordered in place |
