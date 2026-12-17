@@ -297,7 +297,7 @@ export class PortalsActions {
         const item = app.vault.getAbstractFileByPath(firstItemPath);
         const parentFolderPath = item?.parent?.path;
         const parentEl = parentFolderPath
-            ? view.containerEl.querySelector(`[data-path="${parentFolderPath}"]`) as HTMLElement
+            ? view.containerEl.querySelector(`[data-path="${CSS.escape(parentFolderPath)}"]`) as HTMLElement
             : null;
 
         if (parentEl) {
@@ -341,7 +341,7 @@ export class PortalsActions {
         const item = app.vault.getAbstractFileByPath(firstItemPath);
         const parentFolderPath = item?.parent?.path;
         const parentEl = parentFolderPath
-            ? view.containerEl.querySelector(`[data-path="${parentFolderPath}"]`) as HTMLElement
+            ? view.containerEl.querySelector(`[data-path="${CSS.escape(parentFolderPath)}"]`) as HTMLElement
             : null;
 
         if (parentEl) {
@@ -433,7 +433,7 @@ export class PortalsActions {
         const item = app.vault.getAbstractFileByPath(firstItemPath);
         const parentFolderPath = item?.parent?.path;
         const parentEl = parentFolderPath
-            ? view.containerEl.querySelector(`[data-path="${parentFolderPath}"]`) as HTMLElement
+            ? view.containerEl.querySelector(`[data-path="${CSS.escape(parentFolderPath)}"]`) as HTMLElement
             : null;
 
         if (parentEl) {

@@ -343,7 +343,7 @@ export class PortalsView extends ItemView {
         const activePath = file?.path ?? null;
         const enableExtBadge = this.plugin.settings.enableFileExtensionNonMD;
         for (const path of openFiles) {
-            const fileEl = treeContainer.querySelector(`.file-item[data-path="${path}"]`);
+            const fileEl = treeContainer.querySelector(`.file-item[data-path="${CSS.escape(path)}"]`);
             if (!(fileEl instanceof HTMLElement)) continue;
             const openState = getFileOpenState(path, activePath, openFiles);
             const target = this.app.vault.getAbstractFileByPath(path);
@@ -472,7 +472,7 @@ export class PortalsView extends ItemView {
                 if (path) {
                     const isTag = !item.dataset.path;
                     this.scrollAnchor = {
-                        selector: isTag ? `[data-tag-path="${path}"]` : `[data-path="${path}"]`,
+                        selector: isTag ? `[data-tag-path="${CSS.escape(path)}"]` : `[data-path="${CSS.escape(path)}"]`,
                         offset: rect.top - containerRect.top,
                         path,
                         isTag,
@@ -530,7 +530,7 @@ export class PortalsView extends ItemView {
             const cut = path.lastIndexOf('/');
             if (cut <= 0) break;
             path = path.slice(0, cut);
-            const selector = anchor.isTag ? `[data-tag-path="${path}"]` : `[data-path="${path}"]`;
+            const selector = anchor.isTag ? `[data-tag-path="${CSS.escape(path)}"]` : `[data-path="${CSS.escape(path)}"]`;
             const el = tree.querySelector<HTMLElement>(selector);
             if (el) return el;
         }
@@ -546,9 +546,9 @@ export class PortalsView extends ItemView {
         const path = anchorEl.dataset.path;
         const tagPath = anchorEl.dataset.tagPath;
         if (path) {
-            this.scrollAnchor = { selector: `[data-path="${path}"]`, offset, path, isTag: false };
+            this.scrollAnchor = { selector: `[data-path="${CSS.escape(path)}"]`, offset, path, isTag: false };
         } else if (tagPath) {
-            this.scrollAnchor = { selector: `[data-tag-path="${tagPath}"]`, offset, path: tagPath, isTag: true };
+            this.scrollAnchor = { selector: `[data-tag-path="${CSS.escape(tagPath)}"]`, offset, path: tagPath, isTag: true };
         } else {
             this.scrollToRestore = tree.scrollTop;
         }
@@ -2413,7 +2413,7 @@ export class PortalsView extends ItemView {
 
     private scrollToAndHighlight(path: string) {
         window.setTimeout(() => {
-            const item = this.containerEl.querySelector(`[data-path="${path}"]`);
+            const item = this.containerEl.querySelector(`[data-path="${CSS.escape(path)}"]`);
             const tree = this.containerEl.querySelector('.portals-tree-container') as HTMLElement;
             if (item && tree) {
                 const itemRect = item.getBoundingClientRect();
@@ -2430,7 +2430,7 @@ export class PortalsView extends ItemView {
     public triggerRenameOnPath(path: string) {
         this.scrollToAndHighlight(path);
         window.setTimeout(() => {
-            const item = this.containerEl.querySelector(`[data-path="${path}"]`);
+            const item = this.containerEl.querySelector(`[data-path="${CSS.escape(path)}"]`);
             if (!item) return;
             const abstractFile = this.app.vault.getAbstractFileByPath(path);
             if (abstractFile instanceof TFile) {

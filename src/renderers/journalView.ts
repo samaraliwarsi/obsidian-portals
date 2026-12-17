@@ -214,7 +214,7 @@ export class JournalRenderer {
         this.notes = this.notes.filter(n => n.path !== path);
         this.allQuotes = this.allQuotes.filter(q => q.file.path !== path);
         
-        const card = this.container.querySelector(`.journal-card[data-path="${path}"]`);
+        const card = this.container.querySelector(`.journal-card[data-path="${CSS.escape(path)}"]`);
         if (card) {
             card.remove();
         }
