@@ -443,6 +443,10 @@ button.portals-reset-btn.trash-btn-warn:focus-visible {
 :root {
   --portals-icon-size: 14px;
   --portals-lucide-scale: 0.88;
+  --portals-reminder-overdue: var(--text-error, #f10);
+  --portals-reminder-today: #fdba2b;
+  --portals-reminder-upcoming: #10b981;
+  --portals-reminder-later: var(--text-faint, #888);
 }
 
 .portals-container i.ph,
@@ -509,14 +513,6 @@ input.portals-inline-rename:hover {
     display: none;
 }
 
-/*====================REMINDER COLORS=========================*/
-
-:root {
-  --portals-reminder-overdue: var(--text-error, #ff1100);
-  --portals-reminder-today: #fdba2b;
-  --portals-reminder-upcoming: #10b981;
-  --portals-reminder-later: var(--text-faint, #888888);
-}
 
 /*============CLASS TO SAVE SCROLL RESET SOMEHOW on delete=============*/
 .portals-tree-container.portals-is-rebuilding {

@@ -5193,6 +5193,10 @@ button.portals-reset-btn.trash-btn-warn:focus-visible {
 :root {
   --portals-icon-size: 14px;
   --portals-lucide-scale: 0.88;
+  --portals-reminder-overdue: var(--text-error, #f10);
+  --portals-reminder-today: #fdba2b;
+  --portals-reminder-upcoming: #10b981;
+  --portals-reminder-later: var(--text-faint, #888);
 }
 
 .portals-container i.ph,
@@ -5259,14 +5263,6 @@ input.portals-inline-rename:hover {
     display: none;
 }
 
-/*====================REMINDER COLORS=========================*/
-
-:root {
-  --portals-reminder-overdue: var(--text-error, #ff1100);
-  --portals-reminder-today: #fdba2b;
-  --portals-reminder-upcoming: #10b981;
-  --portals-reminder-later: var(--text-faint, #888888);
-}
 
 /*============CLASS TO SAVE SCROLL RESET SOMEHOW on delete=============*/
 .portals-tree-container.portals-is-rebuilding {
@@ -7316,6 +7312,7 @@ body.theme-light .portals-split-content.portals-tree-style-hues.bookmarks-tree .
     font-size: var(--font-ui-small);
     font-weight: var(--font-medium);
     transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+    min-width: 0;
 }
 
 .portals-embed-link a::before {
@@ -7356,10 +7353,6 @@ body.theme-light .portals-split-content.portals-tree-style-hues.bookmarks-tree .
     opacity: 1;
 }
 
-/* When the file name is long, keep the chevron anchored */
-.portals-embed-link a {
-    min-width: 0;
-}
 
 .portals-embed-link a > * {
     overflow: hidden;
@@ -7738,7 +7731,7 @@ p.fm-noFound-txt {
     transition: transform 0.2s ease;
 }
 
-.fm-clinic-group-header::before:hover {
+.fm-clinic-group-header:hover::before {
     color: var(--text-normal);
 }
 
@@ -7755,7 +7748,7 @@ p.fm-noFound-txt {
 }
 
 .fm-clinic-file-list {
-    max-height: auto;
+    max-height: none;
     overflow-y: hidden;
 }
 
@@ -7765,7 +7758,7 @@ p.fm-noFound-txt {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    min-width: 9;
+    min-width: 0;
 }
 
 .fm-current-value {
@@ -8052,18 +8045,6 @@ details[open] > .reminders-header::before {
 .portals-split-tab.has-reminder-due {
     box-shadow: inset 0 2px 0 var(--portals-reminder-overdue);
 }*/
-
-.portals-reminder-indicator {
-    display: inline-flex;
-    align-items: center;
-    margin-left: 6px;
-}
-
-.portals-reminder-indicator svg,
-.portals-reminder-indicator i {
-    width: calc(var(--portals-icon-size) * 0.8); 
-    height: calc(var(--portals-icon-size) * 0.8);
-}
 
 .portals-reminder-indicator {
     display: inline-flex;
@@ -8586,7 +8567,7 @@ button.portals-portal-list-delete {
 
 .portals-compact-tree .portals-task-preview {
   font-size: 0.7em;
-  margin-top: 0px;
+  margin-top: 0;
   margin-bottom: 1px;
 }
 
@@ -9945,7 +9926,7 @@ input.cm-opacity-slider {
     margin-top: 8px;
     cursor: pointer;
     border-radius: 6px;
-    background: var(--background-modifier-actove-hover);
+    background: var(--background-modifier-active-hover);
     color: var(--text-muted);
     font-size: 0.9em;
 }
@@ -9982,9 +9963,6 @@ input.cm-opacity-slider {
     transform: scale(1.2);
 }
 
-.icon-item .portals-favorite-star {
-    margin-top: auto;
-}
 
 .portals-confirm-backdrop {
     position: absolute;

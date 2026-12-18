@@ -7,7 +7,7 @@ export default [
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
 
-  // TypeScript source files (type‑aware) – include Obsidian rules here
+  // TypeScript source files (type-aware)
   {
     files: ['src/**/*.ts'],
     rules: {
@@ -33,7 +33,7 @@ export default [
     },
   },
 
-  // Plain JavaScript / MJS files (no type information) – no Obsidian type‑aware rules
+  // Plain JavaScript / MJS files (no type information)
   {
     files: ['**/*.js', '**/*.mjs'],
     languageOptions: {

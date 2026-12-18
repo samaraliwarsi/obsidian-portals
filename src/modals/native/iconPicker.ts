@@ -313,7 +313,7 @@ export class IconPickerModal extends Modal {
             this.iconGrid.empty();
             this.iconGrid.createDiv({
                 text: 'No Favorites marked yet. Click the star next to any icon to add it here.',
-                cls: 'portals-icon-picker-subtext'
+                cls: 'portals-iconpicker-subtext'
             });
             return;
         }
@@ -349,7 +349,7 @@ export class IconPickerModal extends Modal {
             });
 
             const starBtn = createSpan();
-            starBtn.className = 'portals-favorite-star';
+            starBtn.className = 'portals-icon-picker-fav-star';
             starBtn.textContent = '★';
             starBtn.setAttribute('aria-label', 'Remove from favorites');
             starBtn.addEventListener('click', (e) => {

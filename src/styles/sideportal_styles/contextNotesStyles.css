@@ -15,6 +15,7 @@
     font-size: var(--font-ui-small);
     font-weight: var(--font-medium);
     transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+    min-width: 0;
 }
 
 .portals-embed-link a::before {
@@ -55,10 +56,6 @@
     opacity: 1;
 }
 
-/* When the file name is long, keep the chevron anchored */
-.portals-embed-link a {
-    min-width: 0;
-}
 
 .portals-embed-link a > * {
     overflow: hidden;

@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+    branches: [main]
   push:
     branches: [main]
     tags: ['*']
@@ -34,6 +35,9 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Lint CSS
+        run: npm run lint:css
 
       - name: Typecheck, build and unit tests
         run: npm run verify

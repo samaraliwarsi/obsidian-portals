@@ -225,7 +225,7 @@ p.fm-noFound-txt {
     transition: transform 0.2s ease;
 }
 
-.fm-clinic-group-header::before:hover {
+.fm-clinic-group-header:hover::before {
     color: var(--text-normal);
 }
 
@@ -242,7 +242,7 @@ p.fm-noFound-txt {
 }
 
 .fm-clinic-file-list {
-    max-height: auto;
+    max-height: none;
     overflow-y: hidden;
 }
 
@@ -252,7 +252,7 @@ p.fm-noFound-txt {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    min-width: 9;
+    min-width: 0;
 }
 
 .fm-current-value {
