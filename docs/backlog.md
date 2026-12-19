@@ -43,6 +43,62 @@ surface to other clients and needs stricter privacy controls. A private personal
 path could be built first and released later only if mature and wanted; there is
 no assumed demand today.
 
+### Unified file appearance in side portals
+
+**Status:** pending design.
+
+Appearance rules resolve consistently in the tree via `getFileAppearance()`
+(manual override > frontmatter/extension rule > default), but side portals
+bypass them: Recent and Reminders read raw `customColors` and only render manual
+icons, Properties/Clinic reads raw colours and has no row icon, and Bookmarks
+renders generic file/folder/link icons. Making them consistent needs decisions
+on:
+
+- whether Clinic rows should gain an icon column to show rule icons;
+- how Reminders keeps its default `calendar` icon when no rule/manual icon
+  applies (`getFileAppearance()` currently hardcodes the `file` fallback);
+- how Bookmarks handles file bookmarks versus folder/URL bookmarks, and whether
+  custom bookmark titles stay instead of using the file display name;
+- how rule edits and metadata changes invalidate/refresh the side panels.
+
+### Portal as a Properties query dimension (Clinic scoping)
+
+**Status:** pending design.
+
+Alternative to a separate “Scope to active portal” toggle in Properties and
+Reminders: keep the Reminders side portal vault-wide and treat portal membership
+as another query property in the Properties/Clinic dropdown, alongside
+Frontmatter and Extensions. Portals (and possibly reminders) would become
+queryable properties, keeping the UI consistent and making Properties/Clinic the
+scoping tool rather than adding scope controls to each side portal.
+
+Candidate Portals properties (broader than just portal membership): hidden,
+reminders, portals, files with rules, journal marks, stacks, and context notes.
+These mix per-file state, set membership, and portal/tab-level state, so this
+is a substantial property-model/UI effort rather than a small dropdown addition.
+
+Open questions to think through:
+
+- How should each candidate be represented in the dropdown and value picker:
+  boolean, portal/stack name, date, rule, or live active-portal state?
+- `stacks` is portal/tab-level rather than per-file: does it mean files in
+  portals belonging to a stack, and how is that expanded?
+- Journal marks, hidden state, context notes, and rule matches are file sets
+  with their own edit/refresh lifecycles; querying them must respect existing
+  invalidation.
+- A file can belong to multiple portals (and multiple tag groups) and match
+  multiple appearance rules, so how do multi-values/grouping work, and do saved
+  Clinic views store these rules?
+- Should reminders remain only a vault-wide side portal, or become a queryable
+  property/column in Clinic too (and how does that interact with the reminder
+  indicator and date editing)?
+- Does this fit the existing file-property registry, or need a broader
+  Properties property registry so Frontmatter, Extensions, and Portals share
+  one model?
+
+The normal “Scope to active portal” toggle remains a simpler fallback; decide
+between the two after the property-registry wiring is clear.
+
 ### Future file properties
 
 Extension is implemented through the file-property registry. See
