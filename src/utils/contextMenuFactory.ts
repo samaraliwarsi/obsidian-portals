@@ -278,7 +278,7 @@ export class ContextMenuFactory {
         menu.addItem(item => item
             .setTitle('Set quick tab number…')
             .setIcon('hashtag')
-            .onClick(() => new SetQuickTabNumberModal(view.app, view.plugin, space, () => view.render()).open()));
+            .onClick(() => new SetQuickTabNumberModal(view.app, view.plugin, space).open()));
 
         menu.addSeparator();
 

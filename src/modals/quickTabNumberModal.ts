@@ -7,7 +7,7 @@ export class SetQuickTabNumberModal extends PortalsModal {
     private plugin: PortalsPlugin;
     private space: SpaceConfig;
 
-    constructor(app: App, plugin: PortalsPlugin, space: SpaceConfig, private onSave: () => void, private onClose?: () => void) {
+    constructor(app: App, plugin: PortalsPlugin, space: SpaceConfig, private onClose?: () => void) {
         super(app, {
             containerClass: 'portals-qtn-modal portals-modal',
             backdropClass: 'portals-qtn-backdrop',
@@ -60,7 +60,7 @@ export class SetQuickTabNumberModal extends PortalsModal {
             }
 
             this.space.quickTabNumber = newNumber;
-            void this.plugin.saveSettings('chrome', { reason: 'quick tab number' }).then(() => this.onSave());
+            void this.plugin.saveSettings('chrome', { reason: 'quick tab number' });
             this.close();
         };
     }

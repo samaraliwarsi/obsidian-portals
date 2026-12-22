@@ -1293,21 +1293,9 @@ export class PortalsView extends ItemView {
         const el = e.currentTarget as HTMLElement;
         el.blur();
 
-        // save scroll position of file tree
-        const treeContainer = this.containerEl.querySelector('.portals-tree-container') as HTMLElement;
-        const scrollPos = treeContainer ? treeContainer.scrollTop: 0;
-
         this.plugin.settings.floatingButtonsCollapsed = !this.plugin.settings.floatingButtonsCollapsed;
-        void this.plugin.saveData(this.plugin.settings).then(() => {
-            this.render();
-            // restore scroll after render
-            if (treeContainer) {
-                window.requestAnimationFrame(() => {
-                    const newTree = this.containerEl.querySelector('.portals-tree-container') as HTMLElement;
-                    if (newTree) newTree.scrollTop = scrollPos;
-                });
-            }
-        });
+        void this.plugin.saveData(this.plugin.settings);
+        this.plugin.renderBus.invalidate('tree:structure', { reason: 'floating buttons toggled' });
     }
 
     private isSidePanelEnabled(): boolean {
@@ -2371,7 +2359,6 @@ export class PortalsView extends ItemView {
     }
 
     private async resetColorsForSelected() {
-        this.saveTreeScroll();
         const keys = Array.from(this.selectedItems);
         for (const key of keys) {
             if (key.startsWith('tag:')) {
@@ -2381,21 +2368,18 @@ export class PortalsView extends ItemView {
             }
             // Files have no color settings; tag groups are not in multi‑select.
         }
-        await this.plugin.saveData(this.plugin.settings);
+        await this.plugin.saveSettings('tree:structure', { reason: 'colors reset' });
         this.clearSelection();
-        this.render();
         new Notice('Colors reset for selected items');
     }
 
     private async resetIconsForSelected() {
-        this.saveTreeScroll();
         const keys = Array.from(this.selectedItems);
         for (const key of keys) {
             delete this.plugin.settings.customIcons[key]; 
         }
-        await this.plugin.saveData(this.plugin.settings);
+        await this.plugin.saveSettings('tree:structure', { reason: 'icons reset' });
         this.clearSelection();
-        this.render();
         new Notice('Icons reset for selected items');
     }
 
