@@ -163,7 +163,7 @@ assignment/removal. The modal/DOM wiring itself stays manual-test territory.
 | scalar remove | with value deletes only matching file; empty value deletes property unconditionally | wiping mismatched scalar properties |
 | date round-trip | display formats map back to raw `YYYY-MM-DD` without day/month ambiguity | DD-MM-YYYY vs MM-DD-YYYY mix-ups |
 | type inference | built-in lists, mixed scalar/array properties, datetimes, null values | arrays parsed as scalars / wrong input type |
-| typed inline choices | display map preserves number/boolean/string values and maps formatted date labels back to raw ISO dates | Clinic inline edit coercing `2`/`Phase 3` into dates or losing numeric types |
+| typed inline choices | display map preserves number/boolean/string values and maps formatted date labels back to raw ISO dates; inline list merge keeps existing array items | Clinic inline edit coercing `2`/`Phase 3` into dates, losing numeric types, or wiping sibling list items |
 | empty guards | blank property name or blank Save value mutates nothing | writing empty keys or corrupt values |
 
 ## deviceDensity.test.ts — per-device density overrides

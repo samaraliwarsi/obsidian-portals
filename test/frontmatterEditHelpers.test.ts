@@ -6,6 +6,7 @@ import {
     collectTypedPropertyValues,
     findOriginalScalarValue,
     inferPropertyType,
+    mergeInlineListValue,
     toDatetimeLocalValue,
 } from '../src/utils/frontmatterEditHelpers';
 
@@ -221,6 +222,17 @@ test('typed inline choices preserve original scalar types and raw ISO dates', ()
     const due = collectTypedPropertyValues('due', frontmatters, 'MM-DD-YYYY');
     assert.equal(due.get('10-25-2026'), '2026-10-25');
     assert.equal(due.get('11-01-2026'), '2026-11-01');
+});
+
+test('inline list edits preserve existing items while adding new values', () => {
+    const original = ['a', 'b', 'c'];
+    assert.deepEqual(mergeInlineListValue(original, 'd'), ['a', 'b', 'c', 'd']);
+    assert.deepEqual(mergeInlineListValue(original, 'b'), ['a', 'b', 'c']);
+    assert.deepEqual(mergeInlineListValue(original, 2), ['a', 'b', 'c', 2]);
+    assert.deepEqual(mergeInlineListValue(2, '2'), [2]);
+    assert.deepEqual(mergeInlineListValue('legacy', 'new'), ['legacy', 'new']);
+    assert.deepEqual(mergeInlineListValue(undefined, 'new'), ['new']);
+    assert.deepEqual(original, ['a', 'b', 'c']);
 });
 
 test('empty property or empty add value never corrupts frontmatter', () => {

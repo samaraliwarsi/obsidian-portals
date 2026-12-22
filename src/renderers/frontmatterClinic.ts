@@ -14,7 +14,7 @@ import { ContextMenuFactory } from '../utils/contextMenuFactory';
 import { FrontmatterPopup } from '../modals/frontmatterPopup';
 import { SaveViewModal } from '../modals/native/saveViewModal';
 import { formatDisplayDate, parseLocalDate } from '../utils/dateHelpers';
-import { collectTypedPropertyValues, inferPropertyType } from '../utils/frontmatterEditHelpers';
+import { collectTypedPropertyValues, inferPropertyType, mergeInlineListValue } from '../utils/frontmatterEditHelpers';
 import {
     buildCachedFrontmatter,
     reconcileFileFrontmatterCache,
@@ -840,7 +840,7 @@ export class FrontmatterClinicRenderer {
                                 if (selected === 'none') {
                                     delete fm[badgeProperty];
                                 } else if (propertyType === 'list' && !Array.isArray(newValue)) {
-                                    fm[badgeProperty] = [newValue];
+                                    fm[badgeProperty] = mergeInlineListValue(fm[badgeProperty], newValue);
                                 } else {
                                     fm[badgeProperty] = newValue;
                                 }

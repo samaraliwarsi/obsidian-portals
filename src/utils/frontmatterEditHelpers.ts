@@ -274,6 +274,21 @@ export interface FrontmatterMutationParams {
  * Mutates a single file's frontmatter object in-place according to Save ('add') or Remove ('remove') rules.
  * Returns true if `fm` was modified, or false if the file passed through unchanged.
  */
+/**
+ * Merge a value selected from the Clinic inline value picker into a list
+ * property without dropping existing items. Existing arrays are copied; a
+ * legacy scalar is promoted into a list. Duplicates (including string-equal
+ * typed values) are ignored.
+ */
+export function mergeInlineListValue(existing: unknown, newValue: unknown): unknown[] {
+    const list: unknown[] = Array.isArray(existing)
+        ? [...existing]
+        : (existing !== undefined && existing !== null && existing !== '' ? [existing] : []);
+    const alreadyPresent = list.some(item => item === newValue || String(item) === String(newValue));
+    if (!alreadyPresent) list.push(newValue);
+    return list;
+}
+
 export function applyFrontmatterMutation(
     fm: Record<string, unknown>,
     params: FrontmatterMutationParams
