@@ -130,7 +130,7 @@ Three families, deliberately kept apart by folder:
 | Folder | Family | Escape and backdrop |
 |---|---|---|
 | `src/modals/` | ours, extend `PortalsModal` | `overlayStack` |
-| `src/modals/native/` | Obsidian `Modal` subclasses | Obsidian's keymap |
+| `src/modals/native/` | Obsidian `Modal` subclasses (except `appearanceRulesModal.ts`, which uses `PortalsModal`) | Obsidian's keymap |
 | `src/modals/popovers/` | body-appended popovers | `overlayStack` (layer) |
 
 `PortalsModal` owns root/backdrop/container, backdrop-click close, a per-class
@@ -191,8 +191,9 @@ src/
     addPortalModal.ts  confirmModal.ts  colorModal.ts  frontmatterPopup.ts
     quickTabNumberModal.ts  removePortalModal.ts  renamePortalModal.ts  sidePortalModal.ts
     popovers/                body-appended popovers: searchPopover, colorPopover, iconPickerPopover, filePropertyValuePopover
-    native/                  Obsidian `Modal` subclasses: appearance rules, date picker, tag groups,
-                             icon picker, reminders startup, reorder items, save view, select folder
+    native/                  Obsidian `Modal` subclasses: date picker, tag groups, icon picker,
+                             reminders startup, reorder items, save view, select folder
+                             (appearanceRulesModal.ts lives here but extends PortalsModal)
 
   utils/
     portalsActions.ts        create / duplicate / delete / move (all emit intents)

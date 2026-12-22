@@ -378,6 +378,7 @@ export default class PortalsPlugin extends Plugin {
             // work even when no PortalsView leaf is open.
             const chromeChanged = PortalsActions.migrateSettingsOnRename(this, file, oldPath);
             if (chromeChanged) {
+                updatePortalCommands(this);
                 this.renderBus.invalidate('chrome', { reason: 'folder renamed' });
             }
             if (file instanceof TFile) {

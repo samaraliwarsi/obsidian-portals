@@ -7,28 +7,6 @@ One place for work that is not done, grouped by what it needs:
 - **Deferred** — optional work deliberately postponed.
 - **Parked** — not planned.
 
-## Known issues
-
-### Appearance Rules modal: Escape layering
-
-**Status:** known, not fixed; deferred.
-
-**Report:** the modal has layered transient UI (target/value menus, search popover,
-file-value popover, icon/colour pickers). A single Escape can close the entire modal
-instead of only the top layer. Expected: Escape closes the open menu/popover first;
-a second Escape closes the modal.
-
-**Fix route:** `PortalsModal` already owns our custom modal surface
-(overlayStack Escape, backdrop, lifecycle, single-instance; no focus trap by
-design) and is used by FrontmatterPopup, ColorPickerModal and others.
-AppearanceRulesModal is still one of the remaining Obsidian `Modal`s. Moving it
-onto `PortalsModal` puts it in `overlayStack`, so popovers close first and the
-modal closes second without rebuilding modal infrastructure. Remaining work:
-adapt layout CSS that assumes `.modal-content`, pass the custom container instead
-of `modalEl` to popovers, and cover native Obsidian `Menu`s (they are not in
-`overlayStack`, so they may need a small adapter layer to close on the first
-Escape).
-
 ## Pending design
 
 ### To be decided later — Agent access (CLI / MCP)
