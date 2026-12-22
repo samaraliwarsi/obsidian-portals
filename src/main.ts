@@ -24,6 +24,7 @@ import { registerHarness } from './dev/harness';
 import type { InvalidateOptions, RenderIntent } from './pipeline/renderBus';
 import { getFilePropertyDefinition } from './utils/filePropertyValues';
 import { migrateLegacySectionKeys } from './utils/pathHelpers';
+import { PortalsActions } from './utils/portalsActions';
 
 interface AppWithInternalPlugins extends App {
     internalPlugins: unknown;
@@ -373,6 +374,17 @@ export default class PortalsPlugin extends Plugin {
         // 3. RENAME LISTENER
         // ==========================================
         this.registerEvent(this.app.vault.on('rename', (file, oldPath) => {
+            // Migrate settings here rather than in a view so folder/file renames
+            // work even when no PortalsView leaf is open.
+            const chromeChanged = PortalsActions.migrateSettingsOnRename(this, file, oldPath);
+            if (chromeChanged) {
+                this.renderBus.invalidate('chrome', { reason: 'folder renamed' });
+            }
+            if (file instanceof TFile) {
+                for (const view of this.getPortalsViews()) {
+                    PortalsActions.updateFileRowOnRename(view, file, oldPath);
+                }
+            }
             if (file instanceof TFolder) {
                 debouncedTreeRefresh();
                 refreshPanelsCoalesced();
@@ -413,12 +425,6 @@ export default class PortalsPlugin extends Plugin {
             //3. Trash logic
             void this.refreshTrashIfActive();
 
-            // 4. Hidden items logic (file and folder)
-            if (this.settings.hiddenItems[oldPath]) {
-                this.settings.hiddenItems[file.path] = true;
-                delete this.settings.hiddenItems[oldPath];
-                void this.saveData(this.settings);
-            }
         }));
 
 

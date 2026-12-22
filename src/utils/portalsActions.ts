@@ -388,11 +388,6 @@ export class PortalsActions {
                 new Notice('Cannot move the vault root');
                 continue;
             }
-            if (item instanceof TFolder && isProtectedPortalFolderPath(item.path, plugin.settings.spaces)) {
-                new Notice(`Cannot move portal folder "${item.name}"`);
-                continue;
-            }
-
             if (item instanceof TFolder) {
                 const destination = targetFolder.path;
                 if (destination === item.path || destination.startsWith(item.path + '/')) {
@@ -760,10 +755,6 @@ export class PortalsActions {
             new Notice('Cannot rename the vault root');
             return;
         }
-        if (isProtectedPortalFolderPath(folder.path, plugin.settings.spaces)) {
-            new Notice('Cannot rename a portal folder');
-            return;
-        }
         const nameSpan = summaryEl.querySelector('.portals-item-name') as HTMLElement;
         if (!nameSpan) return;
 
@@ -824,29 +815,53 @@ export class PortalsActions {
     }
 
     // Vault‑rename event handler
-    static handleRename(_app: App, plugin: PortalsPlugin, view: PortalsView,file: TAbstractFile, oldPath: string): void {
+    // Migrate settings keyed by vault paths when a file or folder is renamed.
+    // Runs from the plugin-level vault listener, so it also works when no
+    // PortalsView leaf is open. Returns true when the tab bar/chrome needs a
+    // refresh (folder portals, their tab order, selection or tab icons/colours).
+    static migrateSettingsOnRename(plugin: PortalsPlugin, file: TAbstractFile, oldPath: string): boolean {
+        let settingsChanged = false;
+        let chromeChanged = false;
+
         if (plugin.settings.customIcons[oldPath]) {
-            const icon = plugin.settings.customIcons[oldPath];
-            plugin.settings.customIcons[file.path] = icon;
+            plugin.settings.customIcons[file.path] = plugin.settings.customIcons[oldPath];
             delete plugin.settings.customIcons[oldPath];
-            void plugin.saveData(plugin.settings);
+            settingsChanged = true;
+            if (file instanceof TFolder) chromeChanged = true;
         }
         if (plugin.settings.customColors[oldPath]) {
-            const color = plugin.settings.customColors[oldPath];
-            plugin.settings.customColors[file.path] = color;
+            plugin.settings.customColors[file.path] = plugin.settings.customColors[oldPath];
             delete plugin.settings.customColors[oldPath];
-            void plugin.saveData(plugin.settings);
+            settingsChanged = true;
+            if (file instanceof TFolder) chromeChanged = true;
+        }
+
+        // Hidden items are keyed by path. A renamed folder carries its hidden
+        // descendants with it; a file only needs its exact key updated.
+        for (const key of Object.keys(plugin.settings.hiddenItems)) {
+            const next = file instanceof TFolder
+                ? renameFolderPath(key, oldPath, file.path)
+                : (key === oldPath ? file.path : key);
+            if (next === key) continue;
+            const hiddenValue = plugin.settings.hiddenItems[key];
+            if (hiddenValue === undefined) continue;
+            plugin.settings.hiddenItems[next] = hiddenValue;
+            delete plugin.settings.hiddenItems[key];
+            settingsChanged = true;
         }
 
         if (file instanceof TFolder) {
             const newPath = file.path;
-            const migrateKeyedRecord = (record: Record<string, unknown>) => {
+            const migrateKeyedRecord = (record: Record<string, unknown>): boolean => {
+                let changed = false;
                 for (const key of Object.keys(record)) {
                     const next = renameFolderKey(key, oldPath, newPath);
                     if (next === key) continue;
                     record[next] = record[key];
                     delete record[key];
+                    changed = true;
                 }
+                return changed;
             };
 
             // Update every folder portal path, including portals nested inside
@@ -854,34 +869,69 @@ export class PortalsActions {
             // its displayName, icon, colour, stack and quick-tab metadata.
             for (const space of plugin.settings.spaces) {
                 if (space.type !== 'folder') continue;
-                space.path = renameFolderPath(space.path, oldPath, newPath);
+                const next = renameFolderPath(space.path, oldPath, newPath);
+                if (next === space.path) continue;
+                space.path = next;
+                settingsChanged = true;
+                chromeChanged = true;
             }
             const selected = plugin.settings.selectedSpace;
             if (selected?.type === 'folder') {
-                selected.path = renameFolderPath(selected.path, oldPath, newPath);
+                const next = renameFolderPath(selected.path, oldPath, newPath);
+                if (next !== selected.path) {
+                    selected.path = next;
+                    settingsChanged = true;
+                    chromeChanged = true;
+                }
             }
-            plugin.settings.openFolders = plugin.settings.openFolders
+            const previous = plugin.settings.previousSelectedSpace;
+            if (previous?.type === 'folder') {
+                const next = renameFolderPath(previous.path, oldPath, newPath);
+                if (next !== previous.path) {
+                    previous.path = next;
+                    settingsChanged = true;
+                }
+            }
+            const nextOpenFolders = plugin.settings.openFolders
                 .map(path => renameFolderPath(path, oldPath, newPath));
+            if (nextOpenFolders.some((path, index) => path !== plugin.settings.openFolders[index])) {
+                plugin.settings.openFolders = nextOpenFolders;
+                settingsChanged = true;
+            }
+            const nextTabBarOrder = plugin.settings.tabBarOrder
+                .map(entry => renameFolderKey(entry, oldPath, newPath));
+            if (nextTabBarOrder.some((entry, index) => entry !== plugin.settings.tabBarOrder[index])) {
+                plugin.settings.tabBarOrder = nextTabBarOrder;
+                settingsChanged = true;
+                chromeChanged = true;
+            }
 
             // Keep tab order and all path-keyed preferences attached to the
             // renamed portal(s), including tab-scoped `folder:<path>` keys.
-            plugin.settings.tabBarOrder = plugin.settings.tabBarOrder
-                .map(entry => renameFolderKey(entry, oldPath, newPath));
-            migrateKeyedRecord(plugin.settings.customTreeOrder as Record<string, unknown>);
-            migrateKeyedRecord(plugin.settings.customIcons as Record<string, unknown>);
-            migrateKeyedRecord(plugin.settings.customColors as Record<string, unknown>);
-            migrateKeyedRecord(plugin.settings.sectionOrders as Record<string, unknown>);
-            migrateKeyedRecord(plugin.settings.sectionManualFolds as Record<string, unknown>);
-            migrateKeyedRecord(plugin.settings.spaceSectionPrefs as Record<string, unknown>);
+            const customIconsChanged = migrateKeyedRecord(plugin.settings.customIcons as Record<string, unknown>);
+            const customColorsChanged = migrateKeyedRecord(plugin.settings.customColors as Record<string, unknown>);
+            const customTreeOrderChanged = migrateKeyedRecord(plugin.settings.customTreeOrder as Record<string, unknown>);
+            const sectionOrdersChanged = migrateKeyedRecord(plugin.settings.sectionOrders as Record<string, unknown>);
+            const sectionManualFoldsChanged = migrateKeyedRecord(plugin.settings.sectionManualFolds as Record<string, unknown>);
+            const spaceSectionPrefsChanged = migrateKeyedRecord(plugin.settings.spaceSectionPrefs as Record<string, unknown>);
+            if (customIconsChanged || customColorsChanged) chromeChanged = true;
+            settingsChanged = settingsChanged
+                || customIconsChanged
+                || customColorsChanged
+                || customTreeOrderChanged
+                || sectionOrdersChanged
+                || sectionManualFoldsChanged
+                || spaceSectionPrefsChanged;
+        }
 
+        if (settingsChanged) {
             void plugin.saveData(plugin.settings);
-            return;
         }
+        return chromeChanged;
+    }
 
-        if (!(file instanceof TFile)) {
-            return;
-        }
-
+    // In-place update for an already-rendered file row after a same-folder rename.
+    static updateFileRowOnRename(view: PortalsView, file: TFile, oldPath: string): void {
         const oldDir = oldPath.substring(0, oldPath.lastIndexOf('/'));
         const newDir = file.parent?.path || '';
         if (oldDir !== newDir) {

@@ -146,7 +146,7 @@ migration for legacy `folder:///` keys. No Obsidian runtime needed.
 |---|---|---|
 | `joinVaultPath` | `""` and `"/"` both act as vault root; relative folders join normally | `//note.md` and `//Folder/note.md` paths |
 | `buildSpaceSectionKey` | root space yields `folder:/` and `folder:/Portals`; normal spaces stay unchanged | `folder:///` section keys being written again |
-| `isProtectedPortalFolderPath` | root, portal folders, and ancestors of portal folders are protected; siblings are not | deleting/renaming a folder and stranding a portal |
+| `isProtectedPortalFolderPath` | root, portal folders, and ancestors of portal folders are protected; siblings are not | deleting/hiding a folder and stranding a portal |
 | legacy key normalization | collapses leading double slashes after the type prefix; canonical keys unchanged | repeated migration or corrupting normal keys |
 | section key migration | moves and merges `sectionOrders` and `sectionManualFolds`; second run is a no-op | losing saved root section order |
 

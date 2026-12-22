@@ -217,12 +217,10 @@ export class ContextMenuFactory {
                 .setIcon('copy')
                 .onClick(() => PortalsActions.duplicateFolder(view.app, view.plugin, view, folder)));
 
-            if (!protectedPortalFolder) {
-                menu.addItem(item => item
-                    .setTitle('Rename')
-                    .setIcon('pencil')
-                    .onClick(() => PortalsActions.startRenameFolder(view.app, view.plugin, view, folder, summaryEl)));
-            }
+            menu.addItem(item => item
+                .setTitle('Rename')
+                .setIcon('pencil')
+                .onClick(() => PortalsActions.startRenameFolder(view.app, view.plugin, view, folder, summaryEl)));
         }
 
         // Hide conditional to portal forming folder

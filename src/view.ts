@@ -1009,22 +1009,26 @@ export class PortalsView extends ItemView {
         this.multiSelectToolbar = toolbar;
 
         if (!hasTagKeys && !hasProtectedFolderKeys) {
-            // Add buttons (same as before)
             const deleteBtn = toolbar.createEl('button', { cls: 'clickable-icon' });
             this.attachTooltip(deleteBtn, 'Delete selected');
             this.plugin.renderPluginIcon(deleteBtn, 'trash');
             deleteBtn.addClass('portals-delete-btn-warn');
             deleteBtn.addEventListener('click', () => { void PortalsActions.deleteSelectedItems(this.app, this.plugin, this); });
 
-            const moveBtn = toolbar.createEl('button', { cls: 'clickable-icon' });
-            this.attachTooltip(moveBtn, 'Move selected');
-            this.plugin.renderPluginIcon(moveBtn, 'arrow-square-out');
-            moveBtn.addEventListener('click', () => { void PortalsActions.moveSelectedItemsToFolder(this.app, this.plugin, this); });
-
             const folderBtn = toolbar.createEl('button', { cls: 'clickable-icon' });
             this.attachTooltip(folderBtn, 'Create folder from selected');
             this.plugin.renderPluginIcon(folderBtn, 'folder-plus');
             folderBtn.addEventListener('click', () => { void PortalsActions.createFolderFromSelected(this.app, this.plugin, this); });
+        }
+
+        // Moving a portal folder (or its ancestor) is allowed: the rename
+        // migration rewrites portal paths and path-keyed preferences.
+        const canMoveSelection = !hasTagKeys && selectedKeys.some(key => key !== '/');
+        if (canMoveSelection) {
+            const moveBtn = toolbar.createEl('button', { cls: 'clickable-icon' });
+            this.attachTooltip(moveBtn, 'Move selected');
+            this.plugin.renderPluginIcon(moveBtn, 'arrow-square-out');
+            moveBtn.addEventListener('click', () => { void PortalsActions.moveSelectedItemsToFolder(this.app, this.plugin, this); });
         }
 
         // Reset colors button
@@ -1411,10 +1415,6 @@ export class PortalsView extends ItemView {
             if (!this.renaming){
                 this.refreshRecentTab();
             }
-        }));
-
-        this.registerEvent(this.app.vault.on('rename', (file, oldPath) => {
-            PortalsActions.handleRename(this.app, this.plugin, this, file, oldPath);
         }));
 
         this.registerDomEvent(activeDocument, 'keydown', (e: KeyboardEvent) => {

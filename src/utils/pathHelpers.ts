@@ -50,9 +50,9 @@ export function renameFolderKey(key: string, oldPath: string, newPath: string): 
 }
 
 /**
- * True when deleting/renaming this folder would break a folder portal: either
- * the folder itself is a portal or it contains a configured portal folder.
- * The vault root "/" is always protected.
+ * True when this folder is protected from deletion/hiding because it is a
+ * folder portal or contains a configured portal folder. The vault root "/" is
+ * always protected. Renaming and moving are migrated automatically.
  */
 export function isProtectedPortalFolderPath(
     folderPath: string,
