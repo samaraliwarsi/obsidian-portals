@@ -5294,11 +5294,19 @@ input.portals-inline-rename:hover {
 .portals-sortable-dragging {
     position: relative;
     z-index: 2;
-    box-shadow: 0 0 0 1px var(--interactive-accent), 0 3px 10px rgba(0, 0, 0, 0.25);
+    /* Side-tab styles set box-shadow: none and transparent backgrounds later
+       in the stylesheet, so the grabbed look has to outrank them. */
+    box-shadow: 0 0 0 1px var(--interactive-accent), 0 3px 10px rgba(0, 0, 0, 0.25) !important;
+    background-color: var(--background-modifier-hover) !important;
     border-radius: 4px;
 }
 
+.portals-sortable-grabbed {
+    opacity: 0.8 !important;
+}
+
 .portals-sortable-dragging {
+    opacity: 0.65 !important;
     cursor: grabbing;
 }
 

@@ -104,6 +104,9 @@ export function renderSideTabs(container: HTMLElement, plugin: PortalsPlugin, op
         touchStartThreshold: 5,
         scrollSensitivity: 30,
         direction: 'horizontal',
+        // The side panel strip lives under app-level touch handlers in mobile
+        // non-Native mode; observe the owner window so those cannot swallow it.
+        windowStart: true,
         draggable: '.portals-split-tab',
         swapThreshold: 0.5,
         invertSwap: true,
