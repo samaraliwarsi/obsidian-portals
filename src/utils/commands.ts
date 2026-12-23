@@ -102,7 +102,7 @@ export function registerAllCommands (plugin: PortalsPlugin) {
         id: 'open-guide',
         name: 'Open guide',
         callback: () => {
-            window.open(getGuideUrl(), '_blank');
+            activeWindow.open(getGuideUrl(), '_blank');
         },
     });
 

@@ -33,6 +33,8 @@ export class FilePropertyValuePopover {
     private resizeObserver!: ResizeObserver;
     private scrollHandler!: (e: Event) => void;
     private readonly overlayLayer = { close: () => this.destroy() };
+    private readonly doc: Document;
+    private readonly win: Window;
 
     constructor(
         private anchor: HTMLElement,
@@ -46,9 +48,11 @@ export class FilePropertyValuePopover {
             FilePropertyValuePopover.activePopover.destroy();
         }
         FilePropertyValuePopover.activePopover = this;
-        overlayStack.push(this.overlayLayer);
+        this.doc = this.anchor.doc;
+        this.win = this.anchor.win;
+        overlayStack.push(this.overlayLayer, this.doc);
 
-        this.popover = activeDocument.body.createDiv('portals-search-popover');
+        this.popover = this.doc.body.createDiv('portals-search-popover');
         this.popover.setCssStyles({
             width: options.width ?? definition.width ?? 'min(420px, calc(100vw - 24px))',
             maxWidth: 'none',
@@ -134,10 +138,10 @@ export class FilePropertyValuePopover {
 
         const popoverRect = this.popover.getBoundingClientRect();
         const anchorRect = this.anchor.getBoundingClientRect();
-        const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-        const viewportWidth = window.visualViewport ? window.visualViewport.width : window.innerWidth;
-        const viewportTop = window.visualViewport ? window.visualViewport.offsetTop : 0;
-        const viewportLeft = window.visualViewport ? window.visualViewport.offsetLeft : 0;
+        const viewportHeight = this.win.visualViewport ? this.win.visualViewport.height : this.win.innerHeight;
+        const viewportWidth = this.win.visualViewport ? this.win.visualViewport.width : this.win.innerWidth;
+        const viewportTop = this.win.visualViewport ? this.win.visualViewport.offsetTop : 0;
+        const viewportLeft = this.win.visualViewport ? this.win.visualViewport.offsetLeft : 0;
         const gap = 4;
 
         let top: number;
@@ -178,24 +182,24 @@ export class FilePropertyValuePopover {
                 this.destroy();
             }
         };
-        window.setTimeout(() => {
+        this.win.setTimeout(() => {
             if (!this.destroyed) {
-                activeDocument.addEventListener('mousedown', this.clickOutsideHandler, { capture: true });
+                this.doc.addEventListener('mousedown', this.clickOutsideHandler, { capture: true });
             }
         }, 10);
 
         this.scrollHandler = (e: Event) => {
             if (!this.popover.contains(e.target as Node)) this.destroy();
         };
-        activeDocument.addEventListener('scroll', this.scrollHandler, { capture: true });
+        this.doc.addEventListener('scroll', this.scrollHandler, { capture: true });
 
         this.resizeHandler = () => this.position();
-        window.addEventListener('resize', this.resizeHandler);
-        if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', this.resizeHandler);
+        this.win.addEventListener('resize', this.resizeHandler);
+        if (this.win.visualViewport) {
+            this.win.visualViewport.addEventListener('resize', this.resizeHandler);
         }
 
-        this.resizeObserver = new ResizeObserver(() => this.position());
+        this.resizeObserver = new (this.win as Window & typeof globalThis).ResizeObserver(() => this.position());
         this.resizeObserver.observe(this.anchor);
         if (this.anchor.parentElement) this.resizeObserver.observe(this.anchor.parentElement);
     }
@@ -204,11 +208,11 @@ export class FilePropertyValuePopover {
         if (this.destroyed) return;
         this.destroyed = true;
         overlayStack.remove(this.overlayLayer);
-        activeDocument.removeEventListener('mousedown', this.clickOutsideHandler, { capture: true });
-        activeDocument.removeEventListener('scroll', this.scrollHandler, { capture: true });
-        window.removeEventListener('resize', this.resizeHandler);
-        if (window.visualViewport) {
-            window.visualViewport.removeEventListener('resize', this.resizeHandler);
+        this.doc.removeEventListener('mousedown', this.clickOutsideHandler, { capture: true });
+        this.doc.removeEventListener('scroll', this.scrollHandler, { capture: true });
+        this.win.removeEventListener('resize', this.resizeHandler);
+        if (this.win.visualViewport) {
+            this.win.visualViewport.removeEventListener('resize', this.resizeHandler);
         }
         this.resizeObserver?.disconnect();
         this.popover.remove();

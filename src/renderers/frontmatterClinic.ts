@@ -113,7 +113,7 @@ export class FrontmatterClinicRenderer {
         // descendant; the bus coalesces those into one panel invalidate.
         this.plugin.renderBus.invalidate('panel', { tabId: 'properties', afterMs: 250, reason: 'clinic metadata changed' });
     }
-    public openFrontmatterModal(files: TFile[]): void {
+    public openFrontmatterModal(files: TFile[], doc?: Document): void {
         this.fmModalOpen = true;
         this.deferredRefresh = false;
 
@@ -124,7 +124,7 @@ export class FrontmatterClinicRenderer {
                 this.requestClinicRender('clinic modal closed');
             }
         }
-        const modal = new FrontmatterPopup(this.app, this.plugin, this.view, files, onClose);
+        const modal = new FrontmatterPopup(this.app, this.plugin, this.view, files, onClose, doc ?? this.doc);
         modal.open();
     }
 
@@ -238,6 +238,10 @@ export class FrontmatterClinicRenderer {
         this.plugin = plugin;
         this.container = container;
         this.view = view;
+    }
+
+    private get doc(): Document {
+        return this.container.doc;
     }
 
     private isFilePropertyFilter(filter?: Pick<ClinicFilter, 'fileProperty'>): boolean {
@@ -655,7 +659,7 @@ export class FrontmatterClinicRenderer {
                 this._escapeHandler = (e: KeyboardEvent) => {
                     if (e.key !== 'Escape') return;
                     if (this.clinicSelectedPaths.size === 0) return;
-                    const activeEl = activeDocument.activeElement;
+                    const activeEl = this.doc.activeElement;
                     if (activeEl instanceof HTMLElement &&
                         activeEl.closest('.modal-container, .modal, .prompt')
                     ) return;
@@ -666,7 +670,7 @@ export class FrontmatterClinicRenderer {
                     this.view.rangeSelectionAnchor = null;
                     this.updateClinicToolbar();
                 };
-                activeDocument.addEventListener('keydown', this._escapeHandler);
+                this.doc.addEventListener('keydown', this._escapeHandler);
             }
 
             if (!this.plugin.settings.hideFilteredCount && hasFiles) {
@@ -1093,7 +1097,7 @@ export class FrontmatterClinicRenderer {
             this.frontmatterChangedRef = null;
         }
         if (this._escapeHandler) {
-            activeDocument.removeEventListener('keydown', this._escapeHandler);
+            this.doc.removeEventListener('keydown', this._escapeHandler);
             this._escapeHandler = null;
         }
     }

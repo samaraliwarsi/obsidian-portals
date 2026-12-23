@@ -244,7 +244,7 @@ async function renderPanelContent(
     activePanelTab.set(contentEl, tabId);
     const saved = store.get(tabId);
     if (saved && saved.value > 0) {
-        window.requestAnimationFrame(() => restorePanelScroll(contentEl, saved));
+        contentEl.win.requestAnimationFrame(() => restorePanelScroll(contentEl, saved));
     }
 }
 

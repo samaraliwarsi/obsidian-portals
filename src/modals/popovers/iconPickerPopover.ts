@@ -6,6 +6,8 @@ import { overlayStack } from '../overlayStack';
 export class IconPickerPopover {
     private popover: HTMLElement;
     private readonly overlayLayer = { close: () => this.destroy() };
+    private readonly doc: Document;
+    private readonly win: Window;
     private input!: HTMLInputElement;
     private grid!: HTMLElement;
     private tabContainer!: HTMLElement;
@@ -26,8 +28,10 @@ export class IconPickerPopover {
         private parent: HTMLElement,
         private onSelect: (iconKey: string) => void
     ) {
-        this.popover = activeDocument.body.createDiv('portals-icopop');
-        overlayStack.push(this.overlayLayer);
+        this.doc = this.anchor.doc;
+        this.win = this.anchor.win;
+        this.popover = this.doc.body.createDiv('portals-icopop');
+        overlayStack.push(this.overlayLayer, this.doc);
         this.popover.addClass('portals-inline-icon-popover');
         this.buildUI();
         this.position();
@@ -107,7 +111,7 @@ export class IconPickerPopover {
             return;
         }
 
-        const frag = createFragment();
+        const frag = this.doc.createDocumentFragment();
         for (const name of toRender) {
             const iconEl = createDiv({ cls: 'portals-icopop-item' });
             provider.renderIcon(iconEl, name);
@@ -148,7 +152,7 @@ export class IconPickerPopover {
             return;
         }
 
-        const frag = createFragment();
+        const frag = this.doc.createDocumentFragment();
         for (const fav of filtered) {
             const iconEl = createDiv({ cls: 'portals-icopop-item' });
             if (fav.library === 'emoji') {
@@ -181,7 +185,7 @@ export class IconPickerPopover {
             return;
         }
 
-        const frag = createFragment();
+        const frag = this.doc.createDocumentFragment();
         for (const entry of toRender) {
             const iconEl = createDiv({ cls: 'portals-icopop-item portals-emoji-icon', text: entry.char });
             iconEl.setAttribute('title', entry.name);
@@ -222,8 +226,8 @@ export class IconPickerPopover {
         const popoverRect = this.popover.getBoundingClientRect();
 
         // USE VISUAL VIEWPORT (Accounts for mobile keyboard)
-        const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-        const viewportWidth = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+        const viewportHeight = this.win.visualViewport ? this.win.visualViewport.height : this.win.innerHeight;
+        const viewportWidth = this.win.visualViewport ? this.win.visualViewport.width : this.win.innerWidth;
 
         let top = 0;
         let left = 0;
@@ -280,16 +284,16 @@ export class IconPickerPopover {
         };
         
         // 10ms delay prevents the CURRENT click from instantly closing the popover
-        window.setTimeout(() => {
+        this.win.setTimeout(() => {
             if (!this.destroyed) {
-                activeDocument.addEventListener('mousedown', this.clickOutsideHandler, { capture: true });
+                this.doc.addEventListener('mousedown', this.clickOutsideHandler, { capture: true });
             }
         }, 10);
 
         this.keyHandler = (e: KeyboardEvent) => {
             if (e.key === 'Escape') this.destroy();
         };
-        activeDocument.addEventListener('keydown', this.keyHandler);
+        this.doc.addEventListener('keydown', this.keyHandler);
 
         this.scrollHandler = (e: Event) => {
             if (!this.popover.contains(e.target as Node)) {
@@ -300,12 +304,12 @@ export class IconPickerPopover {
         
         // Listen for window resizes
         this.resizeHandler = () => this.position();
-        window.addEventListener('resize', this.resizeHandler);
+        this.win.addEventListener('resize', this.resizeHandler);
         // listen for mobile keyboard open and close
-        if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', this.resizeHandler);
+        if (this.win.visualViewport) {
+            this.win.visualViewport.addEventListener('resize', this.resizeHandler);
         }
-        this.resizeObserver = new ResizeObserver(() => this.position());
+        this.resizeObserver = new (this.win as Window & typeof globalThis).ResizeObserver(() => this.position());
         this.resizeObserver.observe(this.anchor);
         this.resizeObserver.observe(this.parent);
 
@@ -316,13 +320,13 @@ export class IconPickerPopover {
         this.destroyed = true;
         overlayStack.remove(this.overlayLayer);
         
-        activeDocument.removeEventListener('mousedown', this.clickOutsideHandler, { capture: true });
-        activeDocument.removeEventListener('keydown', this.keyHandler);
+        this.doc.removeEventListener('mousedown', this.clickOutsideHandler, { capture: true });
+        this.doc.removeEventListener('keydown', this.keyHandler);
         this.parent.removeEventListener('scroll', this.scrollHandler, { capture: true });
 
-        window.removeEventListener('resize', this.resizeHandler);
-        if (window.visualViewport) {
-            window.visualViewport.removeEventListener('resize', this.resizeHandler);
+        this.win.removeEventListener('resize', this.resizeHandler);
+        if (this.win.visualViewport) {
+            this.win.visualViewport.removeEventListener('resize', this.resizeHandler);
         }
         if (this.resizeObserver) {
             this.resizeObserver.disconnect();

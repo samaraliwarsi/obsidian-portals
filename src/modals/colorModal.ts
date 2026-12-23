@@ -39,6 +39,7 @@ export class ColorPickerModal extends PortalsModal {
         super(app, {
             containerClass: 'portals-cm-modal bulk-color-modal',
             backdropClass: 'portals-cm-backdrop',
+            doc: targetElement.doc,
         });
         this.plugin = plugin;
         this.onSave = onSave;
@@ -231,7 +232,7 @@ export class ColorPickerModal extends PortalsModal {
                 const parsed = parseColorValue(this.paletteColors[i]!);
                 const hex = parsed?.hex ?? this.paletteColors[i]!;
                 hiddenColorInput.value = hex;
-                hiddenColorInput.dispatchEvent(new Event('input', { bubbles: true }));
+                hiddenColorInput.dispatchEvent(new (hiddenColorInput.win as typeof window).Event('input', { bubbles: true }));
             });
             swatch.addEventListener('contextmenu', (e) => {
                 e.preventDefault();

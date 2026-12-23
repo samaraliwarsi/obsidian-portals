@@ -8,10 +8,11 @@ export class SidePortalModal extends PortalsModal {
     private selectedLeft: Set<string>;
     private selectedRight: Set<string>;
 
-    constructor(app: App, plugin: PortalsPlugin, onSave: (left: string[], right: string[]) => void) {
+    constructor(app: App, plugin: PortalsPlugin, onSave: (left: string[], right: string[]) => void, doc?: Document) {
         super(app, {
             containerClass: 'portals-sp-container portals-modal',
             backdropClass: 'portals-sp-backdrop',
+            doc,
         });
         this.plugin = plugin;
         this.onSave = onSave;

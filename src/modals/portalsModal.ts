@@ -8,6 +8,8 @@ export interface PortalsModalOptions {
     closeOnBackdrop?: boolean;
     /** May open above another PortalsModal (e.g. a confirm dialog raised from one). */
     nested?: boolean;
+    /** Owning document for the surface (defaults to activeDocument). */
+    doc?: Document;
 }
 
 // Base for the modals that are not Obsidian `Modal`s (those are unusable when a
@@ -31,9 +33,14 @@ export abstract class PortalsModal implements OverlayLayer {
     protected root!: HTMLElement;
     protected backdrop!: HTMLElement;
     protected container!: HTMLElement;
+    protected readonly doc: Document;
+    protected readonly win: Window;
     private opened = false;
 
-    protected constructor(protected readonly app: App, private readonly options: PortalsModalOptions) {}
+    protected constructor(protected readonly app: App, private readonly options: PortalsModalOptions) {
+        this.doc = options.doc ?? activeDocument;
+        this.win = this.doc.win;
+    }
 
     public get isOpen(): boolean {
         return this.opened;
@@ -60,7 +67,7 @@ export abstract class PortalsModal implements OverlayLayer {
         PortalsModal.openStack.push(this);
 
         this.opened = true;
-        this.root = activeDocument.body.createDiv({ cls: this.options.rootClass ?? 'portals-modal-root' });
+        this.root = this.doc.body.createDiv({ cls: this.options.rootClass ?? 'portals-modal-root' });
 
         this.backdrop = this.root.createDiv({ cls: this.options.backdropClass ?? 'portals-modal-backdrop' });
         if (this.options.closeOnBackdrop !== false) {
@@ -71,7 +78,7 @@ export abstract class PortalsModal implements OverlayLayer {
         this.container.addEventListener('click', (e) => e.stopPropagation());
 
         this.buildContent(this.container);
-        overlayStack.push(this);
+        overlayStack.push(this, this.doc);
     }
 
     public close(): void {

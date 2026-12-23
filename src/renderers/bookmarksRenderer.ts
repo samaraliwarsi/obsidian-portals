@@ -89,7 +89,7 @@ export class BookmarksRenderer {
                         .setIcon('trash')
                         .onClick(() => this.deleteBookmarkItem(item, usePublic, this.refresh))
                     );
-                    menu.showAtPosition({ x: e.clientX, y: e.clientY });
+                    menu.showAtPosition({ x: e.clientX, y: e.clientY }, e.doc);
                 });
 
                 const childrenContainer = details.createDiv({ cls: 'folder-children' });
@@ -120,7 +120,7 @@ export class BookmarksRenderer {
                     e.stopPropagation();
                     if (item.type === 'url' || item.url) {
                         const url = item.url || item.path;
-                        if (url) window.open(url, '_blank');
+                        if (url) fileEl.win.open(url, '_blank');
                     } else if (item.type === 'file' || item.path) {
                         if (item.path) {
                             const file = this.app.vault.getAbstractFileByPath(item.path);
@@ -158,7 +158,7 @@ export class BookmarksRenderer {
                         .setIcon('trash')
                         .onClick(() => this.deleteBookmarkItem(item, usePublic, this.refresh))
                     );
-                    menu.showAtPosition({ x: e.clientX, y: e.clientY });
+                    menu.showAtPosition({ x: e.clientX, y: e.clientY }, e.doc);
                 });
 
                 fileEl.addEventListener('mouseup', (e: MouseEvent) => {

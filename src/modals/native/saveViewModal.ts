@@ -29,7 +29,7 @@ export class SaveViewModal extends Modal {
             cls: 'portals-saveview-input'
         });
 
-        window.setTimeout(() => input.focus(), 50);
+        contentEl.win.setTimeout(() => input.focus(), 50);
 
         const btnDiv = contentEl.createDiv({ cls: 'modal-button-container' });
 

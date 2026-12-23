@@ -122,7 +122,7 @@ export class FolderTreeRenderer {
 
         summary.addEventListener('click', () => {
             // After the default action has flipped the row.
-            window.requestAnimationFrame(() => {
+            this.view.win.requestAnimationFrame(() => {
                 const path = folder.path;
                 let openFolders = this.plugin.settings.openFolders;
                 if (details.open) {

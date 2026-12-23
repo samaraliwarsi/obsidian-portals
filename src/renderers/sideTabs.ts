@@ -91,7 +91,7 @@ export function renderSideTabs(container: HTMLElement, plugin: PortalsPlugin, op
 
     const active = container.querySelector<HTMLElement>('.portals-split-tab.is-active');
     if (active) {
-        window.setTimeout(() => active.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' }), 0);
+        active.win.setTimeout(() => active.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' }), 0);
     }
 
     if (options.tabs.length <= 1) return null;

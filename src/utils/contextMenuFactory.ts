@@ -91,7 +91,7 @@ export class ContextMenuFactory {
                 if ((view.plugin.settings.activeSplitTab === 'properties' || view.plugin.settings.alternateActiveTab === 'properties') && view.clinicRenderer) {
                     view.clinicRenderer.openFrontmatterModal([file]);
                 } else {
-                    new FrontmatterPopup(view.app, view.plugin, view, [file]).open()
+                    new FrontmatterPopup(view.app, view.plugin, view, [file], undefined, event.doc).open()
                 }
             }));
 
@@ -187,7 +187,7 @@ export class ContextMenuFactory {
         const ownItems = new Set(getMenuItems(menu));
         view.app.workspace.trigger('file-menu', menu, file, 'file-explorer');
         removeNativeMenuDuplicates(menu, ownItems, isInMainTree);
-        menu.showAtPosition({ x: event.clientX, y: event.clientY });
+        menu.showAtPosition({ x: event.clientX, y: event.clientY }, event.doc);
     }
 
     /**
@@ -313,7 +313,7 @@ export class ContextMenuFactory {
         const ownItems = new Set(getMenuItems(menu));
         view.app.workspace.trigger('file-menu', menu, folder, 'file-explorer');
         removeNativeMenuDuplicates(menu, ownItems, folder.path !== '/');
-        menu.showAtPosition({ x: event.clientX, y: event.clientY });
+        menu.showAtPosition({ x: event.clientX, y: event.clientY }, event.doc);
     }
 
     /**
@@ -329,14 +329,14 @@ export class ContextMenuFactory {
         menu.addItem(item => item
             .setTitle('Set quick tab number…')
             .setIcon('hashtag')
-            .onClick(() => new SetQuickTabNumberModal(view.app, view.plugin, space).open()));
+            .onClick(() => new SetQuickTabNumberModal(view.app, view.plugin, space, undefined, view.containerEl.doc).open()));
 
         menu.addSeparator();
 
         menu.addItem(item => item
             .setTitle('Rename portal')
             .setIcon('pencil')
-            .onClick(() => view.renamePortal(space)));
+            .onClick(() => view.renamePortal(space, event.doc)));
 
         if (space.displayName) {
             menu.addItem(item => item
@@ -377,7 +377,8 @@ export class ContextMenuFactory {
                 .setTitle('Set color')
                 .setIcon('palette')
                 .onClick(() => {
-                    const dummyEl = createDiv();
+                    const dummyEl = view.containerEl.createDiv();
+                    dummyEl.remove();
                     new ColorPickerModal(view.app, view.plugin, dummyEl, (color: string) => {
                         view.saveTreeScroll();
                         space.color = color;
@@ -449,7 +450,7 @@ export class ContextMenuFactory {
                 }));
         }
 
-        menu.showAtPosition({ x: event.clientX, y: event.clientY });
+        menu.showAtPosition({ x: event.clientX, y: event.clientY }, event.doc);
     }
 
     /**
@@ -469,7 +470,7 @@ export class ContextMenuFactory {
                 new RenamePortalModal(view.app, stack.name, (newName: string) => {
                     stack.name = newName.trim() || 'Stack';
                     void view.plugin.saveSettings('chrome', { reason: 'tab appearance' });
-                }).open();
+                }, undefined, view.containerEl.doc).open();
             }));
         const stackKey = `stack:${stack.id}`;
         menu.addItem(item => item
@@ -499,7 +500,8 @@ export class ContextMenuFactory {
             .setTitle('Set color')
             .setIcon('palette')
             .onClick(() => {
-                const dummyEl = createDiv();
+                const dummyEl = view.containerEl.createDiv();
+                    dummyEl.remove();
                 new ColorPickerModal(view.app, view.plugin,  dummyEl, (color: string) => {
                     stack.color = color;
                     void view.plugin.saveSettings('chrome', { reason: 'tab appearance' }).then(() => {
@@ -536,7 +538,7 @@ export class ContextMenuFactory {
                 void view.plugin.saveSettings('chrome', { reason: 'tab appearance' });
             }));
 
-        menu.showAtPosition({ x: event.clientX, y: event.clientY });
+        menu.showAtPosition({ x: event.clientX, y: event.clientY }, event.doc);
     }
 
     // Right‑click menu for the main tag portal’s header summary (e.g. “#project”)
@@ -596,7 +598,7 @@ export class ContextMenuFactory {
             }
         }
 
-        menu.showAtPosition({ x: event.clientX, y: event.clientY });
+        menu.showAtPosition({ x: event.clientX, y: event.clientY }, event.doc);
     }
 
     /**
@@ -675,7 +677,7 @@ export class ContextMenuFactory {
             }
         }
 
-        menu.showAtPosition({ x: event.clientX, y: event.clientY });
+        menu.showAtPosition({ x: event.clientX, y: event.clientY }, event.doc);
     }
 
     /**
@@ -771,6 +773,6 @@ export class ContextMenuFactory {
             }
         }
 
-        menu.showAtPosition({ x: event.clientX, y: event.clientY });
+        menu.showAtPosition({ x: event.clientX, y: event.clientY }, event.doc);
     }
 }

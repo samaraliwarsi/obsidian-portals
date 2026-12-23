@@ -309,11 +309,11 @@ export class ContextNotesRenderer {
             }
             this.container.appendChild(cached.element);
             const savedScroll = this.scrollCache.get(targetFile.path);
-            window.requestAnimationFrame(() => {
+            this.container.win.requestAnimationFrame(() => {
                 if (savedScroll !== undefined) {
                     cached.element.scrollTop = savedScroll;
                 }
-                window.requestAnimationFrame(() => {
+                this.container.win.requestAnimationFrame(() => {
                     this.scrollFrozen = false;
                 });
             });
@@ -337,7 +337,7 @@ export class ContextNotesRenderer {
         this._currentRenderToken = null;
 
         if (this.modifyDebounceTimer) {
-            window.clearTimeout(this.modifyDebounceTimer);
+            this.container.win.clearTimeout(this.modifyDebounceTimer);
             this.modifyDebounceTimer = null;
         }
 
@@ -397,7 +397,7 @@ export class ContextNotesRenderer {
             this.container.appendChild(cached.element);
             const savedScroll = this.scrollCache.get(targetFile.path);
             if (savedScroll !== undefined) {
-                window.requestAnimationFrame(() => {
+                this.container.win.requestAnimationFrame(() => {
                     cached.element.scrollTop = savedScroll;
                 });
             }
@@ -470,7 +470,7 @@ export class ContextNotesRenderer {
             };
             noteContainer.addEventListener('click', (e) => {
                 if (e.defaultPrevented || isInteractive(e.target)) return;
-                const selection = activeDocument.getSelection();
+                const selection = this.container.doc.getSelection();
                 if (selection && !selection.isCollapsed) return;
                 let newLeaf: 'tab' | 'split' | false = false;
                 if (e.metaKey || e.ctrlKey) newLeaf = 'tab';
@@ -500,11 +500,11 @@ export class ContextNotesRenderer {
             this.container.appendChild(noteContainer);
             const savedScroll = this.scrollCache.get(targetFile.path);
         
-            window.requestAnimationFrame(() => {
+            this.container.win.requestAnimationFrame(() => {
                 if (savedScroll !== undefined) {
                     noteContainer.scrollTop = savedScroll;
                 }
-                window.requestAnimationFrame(() => {
+                this.container.win.requestAnimationFrame(() => {
                     this.scrollFrozen = false;
                 });
             });
@@ -573,7 +573,7 @@ export class ContextNotesRenderer {
 
         attachToLinks(container);
 
-        this.linkObserver = new MutationObserver((mutations) => {
+        this.linkObserver = new (this.container.win as Window & typeof globalThis).MutationObserver((mutations) => {
             for (const mut of mutations) {
                 if (mut.type === 'childList') {
                     for (const node of Array.from(mut.addedNodes)) {
@@ -740,9 +740,9 @@ export class ContextNotesRenderer {
         const modifyRef = this.app.vault.on('modify', (file) => {
             if (file instanceof TFile && file.path === currentNotePath()) {
                 if (this.modifyDebounceTimer) {
-                    window.clearTimeout(this.modifyDebounceTimer);
+                    this.container.win.clearTimeout(this.modifyDebounceTimer);
                 }
-                this.modifyDebounceTimer = window.setTimeout(() => {
+                this.modifyDebounceTimer = this.container.win.setTimeout(() => {
                     this.invalidateCache(file);
                     void this.render();
                     this.modifyDebounceTimer = null;

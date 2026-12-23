@@ -39,7 +39,7 @@ export class DatePickerModal extends Modal {
         });
         
         // Focus input so pressing Enter works immediately
-        window.setTimeout(() => input.focus(), 50);
+        contentEl.win.setTimeout(() => input.focus(), 50);
 
         // --- SAVE LOGIC ---
         const saveAction = () => {

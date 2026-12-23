@@ -31,7 +31,7 @@ export class TrashRenderer {
     public destroy() {
         this.destroyed = true;
         if (this.refreshTimer) {
-            window.clearTimeout(this.refreshTimer);
+            this.container.win.clearTimeout(this.refreshTimer);
             this.refreshTimer = null;
         }
         this.container.empty();
@@ -70,7 +70,7 @@ export class TrashRenderer {
         if (this.destroyed || id !== this.loadId) return;
 
         // Build the new tree **off‑screen** in a document fragment
-        const fragment = createFragment();
+        const fragment = this.container.doc.createDocumentFragment();
         const newTree = fragment.createDiv({ cls: 'trash-tree' });
 
         this.items = items;
@@ -100,7 +100,7 @@ export class TrashRenderer {
             restoreAllBtn.addEventListener('click', () => { void this.restoreAll(); });
             deleteAllBtn.addEventListener('click', () => {
                 void (async () => {
-                    const confirmed = await ConfirmModal.confirm(this.app, 'Permanently delete all items in trash?');
+                    const confirmed = await ConfirmModal.confirm(this.app, 'Permanently delete all items in trash?', this.container.doc);
                     if (confirmed) void this.deleteAll();
                 })();
             });
@@ -109,8 +109,8 @@ export class TrashRenderer {
     }
 
     public async refresh() {
-        if (this.refreshTimer) window.clearTimeout(this.refreshTimer);
-        this.refreshTimer = window.setTimeout(() => {
+        if (this.refreshTimer) this.container.win.clearTimeout(this.refreshTimer);
+        this.refreshTimer = this.container.win.setTimeout(() => {
             this.refreshTimer = null;
             void this.doRefresh();
         }, 150);
@@ -234,7 +234,7 @@ export class TrashRenderer {
         deleteBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             void (async () => {
-                const confirmed = await ConfirmModal.confirm(this.app, `Permanently delete ${item.basename}?`);
+                const confirmed = await ConfirmModal.confirm(this.app, `Permanently delete ${item.basename}?`, this.container.doc);
                 if (confirmed) {
                     await this.deleteItem(item);
                 }

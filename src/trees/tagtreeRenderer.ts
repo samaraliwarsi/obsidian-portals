@@ -393,7 +393,7 @@ export class TagTreeRenderer {
                 }
 
                 summary.addEventListener('click', () => {
-                    window.requestAnimationFrame(() => {
+                    this.view.win.requestAnimationFrame(() => {
                         let expanded = this.plugin.settings.expandedGroups[tagName] || [];
                         if (groupDetails.open) {
                             if (!expanded.includes(gTag)) expanded = [...expanded, gTag];
@@ -548,7 +548,7 @@ export class TagTreeRenderer {
             TreeEventHelpers.attachIconContextNoteOpener(iconSpan, node.fullPath, this.view);
 
             summary.addEventListener('click', () => {
-                window.requestAnimationFrame(() => {
+                this.view.win.requestAnimationFrame(() => {
                 let expanded = this.plugin.settings.expandedTagHierarchy[tagName] || [];
                 if (details.open) {
                     if (!expanded.includes(node.fullPath)) {
@@ -724,7 +724,7 @@ export class TagTreeRenderer {
             }
 
             summary.addEventListener('click', () => {
-                window.requestAnimationFrame(() => {
+                this.view.win.requestAnimationFrame(() => {
                 let expanded = this.plugin.settings.expandedGroups[tagName] || [];
                 if (groupDetails.open) {
                     if (!expanded.includes(gTag)) expanded = [...expanded, gTag];

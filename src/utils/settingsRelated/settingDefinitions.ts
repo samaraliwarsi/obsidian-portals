@@ -315,7 +315,7 @@ function buildSidePortalPage(tab: SpacesSettingTab): SettingDefinitionItem[] {
                         btn.addEventListener('click', () => {
                             new SidePortalModal(tab.app, tab.plugin, (left, right) => {
                                 void handleSidePortalConfigSave(tab, left, right);
-                            }).open();
+                            }, tab.containerEl.doc).open();
                         });
                     }
                 },
@@ -698,7 +698,8 @@ function buildMaintainPage(tab: SpacesSettingTab): SettingDefinitionItem[] {
                             void (async () => {
                                 const confirmed = await ConfirmModal.confirm(
                                 tab.app, 
-                                "Clear all manual icons and colors for files? This cannot be undone."
+                                "Clear all manual icons and colors for files? This cannot be undone.",
+                                tab.containerEl.doc
                                 );
                                 if (!confirmed) return;
                                 const count = await tab.plugin.clearCustomFileOverrides();
@@ -737,7 +738,7 @@ function buildUtilitiesSection(_tab: SpacesSettingTab): SettingGroupItem[] {
                         btn.addEventListener('click', () => {
                             const leaf = _tab.app.workspace.getLeavesOfType(VIEW_TYPE_PORTALS)[0];
                             const view = leaf?.view instanceof PortalsView ? leaf.view : null;
-                            new AppearanceRulesModal(_tab.app, _tab.plugin, view).open();
+                            new AppearanceRulesModal(_tab.app, _tab.plugin, view, _tab.containerEl.doc).open();
                         });
                     }
         },
@@ -766,7 +767,7 @@ function buildUtilitiesSection(_tab: SpacesSettingTab): SettingGroupItem[] {
             render: (setting) => {
                 setting.controlEl.empty();
                 const btn = setting.controlEl.createEl('button', { text: 'Open guide' });
-                btn.addEventListener('click', () => window.open(getGuideUrl(), '_blank'));
+                btn.addEventListener('click', () => btn.win.open(getGuideUrl(), '_blank'));
             }
         },
         {
@@ -775,7 +776,7 @@ function buildUtilitiesSection(_tab: SpacesSettingTab): SettingGroupItem[] {
             render: (setting) => {
                 setting.controlEl.empty();
                 const btn = setting.controlEl.createEl('button', { text: 'Release notes' });
-                btn.addEventListener('click', () => window.open(getReleaseNotesUrl(), '_blank'));
+                btn.addEventListener('click', () => btn.win.open(getReleaseNotesUrl(), '_blank'));
             }
         }
     ];
@@ -909,7 +910,7 @@ function renderAddPortalButton(setting: Setting, tab: SpacesSettingTab): void {
             const firstPortal = plugin.settings.spaces.length === 1;
             void plugin.saveSettings(firstPortal ? 'all' : 'chrome', { reason: 'portal added from settings' })
                 .then(() => tab.activeTabsRefresher?.());
-        }).open();
+        }, tab.containerEl.doc).open();
     });
 }
 
@@ -1304,7 +1305,7 @@ async function exportSettings(tab: SpacesSettingTab): Promise<void> {
     if (Platform.isDesktop) {
         const blob = new Blob([data], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
-        const a = activeDocument.body.createEl('a', {
+        const a = tab.containerEl.doc.body.createEl('a', {
             attr: { href: url, download: fileName }
         });
         a.hide();
@@ -1332,7 +1333,7 @@ async function exportSettings(tab: SpacesSettingTab): Promise<void> {
 function importSettings(tab: SpacesSettingTab): void {
     const plugin = tab.plugin;
 
-    const input = activeDocument.body.createEl('input', {
+    const input = tab.containerEl.doc.body.createEl('input', {
         attr: { type: 'file', accept: 'application/json' }
     });
     input.hide();

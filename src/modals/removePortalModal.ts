@@ -7,10 +7,11 @@ export class RemovePortalModal extends PortalsModal {
     private plugin: PortalsPlugin;
     private onRemove: (space: SpaceConfig) => void;
 
-    constructor(app: App, plugin: PortalsPlugin, onRemove: (space: SpaceConfig) => void) {
+    constructor(app: App, plugin: PortalsPlugin, onRemove: (space: SpaceConfig) => void, doc?: Document) {
         super(app, {
             containerClass: "portals-remP-container portals-remP-modal",
             backdropClass: "portals-remP-backdrop",
+            doc,
         });
         this.plugin = plugin;
         this.onRemove = onRemove;

@@ -38,7 +38,7 @@ export class JournalRenderer {
     private startProgressTimer = () => {
         if (this.destroyed) return;
         if (this.progressInterval) {
-            window.clearInterval(this.progressInterval);
+            this.view.win.clearInterval(this.progressInterval);
             this.progressInterval = null;
         }
         const startTime = journalState.startTime || Date.now();
@@ -49,14 +49,14 @@ export class JournalRenderer {
                 this.progressBar.setCssProps({ '--progress-width': `${percent}%` });
             }
             if (elapsed >= 30000) {
-                window.clearInterval(this.progressInterval!);
+                this.view.win.clearInterval(this.progressInterval!);
                 this.progressInterval = null;
                 if (this._updateQuoteAndProgress) {
                     this._updateQuoteAndProgress(true).catch(console.error);
                 }
             }
         };
-        this.progressInterval = window.setInterval(updateProgress, 100);
+        this.progressInterval = this.view.win.setInterval(updateProgress, 100);
         updateProgress();
     }
 
@@ -194,7 +194,7 @@ export class JournalRenderer {
         
     private stopRotation() {
         if (this.progressInterval) {
-            window.clearInterval(this.progressInterval);
+            this.view.win.clearInterval(this.progressInterval);
             this.progressInterval = null;
         }
     }
@@ -203,7 +203,7 @@ export class JournalRenderer {
         this.destroyed = true;
         this.stopRotation();        
         if (this.quoteAnimationTimout) {
-            window.clearTimeout(this.quoteAnimationTimout);
+            this.view.win.clearTimeout(this.quoteAnimationTimout);
             this.quoteAnimationTimout = null;
         }
         this.filesWithWrongDelimiters.clear();
@@ -476,11 +476,11 @@ export class JournalRenderer {
                 journalState.startTime = Date.now();
             
                 if (this.quoteAnimationTimout) {
-                    window.clearTimeout(this.quoteAnimationTimout);
+                    this.view.win.clearTimeout(this.quoteAnimationTimout);
                     this.quoteAnimationTimout = null;
                 }
                 quoteDisplay.classList.add('animation');
-                this.quoteAnimationTimout = window.setTimeout(() => {
+                this.quoteAnimationTimout = this.view.win.setTimeout(() => {
                     quoteDisplay.empty();
                     quoteDisplay.createEl('p', { text: quote.text, cls: 'journal-quote-text' });
                     quoteDisplay.createEl('small', { text: `— ${quote.date.toLocaleDateString()}`, cls: 'journal-quote-date' });
@@ -637,7 +637,7 @@ export class JournalRenderer {
             }, { once: true });
         }
         // Start with random mode
-        window.setTimeout(() => {
+        this.view.win.setTimeout(() => {
             if (this.container.isConnected) {
                 void startRotation();
             }

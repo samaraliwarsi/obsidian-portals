@@ -6,10 +6,11 @@ export class RenamePortalModal extends PortalsModal {
     private onSave: (newName: string) => void;
     private onCancel?: () => void;
 
-    constructor(app: App, currentName: string, onSave: (newName: string) => void, onCancel?: () => void) {
+    constructor(app: App, currentName: string, onSave: (newName: string) => void, onCancel?: () => void, doc?: Document) {
         super(app, {
             containerClass: 'portals-rename-modal portals-modal',
             backdropClass: 'portals-rename-backdrop',
+            doc,
         });
         this.currentName = currentName;
         this.onSave = onSave;

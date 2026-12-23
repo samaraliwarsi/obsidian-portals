@@ -114,10 +114,10 @@ export default class PortalsPlugin extends Plugin {
             // The panel was rendered from an empty cache before this point.
             this.refreshSidePortal('reminders');
             this.refreshAltRightPanelContent('reminders');
-            window.setTimeout(() => { void this.setupPortalsSidebar(); }, 0);
+            this.app.workspace.containerEl.win.setTimeout(() => { void this.setupPortalsSidebar(); }, 0);
             // auto backup
             if (this.settings.enableAutoBackup) {
-                window.setTimeout(() => {
+                this.app.workspace.containerEl.win.setTimeout(() => {
                     this.performAutoBackup().catch(err => {
                         console.error('Portals: auto backup failed silently', err);
                         new Notice('Portals: Auto backup failed - check console.');
@@ -127,7 +127,7 @@ export default class PortalsPlugin extends Plugin {
             
             // Check for reminders on startup
             if (this.settings.reminderStartupNotification !== 'none') {
-                window.setTimeout(() => {
+                this.app.workspace.containerEl.win.setTimeout(() => {
                     const propName = this.settings.reminderProperty || 'remind_at';
                     let count = 0;
 
@@ -225,8 +225,8 @@ export default class PortalsPlugin extends Plugin {
             // frontmatter edits). Track every pending path instead of closing
             // over only the latest file.
             this.pendingReminderPaths.add(file.path);
-            if (this.reminderRefreshTimer) window.clearTimeout(this.reminderRefreshTimer);
-            this.reminderRefreshTimer = window.setTimeout(() => {
+            if (this.reminderRefreshTimer) this.app.workspace.containerEl.win.clearTimeout(this.reminderRefreshTimer);
+            this.reminderRefreshTimer = this.app.workspace.containerEl.win.setTimeout(() => {
                 this.reminderRefreshTimer = null;
                 
                 const prop = this.settings.reminderProperty || 'remind_at';
@@ -292,7 +292,7 @@ export default class PortalsPlugin extends Plugin {
         // =================================================
         // FOCUS LISTENER
         // =================================================
-        this.registerDomEvent(activeWindow, 'focus', () => {
+        this.registerDomEvent(this.app.workspace.containerEl.win, 'focus', () => {
             this.updateReminderBadge();
         });
 
@@ -307,7 +307,7 @@ export default class PortalsPlugin extends Plugin {
                 debouncedTreeRefresh();
     
                 if (file.extension === 'md') {
-                    window.setTimeout(() => FrontmatterClinicRenderer.updateFileCache(this.app, file), 100);
+                    this.app.workspace.containerEl.win.setTimeout(() => FrontmatterClinicRenderer.updateFileCache(this.app, file), 100);
                     debouncedTreeRefresh();
 
                     // Journal, Context notes and reminders update
@@ -543,20 +543,20 @@ export default class PortalsPlugin extends Plugin {
         FrontmatterClinicRenderer.resetCache();
 
         if (this.reminderRefreshTimer) {
-            window.clearTimeout(this.reminderRefreshTimer);
+            this.app.workspace.containerEl.win.clearTimeout(this.reminderRefreshTimer);
             this.reminderRefreshTimer = null;
         }
         this.pendingReminderPaths.clear();
         if (this.trashRefreshTimer) {
-            window.clearTimeout(this.trashRefreshTimer);
+            this.app.workspace.containerEl.win.clearTimeout(this.trashRefreshTimer);
             this.trashRefreshTimer = null;
         }
         if (this.refreshAltRightPanelTimeout) {
-            window.clearTimeout(this.refreshAltRightPanelTimeout);
+            this.app.workspace.containerEl.win.clearTimeout(this.refreshAltRightPanelTimeout);
             this.refreshAltRightPanelTimeout = null;
         }
         if (this.textSettingRenderTimer) {
-            window.clearTimeout(this.textSettingRenderTimer);
+            this.app.workspace.containerEl.win.clearTimeout(this.textSettingRenderTimer);
             this.textSettingRenderTimer = null;
         }
         if (this.bookmarksListenerRef) {
@@ -893,8 +893,8 @@ export default class PortalsPlugin extends Plugin {
     }
 
     public async refreshTrashIfActive() {
-        if (this.trashRefreshTimer) window.clearTimeout(this.trashRefreshTimer);
-        this.trashRefreshTimer = window.setTimeout(() => {
+        if (this.trashRefreshTimer) this.app.workspace.containerEl.win.clearTimeout(this.trashRefreshTimer);
+        this.trashRefreshTimer = this.app.workspace.containerEl.win.setTimeout(() => {
             this.trashRefreshTimer = null;
             const promises: Promise<void>[] = [];
             // left
@@ -978,9 +978,9 @@ export default class PortalsPlugin extends Plugin {
 
     public refreshAltRightPanelContent(tabId?: string): void {
         if (this.refreshAltRightPanelTimeout) {
-            window.clearTimeout(this.refreshAltRightPanelTimeout);
+            this.app.workspace.containerEl.win.clearTimeout(this.refreshAltRightPanelTimeout);
         }
-        this.refreshAltRightPanelTimeout = window.setTimeout(() => {
+        this.refreshAltRightPanelTimeout = this.app.workspace.containerEl.win.setTimeout(() => {
             this.refreshAltRightPanelTimeout = null;
             this.app.workspace.getLeavesOfType(VIEW_TYPE_ALT_SIDE_PANEL).forEach(leaf => {
                 if (leaf.view instanceof AltSidePanelView) {
@@ -1032,13 +1032,14 @@ export default class PortalsPlugin extends Plugin {
                 break;
             }
         }
-        const tabBtns = activeDocument.querySelectorAll('.portals-split-tab[data-tab-id="reminders"]');
-        tabBtns.forEach(btn => {
-            if (hasDue && this.settings.reminderTabNotification) {
-                btn.addClass('has-reminder-due');
-            } else {
-                btn.removeClass('has-reminder-due');
-            }
+        this.app.workspace.iterateAllLeaves(leaf => {
+            leaf.view?.containerEl?.querySelectorAll('.portals-split-tab[data-tab-id="reminders"]').forEach(btn => {
+                if (hasDue && this.settings.reminderTabNotification) {
+                    btn.addClass('has-reminder-due');
+                } else {
+                    btn.removeClass('has-reminder-due');
+                }
+            });
         });
     }
 

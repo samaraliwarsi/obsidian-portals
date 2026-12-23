@@ -29,10 +29,11 @@ export class AppearanceRulesModal extends PortalsModal {
     private activePopover: { destroy(): void } | null = null;
     private sortable: Sortable | null = null;
 
-    constructor(app: App, plugin: PortalsPlugin, view: PortalsView | null) {
+    constructor(app: App, plugin: PortalsPlugin, view: PortalsView | null, doc?: Document) {
         super(app, {
             containerClass: 'portals-appearance-rules-modal portals-ar-modal',
             backdropClass: 'portals-ar-backdrop',
+            doc: doc ?? activeDocument,
         });
         this.plugin = plugin;
         this.view = view || null;
@@ -93,7 +94,8 @@ export class AppearanceRulesModal extends PortalsModal {
                     }
                     const confirmed = await ConfirmModal.confirm(
                         this.app,
-                        'Are you sure you want to delete all rules? This cannot be undone.'
+                        'Are you sure you want to delete all rules? This cannot be undone.',
+                        this.doc
                     );
                     if (!confirmed) return;
 

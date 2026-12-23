@@ -20,6 +20,8 @@ export class SearchPopover {
     private resizeHandler!: () => void;
     private scrollHandler!: (e: Event) => void;
     private readonly overlayLayer = { close: () => this.destroy() };
+    private readonly doc: Document;
+    private readonly win: Window;
 
     constructor(
         private anchor: HTMLElement,
@@ -29,10 +31,11 @@ export class SearchPopover {
             SearchPopover.activePopover.destroy();
         }
         SearchPopover.activePopover = this;
-        overlayStack.push(this.overlayLayer);
+        this.doc = this.anchor.doc;
+        this.win = this.anchor.win;
+        overlayStack.push(this.overlayLayer, this.doc);
 
-        //const parent = options.parent || activeDocument.body;
-        this.popover = activeDocument.body.createDiv('portals-search-popover');
+        this.popover = this.doc.body.createDiv('portals-search-popover');
 
         this.input = this.popover.createEl('input', {
             type: 'text',
@@ -69,10 +72,10 @@ export class SearchPopover {
         const popoverRect = this.popover.getBoundingClientRect();
         const anchorRect = this.anchor.getBoundingClientRect();
 
-        const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-        const viewportWidth = window.visualViewport ? window.visualViewport.width : window.innerWidth;
-        const viewportTop = window.visualViewport ? window.visualViewport.offsetTop : 0;
-        const viewportLeft = window.visualViewport ? window.visualViewport.offsetLeft : 0;
+        const viewportHeight = this.win.visualViewport ? this.win.visualViewport.height : this.win.innerHeight;
+        const viewportWidth = this.win.visualViewport ? this.win.visualViewport.width : this.win.innerWidth;
+        const viewportTop = this.win.visualViewport ? this.win.visualViewport.offsetTop : 0;
+        const viewportLeft = this.win.visualViewport ? this.win.visualViewport.offsetLeft : 0;
 
         let top = 0;
         let left = 0;
@@ -128,9 +131,9 @@ export class SearchPopover {
                 this.destroy();
             }
         };
-        window.setTimeout(() => {
+        this.win.setTimeout(() => {
             if (!this.destroyed) {
-                activeDocument.addEventListener('mousedown', this.clickOutsideHandler, { capture: true });
+                this.doc.addEventListener('mousedown', this.clickOutsideHandler, { capture: true });
             }
         }, 10);
         // Dismiss if the parent list/modal scrolls
@@ -139,15 +142,15 @@ export class SearchPopover {
                 this.destroy();
             }
         };
-        activeDocument.addEventListener('scroll', this.scrollHandler, { capture: true });
+        this.doc.addEventListener('scroll', this.scrollHandler, { capture: true });
         // Real-time tracking: Window resize & visual viewport changes
         this.resizeHandler = () => this.position();
-        window.addEventListener('resize', this.resizeHandler);
-        if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', this.resizeHandler);
+        this.win.addEventListener('resize', this.resizeHandler);
+        if (this.win.visualViewport) {
+            this.win.visualViewport.addEventListener('resize', this.resizeHandler);
         }
         // Real-time tracking: ResizeObserver tracks the anchor button moving as the modal centers/resizes
-        this.resizeObserver = new ResizeObserver(() => this.position());
+        this.resizeObserver = new (this.win as Window & typeof globalThis).ResizeObserver(() => this.position());
         this.resizeObserver.observe(this.anchor);
         if (this.anchor.parentElement) {
             this.resizeObserver.observe(this.anchor.parentElement);
@@ -177,7 +180,7 @@ export class SearchPopover {
     private handleKeyboard(e: KeyboardEvent) {
         if (e.key === 'Escape') {
             e.preventDefault();
-            // The overlay stack listens on activeDocument. Without stopping the
+            // The overlay stack listens on the owning document. Without stopping the
             // event here it bubbles after we destroy ourselves, finds the modal
             // on top of the stack, and closes that too.
             e.stopPropagation();
@@ -209,11 +212,11 @@ export class SearchPopover {
         if (this.destroyed) return;
         this.destroyed = true;
         overlayStack.remove(this.overlayLayer);
-        activeDocument.removeEventListener('mousedown', this.clickOutsideHandler, { capture: true });
-        activeDocument.removeEventListener('scroll', this.scrollHandler, { capture: true });
-        window.removeEventListener('resize', this.resizeHandler);
-        if (window.visualViewport) {
-            window.visualViewport.removeEventListener('resize', this.resizeHandler);
+        this.doc.removeEventListener('mousedown', this.clickOutsideHandler, { capture: true });
+        this.doc.removeEventListener('scroll', this.scrollHandler, { capture: true });
+        this.win.removeEventListener('resize', this.resizeHandler);
+        if (this.win.visualViewport) {
+            this.win.visualViewport.removeEventListener('resize', this.resizeHandler);
         }
         this.resizeObserver?.disconnect();
         this.popover.remove();

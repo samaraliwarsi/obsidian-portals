@@ -336,13 +336,13 @@ export class SpacesSettingTab extends PluginSettingTab {
 
         if (key === 'pinVaultRoot') {
             await this.plugin.saveData(this.plugin.settings);
-            window.setTimeout(() => {
+            this.containerEl.win.setTimeout(() => {
                 this.plugin.renderBus.invalidate(intent, { reason: `setting:${key}` });
             }, 100);
         } else if (typeof value === 'string') {
             await this.plugin.saveData(this.plugin.settings);
-            if (this.plugin.textSettingRenderTimer) window.clearTimeout(this.plugin.textSettingRenderTimer);
-            this.plugin.textSettingRenderTimer = window.setTimeout(() => {
+            if (this.plugin.textSettingRenderTimer) this.containerEl.win.clearTimeout(this.plugin.textSettingRenderTimer);
+            this.plugin.textSettingRenderTimer = this.containerEl.win.setTimeout(() => {
                 this.plugin.textSettingRenderTimer = null;
                 this.plugin.renderBus.invalidate(intent, { reason: `setting:${key}` });
             }, 500);

@@ -46,10 +46,11 @@ export class FrontmatterPopup extends PortalsModal {
     private pasteYamlBtn!: HTMLButtonElement;
     private clearYamlBtn!: HTMLButtonElement;
 
-    constructor(app: App, plugin: PortalsPlugin, view: PortalsView, files: TFile[], private onClose?: () => void) {
+    constructor(app: App, plugin: PortalsPlugin, view: PortalsView, files: TFile[], private onClose?: () => void, doc?: Document) {
         super(app, {
             containerClass: 'portals-fm-modal bulk-fm-modal',
             backdropClass: 'portals-fm-backdrop',
+            doc: doc ?? activeDocument,
         });
         this.plugin = plugin;
         this.view = view;
@@ -121,7 +122,7 @@ export class FrontmatterPopup extends PortalsModal {
         const savedSelection = new Set(this.view.selectedItems);
         this.plugin.renderBus.invalidate('tree:structure', { reason: 'frontmatter applied' });
         this.view.selectedItems = savedSelection;
-        window.setTimeout(() => this.view.reapplySelectionHighlights(), 50);
+        this.win.setTimeout(() => this.view.reapplySelectionHighlights(), 50);
     }
 
     private buildUI(): void {
@@ -163,7 +164,7 @@ export class FrontmatterPopup extends PortalsModal {
                     }));
             });
             const rect = this.propBtn.getBoundingClientRect();
-            menu.showAtPosition({ x: rect.left, y: rect.bottom });
+            menu.showAtPosition({ x: rect.left, y: rect.bottom }, this.doc);
         });
         this.propBtn.addEventListener('contextmenu', (e) => {
             e.preventDefault();
@@ -213,7 +214,7 @@ export class FrontmatterPopup extends PortalsModal {
                     }));
             });
             const rect = this.typeBtn.getBoundingClientRect();
-            menu.showAtPosition({ x: rect.left, y: rect.bottom });
+            menu.showAtPosition({ x: rect.left, y: rect.bottom }, this.doc);
         });
 
         // ── Value picker ──
@@ -241,7 +242,7 @@ export class FrontmatterPopup extends PortalsModal {
                     }));
             });
             const rect = this.valBtn.getBoundingClientRect();
-            menu.showAtPosition({ x: rect.left, y: rect.bottom });
+            menu.showAtPosition({ x: rect.left, y: rect.bottom }, this.doc);
         });
         this.valBtn.addEventListener('contextmenu', (e) => {
             if (!this.propertyName) {
@@ -374,7 +375,7 @@ export class FrontmatterPopup extends PortalsModal {
         this.clearYamlBtn.addEventListener('click', () => {
             if (this.files.length === 0) return;
             void (async () => {
-                const confirmed = await ConfirmModal.confirm(this.app, `Remove all frontmatter from ${this.files.length} file(s)? This cannot be undone.`);
+                const confirmed = await ConfirmModal.confirm(this.app, `Remove all frontmatter from ${this.files.length} file(s)? This cannot be undone.`, this.doc);
                 if (!confirmed) return;
 
                 let cleared = 0;
@@ -592,7 +593,7 @@ export class FrontmatterPopup extends PortalsModal {
 
         if (changed) {
             this.invalidatePreservingSelection();
-            window.setTimeout(() => {
+            this.win.setTimeout(() => {
                 if (this.container.isConnected) {
                     this.refreshPropertyList();
                     this.updateValueOptions();

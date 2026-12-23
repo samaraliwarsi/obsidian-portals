@@ -63,6 +63,12 @@ export class PortalsView extends ItemView {
     public previewsCollapsed = false;
     public clinicRenderer: FrontmatterClinicRenderer | null = null;
     public activeGroupTag: string | null = null;
+    public get doc(): Document {
+        return this.containerEl.doc;
+    }
+    public get win(): Window {
+        return this.containerEl.win;
+    }
     public getTagGroupKey(mainTag: string, groupTag: string): string {
         return `tag:${mainTag}/group:${groupTag}`;
     }
@@ -156,7 +162,7 @@ export class PortalsView extends ItemView {
             return;
         }
 
-        const span = activeDocument.createEl('span', { cls: 'portals-tab-name', text: displayName });
+        const span = createEl('span', { cls: 'portals-tab-name', text: displayName });
         const icon = tab.querySelector<HTMLElement>(':scope > .portals-tab-icon');
         tab.insertBefore(span, icon);
     }
@@ -383,7 +389,7 @@ export class PortalsView extends ItemView {
             }
         }
 
-        window.requestAnimationFrame(() => {
+        this.win.requestAnimationFrame(() => {
             this.restoreTreeScroll();
         });
     }
@@ -395,7 +401,7 @@ export class PortalsView extends ItemView {
         await this.renderSplitTabContent(secondaryPanel as HTMLElement, 'trash');
     }
 
-    public showBulkFrontmatterModal(): void {
+    public showBulkFrontmatterModal(doc?: Document): void {
         // get files from multi-select
         let files = Array.from(this.selectedItems)
             .map(p => this.app.vault.getAbstractFileByPath(p))
@@ -415,9 +421,9 @@ export class PortalsView extends ItemView {
         }
         
         if ((this.plugin.settings.activeSplitTab === 'properties' || this.plugin.settings.alternateActiveTab === 'properties') && this.clinicRenderer) {
-            this.clinicRenderer.openFrontmatterModal(files);
+            this.clinicRenderer.openFrontmatterModal(files, doc ?? activeDocument);
         } else {
-            new FrontmatterPopup(this.app, this.plugin, this, files).open();
+            new FrontmatterPopup(this.app, this.plugin, this, files, undefined, doc ?? activeDocument).open();
         }
     }
 
@@ -486,7 +492,7 @@ export class PortalsView extends ItemView {
                 const exact = treeEl.querySelector(anchor.selector);
                 const el = exact instanceof HTMLElement ? exact : this.findSurvivingAnchor(treeEl, anchor);
                 if (el instanceof HTMLElement) {
-                    window.requestAnimationFrame(() => {
+                    this.win.requestAnimationFrame(() => {
                         const containerRect = treeEl.getBoundingClientRect();
                         const elRect = el.getBoundingClientRect();
                         const newOffset = elRect.top - containerRect.top;
@@ -501,7 +507,7 @@ export class PortalsView extends ItemView {
         }
         // fallback numeric restore
         if (this.scrollToRestore === null) return;
-        window.requestAnimationFrame(() => {
+        this.win.requestAnimationFrame(() => {
             const treeContainer = this.containerEl.querySelector('.portals-tree-container');
             if (treeContainer && typeof this.scrollToRestore === 'number') {
                 const maxScroll = treeContainer.scrollHeight - treeContainer.clientHeight;
@@ -613,7 +619,7 @@ export class PortalsView extends ItemView {
         const wasOpen = detailsEl.open;
         if (!wasOpen) {
             detailsEl.open = true;
-            detailsEl.dispatchEvent(new Event('toggle'));
+            detailsEl.dispatchEvent(new (detailsEl.win as typeof window).Event('toggle'));
         }
 
         const container = summaryEl.parentElement?.querySelector('.folder-children') as HTMLElement;
@@ -1050,7 +1056,7 @@ export class PortalsView extends ItemView {
             const fmBtn = toolbar.createEl('button', { cls: 'clickable-icon' });
             this.attachTooltip(fmBtn, 'Edit frontmatter');
             this.plugin.renderPluginIcon(fmBtn, 'list-plus');
-            fmBtn.addEventListener('click', () => this.showBulkFrontmatterModal());
+            fmBtn.addEventListener('click', () => this.showBulkFrontmatterModal(this.doc));
         }
 
         // Hide button
@@ -1145,7 +1151,7 @@ export class PortalsView extends ItemView {
 
         el.addEventListener('mouseleave', () => {
             this.app.workspace.trigger('hover-link', {
-                event: new MouseEvent('mouseleave'),
+                event: new (el.win as typeof window).MouseEvent('mouseleave'),
                 source: 'portals-view',
                 hoverParent: this,
                 targetEl: el,
@@ -1155,7 +1161,7 @@ export class PortalsView extends ItemView {
         });
     }
 
-    public showAddPortalModal() {
+    public showAddPortalModal(doc?: Document) {
         new AddPortalModal(this.app, this.plugin, (path: string, type: 'folder' | 'tag') => {
             if (this.plugin.settings.spaces.some(s => s.path === path && s.type === type)) {
                 new Notice('This portal already exists.');
@@ -1173,10 +1179,10 @@ export class PortalsView extends ItemView {
             // The first portal also decides what the tree shows.
             const first = this.plugin.settings.spaces.length === 1;
             void this.plugin.saveSettings(first ? 'all' : 'chrome', { reason: 'portal added' });
-        }).open();
+        }, doc ?? activeDocument).open();
     }
 
-    public showRemovePortalModal() {
+    public showRemovePortalModal(doc?: Document) {
         const spaces = this.plugin.settings.spaces;
         if (spaces.length === 0) {
             new Notice('No portals to remove.');
@@ -1201,13 +1207,13 @@ export class PortalsView extends ItemView {
 
             void this.plugin.saveSettings();
             new Notice(`Removed portal: ${space.path}`);
-        }).open();
+        }, doc ?? activeDocument).open();
     }
     
-    public showSidePortalConfig() {
+    public showSidePortalConfig(doc?: Document) {
         new SidePortalModal(this.app, this.plugin, (left, right) => {
             void this._handleSidePortalConfigSave(left, right);
-        }).open();
+        }, doc ?? activeDocument).open();
     }
 
     public async _handleSidePortalConfigSave(left: string[], right: string[]) {
@@ -1302,7 +1308,7 @@ export class PortalsView extends ItemView {
         return globalEnabled && !disabledOnMobile;
     }
 
-    public renamePortal(space: SpaceConfig) {
+    public renamePortal(space: SpaceConfig, doc?: Document) {
         this.saveTreeScroll();
         const currentDisplay = space.displayName || this.getDefaultSpaceName(space);
         new RenamePortalModal(this.app, currentDisplay, (newName) => {
@@ -1312,7 +1318,7 @@ export class PortalsView extends ItemView {
                 delete space.displayName;
             }
             void this.plugin.saveSettings('chrome', { reason: 'tab changed' });
-        }).open();
+        }, undefined, doc ?? activeDocument).open();
     }
 
     public resetPortalName(space: SpaceConfig) {
@@ -1403,11 +1409,11 @@ export class PortalsView extends ItemView {
             }
         }));
 
-        this.registerDomEvent(activeDocument, 'keydown', (e: KeyboardEvent) => {
+        this.registerDomEvent(this.doc, 'keydown', (e: KeyboardEvent) => {
             if (e.key !== 'Escape') return;
             if (this.renaming) return;
             if (this.selectedItems.size === 0) return;
-            const activeEl = activeDocument.activeElement;
+            const activeEl = this.doc.activeElement;
             if (activeEl instanceof HTMLElement &&
                 activeEl.closest('.modal-container, .modal, .prompt')
             ) return;
@@ -1453,7 +1459,7 @@ export class PortalsView extends ItemView {
             const offsetBefore = targetRect.top - containerRect.top;
 
             // After the click has flipped the row open, collapse its siblings.
-            window.requestAnimationFrame(() => {
+            this.win.requestAnimationFrame(() => {
                 if (!target.open) return;
                 const openDetails = this.containerEl.querySelectorAll<HTMLDetailsElement>('.folder-details[open]');
                 openDetails.forEach(details => {
@@ -1474,17 +1480,17 @@ export class PortalsView extends ItemView {
         }, { capture: true });
 
         // Global drag listeners
-        activeDocument.addEventListener('mousemove', this.handleDragMove);
-        activeDocument.addEventListener('touchmove', this.handleDragMove, { passive: false });
-        activeDocument.addEventListener('mouseup', this.handleDragEnd);
-        activeDocument.addEventListener('touchend', this.handleDragEnd);
+        this.doc.addEventListener('mousemove', this.handleDragMove);
+        this.doc.addEventListener('touchmove', this.handleDragMove, { passive: false });
+        this.doc.addEventListener('mouseup', this.handleDragEnd);
+        this.doc.addEventListener('touchend', this.handleDragEnd);
         await Promise.resolve()
     }
 
     async onClose() {
 
         if (this._activeOutsideClickListener) {
-            activeDocument.removeEventListener('mousedown', this._activeOutsideClickListener);
+            this.doc.removeEventListener('mousedown', this._activeOutsideClickListener);
             this._activeOutsideClickListener = null;
         }
         this.renaming = false;
@@ -1495,11 +1501,11 @@ export class PortalsView extends ItemView {
             this.tooltipEl = null;
         }
         if (this.tooltipTimeout) {
-            window.clearTimeout(this.tooltipTimeout);
+            this.win.clearTimeout(this.tooltipTimeout);
             this.tooltipTimeout = null;
         }
         if (this.tooltipShowTimeout) {
-            window.clearTimeout(this.tooltipShowTimeout);
+            this.win.clearTimeout(this.tooltipShowTimeout);
             this.tooltipShowTimeout = null;
         }
 
@@ -1509,10 +1515,10 @@ export class PortalsView extends ItemView {
             this.sortableInstances = [];
         }
 
-        activeDocument.removeEventListener('mousemove', this.handleDragMove);
-        activeDocument.removeEventListener('touchmove', this.handleDragMove);
-        activeDocument.removeEventListener('mouseup', this.handleDragEnd);
-        activeDocument.removeEventListener('touchend', this.handleDragEnd);
+        this.doc.removeEventListener('mousemove', this.handleDragMove);
+        this.doc.removeEventListener('touchmove', this.handleDragMove);
+        this.doc.removeEventListener('mouseup', this.handleDragEnd);
+        this.doc.removeEventListener('touchend', this.handleDragEnd);
 
         this.scrollToRestore = null;
 
@@ -1527,15 +1533,15 @@ export class PortalsView extends ItemView {
 
     private getTooltipEl(): HTMLElement {
         if (!this.tooltipEl) {
-            this.tooltipEl = activeDocument.body.createDiv({ cls: 'portals-tooltip' });
+            this.tooltipEl = this.doc.body.createDiv({ cls: 'portals-tooltip' });
         }
         return this.tooltipEl;
     }
 
     public showTooltip(text: string, target: HTMLElement, delay: number = 0, preferred: 'above' | 'below' | 'right' | 'left' = 'below') {
         if (delay > 0) {
-            if (this.tooltipShowTimeout) window.clearTimeout(this.tooltipShowTimeout);
-            this.tooltipShowTimeout = window.setTimeout(() => {
+            if (this.tooltipShowTimeout) this.win.clearTimeout(this.tooltipShowTimeout);
+            this.tooltipShowTimeout = this.win.setTimeout(() => {
                 this.tooltipShowTimeout = null;
                 if (!target.isConnected) return;
                 this.showTooltip(text, target, 0, preferred);
@@ -1543,7 +1549,7 @@ export class PortalsView extends ItemView {
             return;
         }
         if (this.tooltipTimeout) {
-            window.clearTimeout(this.tooltipTimeout);
+            this.win.clearTimeout(this.tooltipTimeout);
             this.tooltipTimeout = null;
         }
         const tooltip = this.getTooltipEl();
@@ -1590,15 +1596,15 @@ export class PortalsView extends ItemView {
 
     public hideTooltip(delay = 0) {
         if (this.tooltipShowTimeout) {
-            window.clearTimeout(this.tooltipShowTimeout);
+            this.win.clearTimeout(this.tooltipShowTimeout);
             this.tooltipShowTimeout = null;
         }
         if (this.tooltipTimeout) {
-            window.clearTimeout(this.tooltipTimeout);
+            this.win.clearTimeout(this.tooltipTimeout);
             this.tooltipTimeout = null;
         }
         if (delay > 0) {
-            this.tooltipTimeout = window.setTimeout(() => {
+            this.tooltipTimeout = this.win.setTimeout(() => {
                 const tooltip = this.getTooltipEl();
                 tooltip.classList.remove('is-visible');
             }, delay);
@@ -1623,7 +1629,7 @@ export class PortalsView extends ItemView {
         this.splitterDragOffsetY = clientY !== undefined && splitterRect
             ? Math.min(Math.max(clientY - splitterRect.top, 0), splitterRect.height)
             : 0;
-        activeDocument.body.classList.add('portals-dragging');
+        this.doc.body.classList.add('portals-dragging');
         e.preventDefault();
     };
 
@@ -1662,7 +1668,7 @@ export class PortalsView extends ItemView {
 
         if (this.dragMoveRaf) return; // already scheduled
 
-        this.dragMoveRaf = window.requestAnimationFrame(() => {
+        this.dragMoveRaf = this.win.requestAnimationFrame(() => {
             this.dragMoveRaf = null;
             if (!secondaryPanel || !splitContainer) return;
 
@@ -1681,12 +1687,12 @@ export class PortalsView extends ItemView {
 
     private handleDragEnd = (_e: MouseEvent | TouchEvent) => {
         if (this.dragMoveRaf) {
-            cancelAnimationFrame(this.dragMoveRaf);
+            this.win.cancelAnimationFrame(this.dragMoveRaf);
             this.dragMoveRaf = null;
         }
         if (this.isDraggingSplitter) {
             this.isDraggingSplitter = false;
-            activeDocument.body.classList.remove('portals-dragging');
+            this.doc.body.classList.remove('portals-dragging');
             if (this.isSidePanelEnabled() && this.currentSecondaryPanel) {
                 const height = parseFloat(this.currentSecondaryPanel.style.height);
                 const minHeight = 50;
@@ -1797,7 +1803,7 @@ export class PortalsView extends ItemView {
         this.hideTooltip(0);
 
         if (this.renaming && this._activeOutsideClickListener) {
-            activeDocument.removeEventListener('mousedown', this._activeOutsideClickListener);
+            this.doc.removeEventListener('mousedown', this._activeOutsideClickListener);
             this._activeOutsideClickListener = null;
             this.renaming = false;
             this.containerEl.removeClass('portals-renaming-active');
@@ -1905,7 +1911,7 @@ export class PortalsView extends ItemView {
             // 🔽 Scroll active side‑portal tab into view
             const activeSplitTab = tabContainer.querySelector('.portals-split-tab.is-active');
             if (activeSplitTab) {
-                window.setTimeout(() => {
+                this.win.setTimeout(() => {
                     activeSplitTab.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
                 }, 0);
             }
@@ -1991,7 +1997,7 @@ export class PortalsView extends ItemView {
             // right click to side portal modal
             collapseIcon.addEventListener('contextmenu', (e) => {
                 e.preventDefault();
-                this.showSidePortalConfig();
+                this.showSidePortalConfig(this.doc);
             });
 
 
@@ -2066,7 +2072,7 @@ export class PortalsView extends ItemView {
         this.destroyTabBarSortables();
         // Tab bar
         const previousScrollLeft = replaceTarget?.scrollLeft ?? 0;
-        const tabBar = activeDocument.createEl('div', { cls: 'portals-tab-bar' });
+        const tabBar = createEl('div', { cls: 'portals-tab-bar' });
         if (replaceTarget?.parentElement === parent) parent.replaceChild(tabBar, replaceTarget);
         else parent.prepend(tabBar);
         tabBar.toggleClass('portals-compact-tabs', this.plugin.compactTabsOn());
@@ -2152,8 +2158,8 @@ export class PortalsView extends ItemView {
                     },
                     onEnd: (_evt: SortableEvent) => {
                         void (async () => {
-                            window.setTimeout(() => {
-                                window.requestAnimationFrame(() => {
+                            this.win.setTimeout(() => {
+                                this.win.requestAnimationFrame(() => {
                                     void (async () => {
                                         const newPortalOrder: SpaceConfig[] = [];
                                         for (const child of Array.from(groupDiv.children)) {
@@ -2206,7 +2212,7 @@ export class PortalsView extends ItemView {
             },
             onEnd: (_evt: SortableEvent) => {
                 void (async () => {
-                    window.setTimeout(() => {
+                    this.win.setTimeout(() => {
                         void (async () => {
                             await this.updateTabBarOrderFromDOM(tabBar);
                             this.isDraggingTab = false;
@@ -2226,7 +2232,7 @@ export class PortalsView extends ItemView {
             tabBar.scrollLeft = previousScrollLeft;
         } else {
             // Full render: centre the active tab, after layout settles.
-            window.setTimeout(() => {
+            this.win.setTimeout(() => {
                 const activeTab = tabBar.querySelector('.portals-tab.is-active');
                 if (activeTab) {
                     activeTab.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
@@ -2381,7 +2387,7 @@ export class PortalsView extends ItemView {
     }
 
     private scrollToAndHighlight(path: string) {
-        window.setTimeout(() => {
+        this.win.setTimeout(() => {
             const item = this.containerEl.querySelector(`[data-path="${CSS.escape(path)}"]`);
             const tree = this.containerEl.querySelector('.portals-tree-container') as HTMLElement;
             if (item && tree) {
@@ -2391,14 +2397,14 @@ export class PortalsView extends ItemView {
 
                 tree.scrollBy({ top: offset, behavior: 'smooth' });
                 item.addClass('portals-item-highlight');
-                window.setTimeout(() => item.removeClass('portals-item-highlight'), 2000);
+                this.win.setTimeout(() => item.removeClass('portals-item-highlight'), 2000);
             }
         }, 100);
     }
 
     public triggerRenameOnPath(path: string) {
         this.scrollToAndHighlight(path);
-        window.setTimeout(() => {
+        this.win.setTimeout(() => {
             const item = this.containerEl.querySelector(`[data-path="${CSS.escape(path)}"]`);
             if (!item) return;
             const abstractFile = this.app.vault.getAbstractFileByPath(path);

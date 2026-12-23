@@ -190,7 +190,7 @@ export class FloatingButtonsRenderer {
                     .setTitle('Modified (newest first)')
                     .setChecked(this.plugin.settings.sortBy === 'modified' && this.plugin.settings.sortOrder === 'desc')
                     .onClick(() => setSort('modified', 'desc')));
-                menu.showAtPosition({ x: e.clientX, y: e.clientY });
+                menu.showAtPosition({ x: e.clientX, y: e.clientY }, e.doc);
             });
 
             if (this.plugin.settings.enableSections) {
@@ -227,7 +227,7 @@ export class FloatingButtonsRenderer {
                         .setTitle('By extension')
                         .setChecked(criterion === 'extension')
                         .onClick(() => setCriterion('extension')));
-                    menu.showAtPosition({ x: e.clientX, y: e.clientY });
+                    menu.showAtPosition({ x: e.clientX, y: e.clientY }, e.doc);
                 },
                 (e) => {
                     const { key, criterion, prop } = sectionPrefs();
@@ -303,8 +303,8 @@ export class FloatingButtonsRenderer {
             e.stopPropagation();
             btn.blur();
             btn.classList.add('portals-floating-btn-hidden');
-            window.requestAnimationFrame(() => {
-                window.requestAnimationFrame(() => {
+            this.view.win.requestAnimationFrame(() => {
+                this.view.win.requestAnimationFrame(() => {
                     btn.classList.remove('portals-floating-btn-hidden');
                 });
             });
@@ -316,7 +316,7 @@ export class FloatingButtonsRenderer {
             btn.blur();
             if (this.contextMenuFiredMap.get(btn)) return;
             this.contextMenuFiredMap.set(btn, true);
-            window.setTimeout(() => this.contextMenuFiredMap.delete(btn), 300);
+            this.view.win.setTimeout(() => this.contextMenuFiredMap.delete(btn), 300);
             if (onContextMenu) {
                 onContextMenu(e);
             }

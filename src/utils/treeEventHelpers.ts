@@ -122,7 +122,7 @@ export class TreeEventHelpers {
                 void view.app.workspace.getLeaf().openFile(file);
             }
             // Consider if needed animation frame
-            window.requestAnimationFrame(() => {
+            view.win.requestAnimationFrame(() => {
                 view.updateMultiSelectToolbar();
             });
         });

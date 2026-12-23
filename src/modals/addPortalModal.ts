@@ -14,10 +14,11 @@ export class AddPortalModal extends PortalsModal {
     private subFolders: TFolder[] = [];
     private allTags: string[] = [];
 
-    constructor(app: App, plugin: PortalsPlugin, private onChoose: (path: string, type: 'folder' | 'tag') => void) {
+    constructor(app: App, plugin: PortalsPlugin, private onChoose: (path: string, type: 'folder' | 'tag') => void, doc?: Document) {
         super(app, {
             containerClass: 'portals-adp-container portals-adp-modal',
             backdropClass: 'portals-adp-backdrop',
+            doc,
         });
         this.plugin = plugin;
 

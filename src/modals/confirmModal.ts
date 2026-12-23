@@ -10,12 +10,13 @@ export class ConfirmModal extends PortalsModal {
     private message: string;
     private settled = false;
 
-    constructor(app: App, message: string) {
+    constructor(app: App, message: string, doc?: Document) {
         super(app, {
             containerClass: 'portals-confirm-container portals-cnf-modal',
             backdropClass: 'portals-confirm-backdrop',
             // Legitimately opened on top of another modal (bulk edit confirm).
             nested: true,
+            doc,
         });
         this.message = message;
         this.promise = new Promise<boolean>((res) => { this.resolve = res; });
@@ -41,8 +42,8 @@ export class ConfirmModal extends PortalsModal {
         this.close();
     }
 
-    static async confirm(app: App, message: string): Promise<boolean> {
-        const modal = new ConfirmModal(app, message);
+    static async confirm(app: App, message: string, doc?: Document): Promise<boolean> {
+        const modal = new ConfirmModal(app, message, doc);
         modal.open();
         return modal.promise;
     }

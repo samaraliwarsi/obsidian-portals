@@ -7,6 +7,8 @@ export class ColorPickerPopover {
     private popover: HTMLElement;
     private destroyed = false;
     private readonly overlayLayer = { close: () => this.destroy() };
+    private readonly doc: Document;
+    private readonly win: Window;
     private resizeObserver!: ResizeObserver;
     private resizeHandler!: () => void;
     private clickOutsideHandler!: (e: MouseEvent) => void;
@@ -25,8 +27,10 @@ export class ColorPickerPopover {
             parent.setCssStyles({ position: 'relative' });
         }*/
 
-        this.popover = activeDocument.body.createDiv('portals-inline-color-popover');
-        overlayStack.push(this.overlayLayer);
+        this.doc = this.anchor.doc;
+        this.win = this.anchor.win;
+        this.popover = this.doc.body.createDiv('portals-inline-color-popover');
+        overlayStack.push(this.overlayLayer, this.doc);
         this.popover.addClass('portals-colpop')
         this.buildUI(currentColor);
         this.position();
@@ -83,8 +87,8 @@ export class ColorPickerPopover {
             // 1. SINGLE CLICK: Apply color & close
             swatch.addEventListener('click', (e) => {
                 e.stopPropagation();
-                if (clickTimeout) window.clearTimeout(clickTimeout);
-                clickTimeout = window.setTimeout(() => {
+                if (clickTimeout) this.win.clearTimeout(clickTimeout);
+                clickTimeout = this.win.setTimeout(() => {
                     this.onSelect(color);
                     this.destroy();
                 }, 200);
@@ -93,7 +97,7 @@ export class ColorPickerPopover {
             // 2. DOUBLE CLICK: Open hidden picker to edit
             swatch.addEventListener('dblclick', (e) => {
                 e.stopPropagation();
-                if (clickTimeout) window.clearTimeout(clickTimeout); // Cancel the single-click apply
+                if (clickTimeout) this.win.clearTimeout(clickTimeout); // Cancel the single-click apply
                 
                 hiddenPalettePicker.dataset.index = String(i);
                 hiddenPalettePicker.value = color;
@@ -170,8 +174,8 @@ export class ColorPickerPopover {
         const popoverRect = this.popover.getBoundingClientRect();
 
         // USE VISUAL VIEWPORT (Accounts for mobile keyboard)
-        const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-        const viewportWidth = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+        const viewportHeight = this.win.visualViewport ? this.win.visualViewport.height : this.win.innerHeight;
+        const viewportWidth = this.win.visualViewport ? this.win.visualViewport.width : this.win.innerWidth;
 
         let top = 0;
         let left = 0;
@@ -228,16 +232,16 @@ export class ColorPickerPopover {
         };
         
         // 10ms delay prevents the CURRENT click from instantly closing the popover
-        window.setTimeout(() => {
+        this.win.setTimeout(() => {
             if (!this.destroyed) {
-                activeDocument.addEventListener('mousedown', this.clickOutsideHandler, { capture: true });
+                this.doc.addEventListener('mousedown', this.clickOutsideHandler, { capture: true });
             }
         }, 10);
 
         this.keyHandler = (e: KeyboardEvent) => {
             if (e.key === 'Escape') this.destroy();
         };
-        activeDocument.addEventListener('keydown', this.keyHandler);
+        this.doc.addEventListener('keydown', this.keyHandler);
 
         this.scrollHandler = (e: Event) => {
             if (!this.popover.contains(e.target as Node)) {
@@ -248,12 +252,12 @@ export class ColorPickerPopover {
 
         // Listen for window resizes
         this.resizeHandler = () => this.position();
-        window.addEventListener('resize', this.resizeHandler);
+        this.win.addEventListener('resize', this.resizeHandler);
         // listen for mobile keyboard open and close
-        if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', this.resizeHandler);
+        if (this.win.visualViewport) {
+            this.win.visualViewport.addEventListener('resize', this.resizeHandler);
         }
-        this.resizeObserver = new ResizeObserver(() => this.position());
+        this.resizeObserver = new (this.win as Window & typeof globalThis).ResizeObserver(() => this.position());
         this.resizeObserver.observe(this.anchor);
         this.resizeObserver.observe(this.parent);
     }
@@ -263,13 +267,13 @@ export class ColorPickerPopover {
         this.destroyed = true;
         overlayStack.remove(this.overlayLayer);
         
-        activeDocument.removeEventListener('mousedown', this.clickOutsideHandler, { capture: true });
-        activeDocument.removeEventListener('keydown', this.keyHandler);
+        this.doc.removeEventListener('mousedown', this.clickOutsideHandler, { capture: true });
+        this.doc.removeEventListener('keydown', this.keyHandler);
         this.parent.removeEventListener('scroll', this.scrollHandler, { capture: true });
 
-        window.removeEventListener('resize', this.resizeHandler);
-        if (window.visualViewport) {
-            window.visualViewport.removeEventListener('resize', this.resizeHandler);
+        this.win.removeEventListener('resize', this.resizeHandler);
+        if (this.win.visualViewport) {
+            this.win.visualViewport.removeEventListener('resize', this.resizeHandler);
         }
         if (this.resizeObserver) {
             this.resizeObserver.disconnect();

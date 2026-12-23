@@ -87,8 +87,8 @@ export class IconPickerModal extends Modal {
     }
 
     onClose() {
-        if (this._debounceTimer) window.clearTimeout(this._debounceTimer);
-        if (this._rafId) cancelAnimationFrame(this._rafId);
+        if (this._debounceTimer) this.contentEl.win.clearTimeout(this._debounceTimer);
+        if (this._rafId) this.contentEl.win.cancelAnimationFrame(this._rafId);
         this.contentEl.empty();
     }
 
@@ -142,9 +142,9 @@ export class IconPickerModal extends Modal {
     }
 
     private renderEmojiGrid() {
-        if (this._debounceTimer) window.clearTimeout(this._debounceTimer);
-        if (this._rafId) cancelAnimationFrame(this._rafId);
-        this._rafId = window.requestAnimationFrame(() => {
+        if (this._debounceTimer) this.contentEl.win.clearTimeout(this._debounceTimer);
+        if (this._rafId) this.contentEl.win.cancelAnimationFrame(this._rafId);
+        this._rafId = this.contentEl.win.requestAnimationFrame(() => {
             const filter = this.currentFilter.toLowerCase().trim();
             const filtered = filter ? EMOJI_LIST.filter(e => e.name.toLowerCase().includes(filter) || e.char.includes(filter)) : EMOJI_LIST;
             this.iconGrid.empty();
@@ -170,7 +170,7 @@ export class IconPickerModal extends Modal {
                 return;
             }
             
-            const fragment = createFragment();
+            const fragment = this.contentEl.doc.createDocumentFragment();
             for (const entry of filtered) {
                 const iconEl = createDiv({ cls: 'icon-item portals-emoji-item' });
                 const glyph = iconEl.createSpan({ cls: 'portals-emoji-glyph' });
@@ -198,7 +198,7 @@ export class IconPickerModal extends Modal {
     }
 
     private renderIcons(immediate = false) {
-        if (this._debounceTimer) window.clearTimeout(this._debounceTimer);
+        if (this._debounceTimer) this.contentEl.win.clearTimeout(this._debounceTimer);
 
         if (this.currentLibrary === 'favorites') {
             this.renderFavoritesTab();
@@ -209,9 +209,9 @@ export class IconPickerModal extends Modal {
             return;
         }
 
-        this._debounceTimer = window.setTimeout(() => {
-            if (this._rafId) cancelAnimationFrame(this._rafId);
-            this._rafId = window.requestAnimationFrame(() => {
+        this._debounceTimer = this.contentEl.win.setTimeout(() => {
+            if (this._rafId) this.contentEl.win.cancelAnimationFrame(this._rafId);
+            this._rafId = this.contentEl.win.requestAnimationFrame(() => {
                 const provider = this.getProvider();
 
                 // Filter based on search input
@@ -236,7 +236,7 @@ export class IconPickerModal extends Modal {
                 }
 
                 // Render each icon
-                const fragment = createFragment();
+                const fragment = this.contentEl.doc.createDocumentFragment();
                 for (const name of toRender) {
                     const iconEl = createDiv();
                     iconEl.className = 'icon-item';
@@ -324,7 +324,7 @@ export class IconPickerModal extends Modal {
             filteredFavs = favs.filter(f => f.name.toLowerCase().includes(q));
         }
 
-        const fragment = createFragment();
+        const fragment = this.contentEl.doc.createDocumentFragment();
         for (const fav of filteredFavs) {
             const iconEl = createDiv();
             iconEl.className = 'icon-item';

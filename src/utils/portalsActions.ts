@@ -178,7 +178,7 @@ export class PortalsActions {
             new Notice(`Duplicated to ${newName}`);
             view.scrollToRestore = savedScroll;
             // consider if needed the whole block that encapsulates renderContent()
-            window.setTimeout(() => {
+            view.win.setTimeout(() => {
                 if (!view.fileElementMap.has(newPath)) {
                     view.plugin.renderBus.invalidate('tree:structure', { reason: 'file action' });
                 }
@@ -278,7 +278,7 @@ export class PortalsActions {
         if (paths.length === 0) return;
         const confirmMsg = `Delete ${paths.length} item(s) permanently?`;
 
-        const confirmed = await ConfirmModal.confirm(app, confirmMsg);
+        const confirmed = await ConfirmModal.confirm(app, confirmMsg, view.containerEl.doc);
         if (!confirmed) return;
 
         const firstItemPath = paths[0];
@@ -687,13 +687,13 @@ export class PortalsActions {
             if (cleanedUp) return;
             cleanedUp = true;
             if (view._activeOutsideClickListener) {
-                activeDocument.removeEventListener('mousedown', view._activeOutsideClickListener)
+                view.containerEl.doc.removeEventListener('mousedown', view._activeOutsideClickListener)
                 view._activeOutsideClickListener = null;
             }
             view.renaming = false;
             PortalsActions.setRenamingActive(view, false);
             if (input.isConnected && input.parentElement) {
-                const nameSpan = createSpan({
+                const nameSpan = createEl('span', {
                     cls: 'portals-item-name',
                     text: file.basename
                 });
@@ -734,7 +734,7 @@ export class PortalsActions {
             }
         };
         view._activeOutsideClickListener = outsideClickListener;
-        activeDocument.addEventListener('mousedown', outsideClickListener);
+        view.containerEl.doc.addEventListener('mousedown', outsideClickListener);
 
         input.addEventListener('blur', cleanup);
     }
@@ -753,13 +753,13 @@ export class PortalsActions {
             if (cleanedUp) return;
             cleanedUp = true;
             if (view._activeOutsideClickListener) {
-                activeDocument.removeEventListener('mousedown', view._activeOutsideClickListener);
+                view.containerEl.doc.removeEventListener('mousedown', view._activeOutsideClickListener);
                 view._activeOutsideClickListener = null;
             }
             view.renaming = false;
             PortalsActions.setRenamingActive(view, false);
             if (input.isConnected && input.parentElement) {
-                const newNameSpan = createSpan({
+                const newNameSpan = createEl('span', {
                     cls: 'portals-item-name',
                     text: folder.name
                 });
@@ -798,7 +798,7 @@ export class PortalsActions {
             }
         };
         view._activeOutsideClickListener = outsideClickListener;
-        activeDocument.addEventListener('mousedown', outsideClickListener);
+        view.containerEl.doc.addEventListener('mousedown', outsideClickListener);
 
         input.addEventListener('blur', cleanup);
     }
