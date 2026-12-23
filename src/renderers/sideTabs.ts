@@ -99,7 +99,7 @@ export function renderSideTabs(container: HTMLElement, plugin: PortalsPlugin, op
     if (options.tabs.length <= 1) return null;
     return new Sortable(container, {
         animation: 150,
-        delay: 400,
+        delay: 250,
         delayOnTouchOnly: true,
         touchStartThreshold: 5,
         scrollSensitivity: 30,

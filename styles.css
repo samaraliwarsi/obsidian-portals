@@ -5284,9 +5284,18 @@ input.portals-inline-rename:hover {
 }
 
 .portals-sortable-pending,
+.portals-sortable-grabbed,
 .portals-sortable-dragging {
     -webkit-user-select: none;
     user-select: none;
+}
+
+.portals-sortable-grabbed,
+.portals-sortable-dragging {
+    position: relative;
+    z-index: 2;
+    box-shadow: 0 0 0 1px var(--interactive-accent), 0 3px 10px rgba(0, 0, 0, 0.25);
+    border-radius: 4px;
 }
 
 .portals-sortable-dragging {

@@ -2148,10 +2148,11 @@ export class PortalsView extends ItemView {
 
                 const stackSortable = new Sortable(groupDiv, {
                     animation: 150,
-                    delay: 400,
+                    delay: 250,
                     delayOnTouchOnly: true,
                     touchStartThreshold: 5,
                     scrollSensitivity: 30,
+                    direction: 'horizontal',
                     draggable: '.portals-tab-stacked',
                     //forceFallback: true,
                     fallbackClass: 'portals-sortable-fallback',
@@ -2200,7 +2201,7 @@ export class PortalsView extends ItemView {
             group: 'portals-tab-bar',
             draggable: '.portals-tab:not(.portals-stack-group .portals-tab), .portals-stack-group',
             animation: 150,
-            delay: 200,
+            delay: 250,
             delayOnTouchOnly: true,
             touchStartThreshold: 5,
             scrollSensitivity: 30,

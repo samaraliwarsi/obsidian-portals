@@ -57,7 +57,7 @@ export class ReorderItemsModal extends Modal {
         this.sortable?.destroy();
         this.sortable = new Sortable(list, {
             animation: 150,
-            delay: 200,
+            delay: 250,
             delayOnTouchOnly: true,
             draggable: '.portals-sortable-item',
             onEnd: () => {

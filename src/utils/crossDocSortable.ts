@@ -24,11 +24,13 @@ interface DragSession {
     item: HTMLElement;
     target: Element;
     source: DragSource;
+    downEvent: Event;
     startX: number;
     startY: number;
     lastX: number;
     lastY: number;
     timer: number | null;
+    menuTimer: number | null;
     watchdog: number | null;
     armed: boolean;
     dragging: boolean;
@@ -85,11 +87,11 @@ export default class CrossDocSortable {
     private readonly onPointerDown = (e: PointerEvent): void => {
         if (e.pointerType === 'touch') return;
         if (e.button !== 0) return;
-        this.handleDown(e.target, 'mouse', e.clientX, e.clientY, e.pointerId, null);
+        this.handleDown(e, e.target, 'mouse', e.clientX, e.clientY, e.pointerId, null);
     };
     private readonly onMouseDown = (e: MouseEvent): void => {
         if (e.button !== 0) return;
-        this.handleDown(e.target, 'mouse', e.clientX, e.clientY, null, null);
+        this.handleDown(e, e.target, 'mouse', e.clientX, e.clientY, null, null);
     };
     private readonly onTouchStart = (e: TouchEvent): void => {
         // A missing old identifier means its touchend/touchcancel was lost
@@ -103,7 +105,7 @@ export default class CrossDocSortable {
         }
         const touch = e.changedTouches[0] ?? e.touches[0];
         if (!touch) return;
-        this.handleDown(e.target, 'touch', touch.clientX, touch.clientY, null, touch.identifier);
+        this.handleDown(e, e.target, 'touch', touch.clientX, touch.clientY, null, touch.identifier);
     };
 
     private readonly onPointerMove = (e: PointerEvent): void => {
@@ -240,6 +242,7 @@ export default class CrossDocSortable {
     }
 
     private handleDown(
+        downEvent: Event,
         target: EventTarget | null,
         source: DragSource,
         clientX: number,
@@ -250,7 +253,9 @@ export default class CrossDocSortable {
         if (this.destroyed) return;
         // Only one mouse button can be down at a time. A new mouse press while
         // an old mouse session is still open means its pointerup was lost.
-        if (source === 'mouse' && activeInstance?.session?.source === 'mouse') {
+        if (source === 'mouse'
+            && activeInstance?.session?.source === 'mouse'
+            && activeInstance.session.downEvent !== downEvent) {
             activeInstance.cancelActive();
         }
         if (this.session) return;
@@ -286,11 +291,13 @@ export default class CrossDocSortable {
             item,
             target: targetEl,
             source,
+            downEvent,
             startX: clientX,
             startY: clientY,
             lastX: clientX,
             lastY: clientY,
             timer: null,
+            menuTimer: null,
             watchdog: null,
             armed: delay <= 0,
             dragging: false,
@@ -323,7 +330,19 @@ export default class CrossDocSortable {
                 session.timer = null;
                 if (this.session !== session || session.dragging) return;
                 session.armed = true;
+                item.classList.add('portals-sortable-grabbed');
+                item.style.opacity = '0.75';
             }, delay);
+        }
+        if (suppressMenu) {
+            // Context menu opens on release after a longer hold (or as soon as
+            // the platform actually asks for it), not merely because the
+            // short drag delay elapsed.
+            session.menuTimer = this.win.setTimeout(() => {
+                session.menuTimer = null;
+                if (this.session !== session) return;
+                session.menuRequested = true;
+            }, Math.max(500, delay + 150));
         }
     }
 
@@ -336,13 +355,22 @@ export default class CrossDocSortable {
         const dx = x - session.startX;
         const dy = y - session.startY;
         const distance = Math.hypot(dx, dy);
-        const threshold = this.options.touchStartThreshold ?? 5;
+        const configuredThreshold = this.options.touchStartThreshold ?? 5;
+        // Fingers jitter during a press. Cancel only after a clearly larger
+        // movement before the hold completes, then start the drag promptly
+        // (2px) once the hold has completed.
+        const cancelThreshold = session.source === 'touch'
+            ? Math.max(configuredThreshold, 10)
+            : configuredThreshold;
+        const dragThreshold = session.source === 'touch'
+            ? Math.max(2, configuredThreshold / 2)
+            : configuredThreshold;
 
         if (!session.dragging) {
             if (session.timer !== null) {
                 // A move before the long-press delay is a scroll tap or scroll
                 // start, not a drag.
-                if (distance >= threshold) this.cancelPending();
+                if (distance >= cancelThreshold) this.cancelPending();
                 return;
             }
             if (!session.armed) return;
@@ -351,7 +379,7 @@ export default class CrossDocSortable {
             if (session.source === 'touch' && session.suppressMenu && evt.cancelable) {
                 evt.preventDefault();
             }
-            if (distance < threshold) return;
+            if (distance < dragThreshold) return;
             this.beginDrag(session);
         }
 
@@ -370,8 +398,7 @@ export default class CrossDocSortable {
             return;
         }
 
-        const shouldOpenMenu = session.suppressMenu
-            && (session.armed || session.menuRequested);
+        const shouldOpenMenu = session.suppressMenu && session.menuRequested;
         const target = session.target;
         const x = session.lastX;
         const y = session.lastY;
@@ -413,6 +440,10 @@ export default class CrossDocSortable {
         session.originalOrder = Array.from(this.el.children) as HTMLElement[];
         session.scrollParent = this.findScrollParent(session.horizontal);
         session.dragging = true;
+        if (session.menuTimer !== null) {
+            this.win.clearTimeout(session.menuTimer);
+            session.menuTimer = null;
+        }
 
         if (session.pointerId !== null && typeof this.el.setPointerCapture === 'function') {
             try {
@@ -422,7 +453,7 @@ export default class CrossDocSortable {
             }
         }
 
-        item.classList.remove('portals-sortable-pending');
+        item.classList.remove('portals-sortable-pending', 'portals-sortable-grabbed');
         item.classList.add('portals-sortable-dragging');
         item.style.opacity = '0.5';
 
@@ -449,7 +480,7 @@ export default class CrossDocSortable {
         }
 
         session.dragging = false;
-        session.item.classList.remove('portals-sortable-dragging', 'portals-sortable-pending');
+        session.item.classList.remove('portals-sortable-dragging', 'portals-sortable-pending', 'portals-sortable-grabbed');
         session.item.style.opacity = session.originalOpacity;
         this.suppressClickUntil = Date.now() + 350;
 
@@ -468,7 +499,7 @@ export default class CrossDocSortable {
     private cleanupPending(session: DragSession): void {
         this.clearSessionTimer(session);
         this.stopAutoScroll(session);
-        session.item.classList.remove('portals-sortable-pending', 'portals-sortable-dragging');
+        session.item.classList.remove('portals-sortable-pending', 'portals-sortable-dragging', 'portals-sortable-grabbed');
         session.item.style.opacity = session.originalOpacity;
         this.releasePointerCapture(session);
         this.unbindSessionListeners(session);
@@ -480,6 +511,10 @@ export default class CrossDocSortable {
         if (session.timer !== null) {
             this.win.clearTimeout(session.timer);
             session.timer = null;
+        }
+        if (session.menuTimer !== null) {
+            this.win.clearTimeout(session.menuTimer);
+            session.menuTimer = null;
         }
         if (session.watchdog !== null) {
             this.win.clearTimeout(session.watchdog);
