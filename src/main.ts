@@ -24,6 +24,7 @@ import { registerHarness } from './dev/harness';
 import type { InvalidateOptions, RenderIntent } from './pipeline/renderBus';
 import { getFilePropertyDefinition } from './utils/filePropertyValues';
 import { migrateLegacySectionKeys } from './utils/pathHelpers';
+import { removePathPreferences } from './utils/pathPreferences';
 import { PortalsActions } from './utils/portalsActions';
 
 interface AppWithInternalPlugins extends App {
@@ -330,6 +331,13 @@ export default class PortalsPlugin extends Plugin {
         // 2. DELETE LISTENER
         // ==========================================
         this.registerEvent(this.app.vault.on('delete', (file) => {
+            const prefsChanged = removePathPreferences(
+                this.settings,
+                this.settings.spaces.filter(space => space.type === 'folder').map(space => space.path),
+                file.path,
+                file instanceof TFolder,
+            );
+            if (prefsChanged) void this.saveData(this.settings);
             if (file instanceof TFolder) {
                 debouncedTreeRefresh();
                 refreshPanelsCoalesced();

@@ -5,7 +5,14 @@ import { IconPickerModal } from '../modals/native/iconPicker';
 import { ColorPickerModal } from '../modals/colorModal';
 import { ConfirmModal } from '../modals/confirmModal';
 import { SelectFolderModal } from '../modals/native/selectFolderModal';
-import { isProtectedPortalFolderPath, joinVaultPath, renameFolderKey, renameFolderPath } from './pathHelpers';
+import {
+    isPathUnderFolder,
+    isProtectedPortalFolderPath,
+    joinVaultPath,
+    renameFolderPath,
+    validateVaultPathComponent,
+} from './pathHelpers';
+import { migratePathPreferencesOnRename } from './pathPreferences';
 
 // ====================================================================
 // All vault‑operation helpers, customisation helpers, and rename helpers
@@ -232,9 +239,11 @@ export class PortalsActions {
     static async deleteFile(app: App, plugin: PortalsPlugin, view: PortalsView, file: TFile): Promise<void> {
         view.saveTreeScroll();
         try {
-            await app.fileManager.trashFile(file);
-            delete plugin.settings.customIcons[file.path];
-            await plugin.saveData(plugin.settings);
+            const removed = await app.fileManager.trashFile(file);
+            if (!removed) {
+                new Notice(`File "${file.name}" was not deleted.`, 3000);
+                return;
+            }
             new Notice(`File "${file.name}" deleted`, 2000);
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : String(err);
@@ -255,15 +264,11 @@ export class PortalsActions {
         }
         view.saveTreeScroll();
         try {
-            await app.fileManager.trashFile(folder);
-            const toDelete = Object.keys(plugin.settings.customIcons).filter(
-                path => path === folder.path || path.startsWith(folder.path + '/')
-            );
-            for (const path of toDelete) {
-                delete plugin.settings.customIcons[path];
-                delete plugin.settings.customTreeOrder[folder.path];
+            const removed = await app.fileManager.trashFile(folder);
+            if (!removed) {
+                new Notice(`Folder "${folder.name}" was not deleted.`, 3000);
+                return;
             }
-            await plugin.saveData(plugin.settings);
             new Notice(`Folder "${folder.name}" deleted`, 2000);
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : String(err);
@@ -295,30 +300,28 @@ export class PortalsActions {
             view.saveTreeScroll();
         }
 
+        let deletedCount = 0;
         for (const path of paths) {
             const item = app.vault.getAbstractFileByPath(path);
             if (!item) continue;
             try {
-                await app.fileManager.trashFile(item);
-                if (item instanceof TFile) {
-                    delete plugin.settings.customIcons[path];
-                } else if (item instanceof TFolder) {
-                    const toDelete = Object.keys(plugin.settings.customIcons).filter(
-                        p => p === path || p.startsWith(path + '/')
-                    );
-                    for (const iconPath of toDelete) {
-                        delete plugin.settings.customIcons[iconPath];
-                    }
+                const removed = await app.fileManager.trashFile(item);
+                if (!removed) {
+                    new Notice(`Failed to delete ${item.name}`);
+                    continue;
                 }
+                deletedCount++;
             } catch (err) {
                 console.error(err);
                 new Notice(`Failed to delete ${item.name}`);
             }
         }
-        await plugin.saveData(plugin.settings);
-        const deletedCount = paths.length;
         view.clearSelection();
-        new Notice(`Deleted ${deletedCount} item(s)`);
+        if (deletedCount > 0) {
+            new Notice(`Deleted ${deletedCount} item(s)`);
+        } else {
+            new Notice('No items were deleted.');
+        }
     }
 
     static async moveSelectedItemsToFolder(app: App, plugin: PortalsPlugin, view: PortalsView): Promise<void> {
@@ -432,8 +435,17 @@ export class PortalsActions {
         }
         const folderName = await PortalsActions.promptForFolderName(app);
         if (!folderName) return;
+        const nameError = validateVaultPathComponent(folderName);
+        if (nameError) {
+            new Notice(`Folder name is invalid: ${nameError}`);
+            return;
+        }
 
         const newFolderPath = joinVaultPath(parentFolder.path, folderName);
+        if (!isPathUnderFolder(newFolderPath, parentFolder.path)) {
+            new Notice('Folder name is invalid.');
+            return;
+        }
         if (app.vault.getAbstractFileByPath(newFolderPath)) {
             new Notice('Folder already exists');
             return;
@@ -707,7 +719,18 @@ export class PortalsActions {
                 let newName: string;
                 if (isMd) newName = newBase + '.' + file.extension;
                 else newName = hideExtension ? newBase + '.' + file.extension : newBase;
+                const nameError = validateVaultPathComponent(newName);
+                if (nameError) {
+                    new Notice(`Rename failed: ${nameError}`);
+                    cleanup();
+                    return;
+                }
                 const newPath = joinVaultPath(file.parent?.path, newName);
+                if (!isPathUnderFolder(newPath, file.parent?.path ?? '/')) {
+                    new Notice('Rename failed: invalid path.');
+                    cleanup();
+                    return;
+                }
                 view.saveTreeScroll();
                 try {
                     await app.fileManager.renameFile(file, newPath);
@@ -770,8 +793,19 @@ export class PortalsActions {
         const input = PortalsActions.createRenameInput(folder.name, (newName) => {
             (async () => {
                 if (!newName || newName === folder.name) { cleanup(); return; }
+                const nameError = validateVaultPathComponent(newName);
+                if (nameError) {
+                    new Notice(`Rename failed: ${nameError}`);
+                    cleanup();
+                    return;
+                }
                 const parent = folder.parent?.path || '';
                 const newPath = joinVaultPath(parent, newName);
+                if (!isPathUnderFolder(newPath, parent || '/')) {
+                    new Notice('Rename failed: invalid path.');
+                    cleanup();
+                    return;
+                }
                 view.saveTreeScroll();
                 try {
                     await app.fileManager.renameFile(folder, newPath);
@@ -811,47 +845,15 @@ export class PortalsActions {
     static migrateSettingsOnRename(plugin: PortalsPlugin, file: TAbstractFile, oldPath: string): boolean {
         let settingsChanged = false;
         let chromeChanged = false;
+        const isFolder = file instanceof TFolder;
+        // Capture the folder portals before mutating spaces: section-order keys
+        // encode both the portal path and the full parent-folder path.
+        const folderSpaces = plugin.settings.spaces
+            .filter(space => space.type === 'folder')
+            .map(space => space.path);
 
-        if (plugin.settings.customIcons[oldPath]) {
-            plugin.settings.customIcons[file.path] = plugin.settings.customIcons[oldPath];
-            delete plugin.settings.customIcons[oldPath];
-            settingsChanged = true;
-            if (file instanceof TFolder) chromeChanged = true;
-        }
-        if (plugin.settings.customColors[oldPath]) {
-            plugin.settings.customColors[file.path] = plugin.settings.customColors[oldPath];
-            delete plugin.settings.customColors[oldPath];
-            settingsChanged = true;
-            if (file instanceof TFolder) chromeChanged = true;
-        }
-
-        // Hidden items are keyed by path. A renamed folder carries its hidden
-        // descendants with it; a file only needs its exact key updated.
-        for (const key of Object.keys(plugin.settings.hiddenItems)) {
-            const next = file instanceof TFolder
-                ? renameFolderPath(key, oldPath, file.path)
-                : (key === oldPath ? file.path : key);
-            if (next === key) continue;
-            const hiddenValue = plugin.settings.hiddenItems[key];
-            if (hiddenValue === undefined) continue;
-            plugin.settings.hiddenItems[next] = hiddenValue;
-            delete plugin.settings.hiddenItems[key];
-            settingsChanged = true;
-        }
-
-        if (file instanceof TFolder) {
+        if (isFolder) {
             const newPath = file.path;
-            const migrateKeyedRecord = (record: Record<string, unknown>): boolean => {
-                let changed = false;
-                for (const key of Object.keys(record)) {
-                    const next = renameFolderKey(key, oldPath, newPath);
-                    if (next === key) continue;
-                    record[next] = record[key];
-                    delete record[key];
-                    changed = true;
-                }
-                return changed;
-            };
 
             // Update every folder portal path, including portals nested inside
             // the renamed folder. Mutating the existing SpaceConfig preserves
@@ -888,30 +890,25 @@ export class PortalsActions {
                 settingsChanged = true;
             }
             const nextTabBarOrder = plugin.settings.tabBarOrder
-                .map(entry => renameFolderKey(entry, oldPath, newPath));
+                .map(entry => entry.startsWith('folder:')
+                    ? `folder:${renameFolderPath(entry.slice('folder:'.length), oldPath, newPath)}`
+                    : entry);
             if (nextTabBarOrder.some((entry, index) => entry !== plugin.settings.tabBarOrder[index])) {
                 plugin.settings.tabBarOrder = nextTabBarOrder;
                 settingsChanged = true;
                 chromeChanged = true;
             }
-
-            // Keep tab order and all path-keyed preferences attached to the
-            // renamed portal(s), including tab-scoped `folder:<path>` keys.
-            const customIconsChanged = migrateKeyedRecord(plugin.settings.customIcons);
-            const customColorsChanged = migrateKeyedRecord(plugin.settings.customColors);
-            const customTreeOrderChanged = migrateKeyedRecord(plugin.settings.customTreeOrder);
-            const sectionOrdersChanged = migrateKeyedRecord(plugin.settings.sectionOrders);
-            const sectionManualFoldsChanged = migrateKeyedRecord(plugin.settings.sectionManualFolds);
-            const spaceSectionPrefsChanged = migrateKeyedRecord(plugin.settings.spaceSectionPrefs);
-            if (customIconsChanged || customColorsChanged) chromeChanged = true;
-            settingsChanged = settingsChanged
-                || customIconsChanged
-                || customColorsChanged
-                || customTreeOrderChanged
-                || sectionOrdersChanged
-                || sectionManualFoldsChanged
-                || spaceSectionPrefsChanged;
         }
+
+        const preferenceMigration = migratePathPreferencesOnRename(
+            plugin.settings,
+            folderSpaces,
+            oldPath,
+            file.path,
+            isFolder,
+        );
+        settingsChanged = settingsChanged || preferenceMigration.changed;
+        if (preferenceMigration.chromeChanged) chromeChanged = true;
 
         if (settingsChanged) {
             void plugin.saveData(plugin.settings);

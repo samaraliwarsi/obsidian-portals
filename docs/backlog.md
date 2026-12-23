@@ -14,16 +14,13 @@ they are fixed and verified.
 
 ### Release and metadata
 
-- [ ] **Release version is stale.** `HEAD` still says `1.6.0` in
-  `manifest.json`/`package.json`, tag `1.6.0` already exists, and
-  `versions.json` correctly records that old release as needing Obsidian 1.13.
-  Bump to the next version (through `npm version` or `version-bump.mjs`) so a
-  new `versions.json` entry points at the current `minAppVersion` (currently
-  1.16.2), then merge the release commit to `main` and tag from the merged
-  state.
-- [ ] **CI does not guard version metadata or generated CSS.** Add checks that
-  `package.json`, `manifest.json`, `versions.json` and the tag agree, and that
-  the committed `styles.css` matches the CSS build output.
+- [x] ~~**Release version is stale.**~~ Bumped to `1.7.0` in `package.json`,
+  `package-lock.json`, `manifest.json` and `versions.json` (`1.7.0` →
+  `minAppVersion` `1.16.2`). Remaining release step: merge the release commit to
+  `main` and tag from the merged state.
+- [x] ~~**CI does not guard version metadata or generated CSS.**~~
+  Added `scripts/check-release-metadata.mjs` (part of `npm run verify` and
+  `check:release`) plus a CI `git diff --exit-code -- styles.css` step.
 
 ### Data integrity
 
@@ -40,26 +37,19 @@ they are fixed and verified.
   `copy N` suffixes on collision; links that pointed at the trashed file are
   not rewritten. Decide whether restore should use a vault-level API or
   explicitly update links when the restored path changes.
-- [ ] **User-entered path components are not validated.** Inline rename and
-  new-folder prompts pass raw input through `joinVaultPath`; `/`, `\`, `.`/`..`
-  and control characters are not rejected. Typing `Sub/Name` moves an item into
-  a subfolder or fails; `..` is not guaranteed to stay under the intended
-  parent. Validate one component and assert the final path is under the parent.
-- [ ] **Preference cleanup is incomplete on delete and rename.** Deletes remove
-  only some `customIcons` entries; `customColors`, `hiddenItems`,
-  `customTreeOrder`, `previewExcludedFiles`, `sectionOrders`,
-  `sectionManualFolds`, `spaceSectionPrefs` and `sectionFoldDefaults` can
-  survive a deleted path and be inherited by a later file/folder at the same
-  path. `deleteFolder` also deletes `customTreeOrder[folder.path]` inside the
-  custom-icons loop instead of each removed path.
-- [ ] **Rename migration misses some path-keyed state.** `previewExcludedFiles`
-  entries are not migrated for file renames, `sectionFoldDefaults` is not
-  migrated for folder-portal renames, and root-space section keys such as
-  `folder:/Portals` are not rewritten when a child folder is renamed
-  (`renameFolderKey` strips the prefix but the path still starts with `/`).
-- [ ] **`trashFile()` results are ignored.** Delete helpers mutate settings,
-  clear selection and report success even when `trashFile` resolves `false` or
-  fails without throwing; count only items actually removed.
+- [x] ~~**User-entered path components are not validated.**~~ Added
+  `validateVaultPathComponent`/`isPathUnderFolder` in `pathHelpers.ts` and
+  wired them into inline file/folder rename and new-folder creation; tests
+  cover separators, dot segments, control characters and traversal.
+- [x] ~~**Preference cleanup is incomplete on delete and rename.**~~ Added
+  unified `pathPreferences.ts` helpers and wired them into rename/delete flows
+  (including external vault deletes via the plugin delete listener).
+- [x] ~~**Rename migration misses some path-keyed state.**~~ Unified migration
+  now covers preview exclusions, section fold defaults, root-space keys and
+  folder-portal section keys with correct portal-parent parsing.
+- [x] ~~**`trashFile()` results are ignored.**~~ Delete helpers now check the
+  resolved boolean, skip failed/cancelled removals, and count only items that
+  were actually trashed.
 - [ ] **Bookmark URL opening lacks scheme/`noopener` handling.** Bookmarks open
   arbitrary URLs from vault data and can fall back to the public delete API
   with internally sourced items.

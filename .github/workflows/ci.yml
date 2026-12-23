@@ -41,3 +41,6 @@ jobs:
 
       - name: Typecheck, build and unit tests
         run: npm run verify
+
+      - name: Verify committed generated CSS
+        run: git diff --exit-code -- styles.css

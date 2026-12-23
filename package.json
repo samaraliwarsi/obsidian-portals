@@ -1,6 +1,6 @@
 {
   "name": "portals",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Obsidian plugin to create pinned folder trees for easier navigation",
   "type": "module",
   "main": "main.js",
@@ -17,7 +17,8 @@
     "harness:install": "node scripts/harness-install.mjs",
     "check:probe": "node scripts/check-probe-stub.mjs",
     "harness:prepare": "npm run probe:on && npm run build && npm run harness:install && npm run probe:off",
-    "verify": "npm run check:probe && npm run build && npm test"
+    "verify": "npm run check:probe && npm run check:release && npm run build && npm test",
+    "check:release": "node scripts/check-release-metadata.mjs"
   },
   "keywords": [],
   "author": "samaraliwarsi",

@@ -2,12 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     buildSpaceSectionKey,
+    isPathUnderFolder,
     isProtectedPortalFolderPath,
     joinVaultPath,
     migrateLegacySectionKeys,
     normalizeLegacySectionKey,
     renameFolderKey,
     renameFolderPath,
+    validateVaultPathComponent,
 } from '../src/utils/pathHelpers';
 
 test('joinVaultPath treats both empty and slash root as vault root', () => {
@@ -77,4 +79,28 @@ test('migrateLegacySectionKeys migrates and merges old root keys idempotently', 
     assert.deepEqual(settings.sectionManualFolds['folder:/'], { '3diculous': true });
     assert.equal(settings.sectionManualFolds['folder:///'], undefined);
     assert.equal(migrateLegacySectionKeys(settings), false);
+});
+
+test('validateVaultPathComponent rejects separators, dot segments and control characters', () => {
+    assert.equal(validateVaultPathComponent('My Note'), null);
+    assert.equal(validateVaultPathComponent('.hidden'), null);
+    assert.equal(validateVaultPathComponent('a..b'), null);
+    assert.notEqual(validateVaultPathComponent(''), null);
+    assert.notEqual(validateVaultPathComponent('   '), null);
+    assert.notEqual(validateVaultPathComponent('.'), null);
+    assert.notEqual(validateVaultPathComponent('..'), null);
+    assert.notEqual(validateVaultPathComponent('a/b'), null);
+    assert.notEqual(validateVaultPathComponent('a\\b'), null);
+    assert.notEqual(validateVaultPathComponent('line\nbreak'), null);
+    assert.notEqual(validateVaultPathComponent('nul\0byte'), null);
+});
+
+test('isPathUnderFolder rejects traversal and keeps paths inside the parent', () => {
+    assert.equal(isPathUnderFolder('Folder/New', 'Folder'), true);
+    assert.equal(isPathUnderFolder('New', '/'), true);
+    assert.equal(isPathUnderFolder('New', ''), true);
+    assert.equal(isPathUnderFolder('Folder', 'Folder'), false);
+    assert.equal(isPathUnderFolder('../outside', 'Folder'), false);
+    assert.equal(isPathUnderFolder('/abs/outside', 'Folder'), false);
+    assert.equal(isPathUnderFolder('Folder/../outside', 'Folder'), false);
 });

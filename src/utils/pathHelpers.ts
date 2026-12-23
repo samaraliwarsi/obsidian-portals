@@ -9,6 +9,31 @@ export function joinVaultPath(folderPath: string | null | undefined, name: strin
 }
 
 /**
+ * Returns a user-facing error message for an invalid single vault path
+ * component, or null when it is valid. Vault paths are built from components,
+ * so separators and dot segments must never enter a rename/new-folder name.
+ */
+export function validateVaultPathComponent(name: string): string | null {
+    if (!name) return 'Name cannot be empty.';
+    if (name.trim().length === 0) return 'Name cannot be blank.';
+    if (name === '.' || name === '..') return 'Name cannot be "." or "..".';
+    if (name.includes('/') || name.includes('\\')) return 'Name cannot contain "/" or "\\".';
+    for (const char of name) {
+        const code = char.charCodeAt(0);
+        if (code < 32 || code === 127) return 'Name cannot contain control characters.';
+    }
+    return null;
+}
+
+/** True when `path` is a non-empty path strictly inside `folderPath`. */
+export function isPathUnderFolder(path: string, folderPath: string): boolean {
+    if (!path || path.startsWith('/')) return false;
+    if (path.split('/').some(part => part === '' || part === '.' || part === '..')) return false;
+    const base = (folderPath ?? '').replace(/^\/+|\/+$/g, '');
+    return base ? path.startsWith(base + '/') : true;
+}
+
+/**
  * Builds the key used for section orders/manual folds. The space path and
  * parent folder path are both included for normal spaces; for the root space,
  * keep the conventional "folder:/..." form instead of producing "folder:///".

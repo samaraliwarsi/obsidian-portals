@@ -19,6 +19,7 @@ const entries = [
     'test/filePropertyValues.test.ts',
     'test/frontmatterEditHelpers.test.ts',
     'test/pathHelpers.test.ts',
+    'test/pathPreferences.test.ts',
     'test/frontmatterCacheHelpers.test.ts',
     'test/colorParsing.test.ts',
 ];
