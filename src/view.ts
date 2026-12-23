@@ -971,6 +971,7 @@ export class PortalsView extends ItemView {
             // quiet period, then persist afterwards so disk I/O stays off the
             // critical path.
             this.plugin.renderBus.invalidate('tree:structure', {
+                afterMs: 0,
                 skipScrollSave: true,
                 reason: 'portal switched',
             });

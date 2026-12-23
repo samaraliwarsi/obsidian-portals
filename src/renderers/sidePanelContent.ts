@@ -54,6 +54,36 @@ interface PanelScrollState {
 const panelScroll = new WeakMap<HTMLElement, Map<string, PanelScrollState>>();
 const activePanelTab = new WeakMap<HTMLElement, string>();
 
+// Each content element has one panel render at a time, with the latest request
+// kept while it runs. This is the same coalescing model as RenderBus, applied
+// to panel content where async renderers (journal, clinic, trash, notes) can
+// otherwise overlap.
+interface PanelRenderRequest {
+    app: App;
+    plugin: PortalsPlugin;
+    contentEl: HTMLElement;
+    tabId: string;
+    mainView: PortalsView | null;
+    ownerView?: PortalsView | AltSidePanelView;
+    resolve: () => void;
+    reject: (reason?: unknown) => void;
+}
+
+interface PanelRenderQueue {
+    running: boolean;
+    pending: PanelRenderRequest | null;
+}
+
+const panelRenderQueues = new WeakMap<HTMLElement, PanelRenderQueue>();
+
+function cancelQueuedPanelRender(contentEl: HTMLElement): void {
+    const queue = panelRenderQueues.get(contentEl);
+    if (!queue?.pending) return;
+    const pending = queue.pending;
+    queue.pending = null;
+    pending.resolve();
+}
+
 function capturePanelScroll(contentEl: HTMLElement): PanelScrollState {
     let host = contentEl;
     if (contentEl.scrollTop === 0) {
@@ -95,6 +125,7 @@ export function destroContextRenderer(view: PortalsView | AltSidePanelView): voi
 export function destroySidePanelRenderer(view: PortalsView | AltSidePanelView): void {
     const splitContent = view.containerEl.querySelector('.portals-split-content');
     if (splitContent instanceof HTMLElement) {
+        cancelQueuedPanelRender(splitContent);
         const renderer = activeSidePanelRenderers.get(splitContent);
         renderer?.destroy();
         activeSidePanelRenderers.delete(splitContent);
@@ -103,6 +134,11 @@ export function destroySidePanelRenderer(view: PortalsView | AltSidePanelView): 
     if (journal) {
         journal.destroy();
         journalRenderers.delete(view);
+    }
+    // Context notes stay cached across normal full renders, but not when the
+    // feature is switched off.
+    if (!view.plugin.settings.enableContextNotes) {
+        destroContextRenderer(view);
     }
 }
 
@@ -119,6 +155,7 @@ const PANELS: Record<string, PanelFactory> = {
 
     'context-notes': (env) => {
         if (!env.plugin.settings.enableContextNotes) {
+            destroContextRenderer(env.ownerView);
             env.contentEl.createEl('p', { text: 'Context notes are disabled.' });
             return null;
         }
@@ -126,7 +163,17 @@ const PANELS: Record<string, PanelFactory> = {
         if (existing) existing.saveScroll();
         let renderer = existing;
         if (!renderer) {
-            renderer = new ContextNotesRenderer(env.app, env.plugin, env.view, env.contentEl, new Map());
+            const ownerIsActive = () => env.ownerView instanceof AltSidePanelView
+                ? env.plugin.settings.alternateActiveTab === 'context-notes'
+                : env.plugin.settings.activeSplitTab === 'context-notes';
+            renderer = new ContextNotesRenderer(
+                env.app,
+                env.plugin,
+                env.view,
+                env.contentEl,
+                new Map(),
+                ownerIsActive,
+            );
             contextRenderers.set(env.ownerView, renderer);
         } else {
             renderer.setView(env.view);
@@ -151,6 +198,14 @@ const PANELS: Record<string, PanelFactory> = {
     },
 
     journal: (env) => {
+        // Defensive: never overwrite an existing renderer for this owner. A
+        // full render or a superseded async render can otherwise leave the old
+        // journal interval running with no map entry to reach it.
+        const oldJournal = journalRenderers.get(env.ownerView);
+        if (oldJournal) {
+            oldJournal.destroy();
+            journalRenderers.delete(env.ownerView);
+        }
         const container = env.contentEl.createDiv();
         const renderer = new JournalRenderer(env.app, env.plugin, container, env.view);
         journalRenderers.set(env.ownerView, renderer);
@@ -239,7 +294,22 @@ async function renderPanelContent(
     const panel = factory({ app, plugin, view: mainView, ownerView: ownerView ?? mainView, contentEl });
     if (!panel) return;
     activeSidePanelRenderers.set(contentEl, panel);
-    await panel.render();
+    try {
+        await panel.render();
+    } catch (err) {
+        if (activeSidePanelRenderers.get(contentEl) === panel) {
+            try {
+                panel.destroy();
+            } finally {
+                activeSidePanelRenderers.delete(contentEl);
+            }
+        }
+        throw err;
+    }
+
+    // The content element can be detached by a full render or panel rebuild
+    // while an async renderer is awaiting.
+    if (!contentEl.isConnected) return;
 
     activePanelTab.set(contentEl, tabId);
     const saved = store.get(tabId);
@@ -248,7 +318,45 @@ async function renderPanelContent(
     }
 }
 
-export async function renderSidePanelContent(
+async function runPanelRenderQueue(queue: PanelRenderQueue): Promise<void> {
+    if (queue.running) return;
+    queue.running = true;
+    try {
+        while (queue.pending) {
+            const request = queue.pending;
+            queue.pending = null;
+            try {
+                if (request.contentEl.isConnected) {
+                    const probe = beginRender('panel:content', {
+                        detail: request.tabId,
+                        root: request.contentEl,
+                        scrollSelector: '.portals-split-content',
+                    });
+                    try {
+                        await renderPanelContent(
+                            request.app,
+                            request.plugin,
+                            request.contentEl,
+                            request.tabId,
+                            request.mainView,
+                            request.ownerView,
+                        );
+                    } finally {
+                        endRender(probe);
+                    }
+                }
+                request.resolve();
+            } catch (err) {
+                request.reject(err);
+            }
+        }
+    } finally {
+        queue.running = false;
+        if (queue.pending) void runPanelRenderQueue(queue);
+    }
+}
+
+export function renderSidePanelContent(
     app: App,
     plugin: PortalsPlugin,
     contentEl: HTMLElement,
@@ -256,14 +364,30 @@ export async function renderSidePanelContent(
     mainView: PortalsView | null,
     ownerView?: PortalsView | AltSidePanelView,
 ): Promise<void> {
-    const probe = beginRender('panel:content', {
-        detail: tabId,
-        root: contentEl,
-        scrollSelector: '.portals-split-content',
-    });
-    try {
-        await renderPanelContent(app, plugin, contentEl, tabId, mainView, ownerView);
-    } finally {
-        endRender(probe);
+    if (!contentEl.isConnected) return Promise.resolve();
+    let queue = panelRenderQueues.get(contentEl);
+    if (!queue) {
+        queue = { running: false, pending: null };
+        panelRenderQueues.set(contentEl, queue);
     }
+    return new Promise<void>((resolve, reject) => {
+        // Only the latest queued request matters; a rapid tab switch replaces
+        // the previous pending one instead of rendering it first.
+        if (queue.pending) {
+            const superseded = queue.pending;
+            queue.pending = null;
+            superseded.resolve();
+        }
+        queue.pending = {
+            app,
+            plugin,
+            contentEl,
+            tabId,
+            mainView,
+            ownerView,
+            resolve,
+            reject,
+        };
+        if (!queue.running) void runPanelRenderQueue(queue);
+    });
 }

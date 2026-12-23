@@ -71,21 +71,29 @@ they are fixed and verified.
   `destroySidePanelRenderer(this)` before replacing the view content, releasing
   the active journal/clinic/panel renderer. Context notes stay cached and are
   rebound by the panel factory; journal and clinic are recreated afterwards.
-- [ ] **Overlapping async panel renders race.**
-  `renderSidePanelContent`/`renderPanelContent` have no generation token; a
-  second render can destroy the first while it awaits, and the first then
-  writes `activePanelTab` and restores scroll onto the new panel's DOM.
-- [ ] **Right side panel does not rebind or tear down when the main view
-  changes.** `AltSidePanelView` only refreshes on `layout-change` while
-  `mainView` is null; closing/replacing the main Portals leaf leaves a stale
-  reference and running renderers. The no-main branches also skip destroying
-  the strip sortable/renderers.
-- [ ] **Context notes can show stale content and leak work.** Missing-target
-  and cache-hit paths do not clear previous content; rename/delete handlers do
-  not invalidate the cache and resolve without `activeGroupTag`; errors can
-  leave an empty panel, `scrollFrozen = true`, and an uncleaned child component;
-  disabling context notes leaves the existing renderer and its event listeners
-  alive, and its `file-open` listener checks only the left panel setting.
+- [x] ~~**Overlapping async panel renders race.**~~
+  Fixed within the panel registry: each content element has one render queue,
+  coalescing pending requests to the latest tab (the same latest-wins model as
+  RenderBus) so async renderers cannot overlap. Teardown cancels a queued
+  request, and a render whose content element has been detached does not publish
+  active-tab/scroll state. Failed renders clean up their panel/registry entry.
+  The journal factory also destroys a pre-existing owner-view journal renderer
+  before creating a replacement.
+- [x] ~~**Right side panel does not rebind or tear down when the main view
+  changes.**~~ Fixed: `AltSidePanelView` now re-resolves the main Portals leaf on
+  every `layout-change`, tears down the strip/panel when it changes or
+  disappears, destroys the context renderer only when there is no main view, and
+  rebuilds through the existing `refresh()`/`refreshContent()` paths. Its
+  no-main branches now release sortables/renderers instead of leaving them
+  running.
+- [x] ~~**Context notes can show stale content and leak work.**~~ Fixed: the
+  renderer/cache is still intentionally kept alive across full renders and tab
+  switches (it holds rendered Markdown/Dataview elements and per-note scroll
+  positions). Missing-target/cache-hit paths clear old content; rename/delete
+  invalidate cache entries and resolve with `activeGroupTag`; failed renders
+  clean up components and reset `scrollFrozen`; vault/file-open updates only
+  render when the owning panel is active; and the renderer is destroyed when
+  `enableContextNotes` is switched off or the owning view closes.
 - [ ] **Tag portal membership can stay stale on the first tag edit.**
   `fileTagCache` is never primed with the vault's existing tags, so the first
   `metadataCache` event for a file has no baseline and cannot detect that the
@@ -101,13 +109,14 @@ they are fixed and verified.
 - [ ] **Panel section toggles persist settings on every render.** Programmatically
   setting `details.open` before attaching the `toggle` listener still queues a
   `toggle` event, so reminders/Clinic renders can write settings repeatedly.
-- [ ] **`RenderBus.flush()` does not run due work immediately.** It only runs
-  entries whose `dueAt` has passed; the portal-switch click invalidates with the
-  default 120 ms delay and calls `flush()`, so it still waits out the debounce.
-  Use `afterMs: 0` (or make flush force-due) for interactive clicks.
-- [ ] **String settings share one render timer.** A second string setting
-  change within 500 ms cancels the first timer and only the last key's intent
-  is emitted, which can drop a broader render needed by the earlier setting.
+- [x] ~~**`RenderBus.flush()` does not run due work immediately.**~~
+  Fixed at the call site: the portal-switch invalidation now passes
+  `afterMs: 0`; `flush()` itself was left unchanged so slow intents still do
+  not hold back fast ones.
+- [x] ~~**String settings share one render timer.**~~
+  Fixed with a per-key timer map in `SpacesSettingTab`; each changed key
+  schedules its own existing `renderBus.invalidate(intent, ...)` call, so a
+  later string setting cannot cancel an earlier key's intent.
 
 ### Modals and popovers
 

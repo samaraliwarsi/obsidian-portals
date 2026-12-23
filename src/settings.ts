@@ -243,6 +243,9 @@ export class SpacesSettingTab extends PluginSettingTab {
     public activeTabsRefresher?: () => void;
     public pinnedAppearanceRefresher?: () => void;
     public summaryColourToggleRefresher?: () => void;
+    // One timer per changed key so a later string setting cannot cancel the
+    // intent of an earlier one. Coalescing across keys is the bus's job.
+    private readonly textSettingTimers = new Map<string, number>();
     icon = 'folder-tree';
 
     constructor(app: App, plugin: PortalsPlugin) {
@@ -341,11 +344,13 @@ export class SpacesSettingTab extends PluginSettingTab {
             }, 100);
         } else if (typeof value === 'string') {
             await this.plugin.saveData(this.plugin.settings);
-            if (this.plugin.textSettingRenderTimer) this.containerEl.win.clearTimeout(this.plugin.textSettingRenderTimer);
-            this.plugin.textSettingRenderTimer = this.containerEl.win.setTimeout(() => {
-                this.plugin.textSettingRenderTimer = null;
+            const previous = this.textSettingTimers.get(key);
+            if (previous !== undefined) this.containerEl.win.clearTimeout(previous);
+            const timer = this.containerEl.win.setTimeout(() => {
+                this.textSettingTimers.delete(key);
                 this.plugin.renderBus.invalidate(intent, { reason: `setting:${key}` });
             }, 500);
+            this.textSettingTimers.set(key, timer);
         } else {
             await this.plugin.saveSettings(intent, { reason: `setting:${key}` });
         }

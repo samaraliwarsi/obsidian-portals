@@ -38,24 +38,55 @@ export class AltSidePanelView extends ItemView {
         return 'folder-tree';
     }
 
-    async onOpen(): Promise<void> {
+    private resolveMainView(): PortalsView | null {
         const mainLeaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_PORTALS)[0];
-        this.mainView = mainLeaf?.view instanceof PortalsView ? mainLeaf.view : null;
+        return mainLeaf?.view instanceof PortalsView ? mainLeaf.view : null;
+    }
 
-        // Listen for the main view to appear (fixes the startup race)
+    private teardownStripAndPanel(): void {
+        this.stripSortable?.destroy();
+        this.stripSortable = null;
+        destroySidePanelRenderer(this);
+        this.contentArea = null;
+    }
+
+    private showNoMainView(): void {
+        this.contentEl.empty();
+        this.contentEl.createEl('p', { text: 'Open the main Portals view first.' });
+    }
+
+    // The main Portals view can be closed, deferred or replaced independently of
+    // this side panel. Re-resolve it on every layout change, not only while we
+    // have no reference.
+    private handleLayoutChange(): void {
+        const next = this.resolveMainView();
+        if (next === this.mainView) return;
+
+        if (this.activeTabId === 'context-notes') {
+            const renderer = getContextRenderer(this);
+            if (renderer) renderer.saveScroll();
+        }
+        this.teardownStripAndPanel();
+        this.mainView = next;
+
+        if (!next) {
+            destroContextRenderer(this);
+            this.showNoMainView();
+            return;
+        }
+        const context = getContextRenderer(this);
+        if (context) context.setView(next);
+        this.refresh();
+    }
+
+    async onOpen(): Promise<void> {
+        this.mainView = this.resolveMainView();
         this.registerEvent(this.app.workspace.on('layout-change', () => {
-            if (!this.mainView) {
-                const newMainLeaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_PORTALS)[0]; // <-- Fixed this line
-                if (newMainLeaf?.view instanceof PortalsView) {
-                    this.refresh();
-                }
-            }
+            this.handleLayoutChange();
         }));
 
         if (!this.mainView) {
-            this.contentEl.createEl('p', {
-                text: 'Open the main Portals view first.',
-            });
+            this.showNoMainView();
             return;
         }
 
@@ -64,13 +95,15 @@ export class AltSidePanelView extends ItemView {
 
     /** Re‑render the tab bar and content from current settings */
     public refresh() {
-        const mainLeaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_PORTALS)[0];
-        this.mainView = mainLeaf?.view instanceof PortalsView ? mainLeaf.view : null;
+        this.mainView = this.resolveMainView();
         if (!this.mainView) {
-            this.contentEl.empty();
-            this.contentEl.createEl('p', { text: 'Open the main Portals view first.' });
+            this.teardownStripAndPanel();
+            destroContextRenderer(this);
+            this.showNoMainView();
             return;
         }
+        const context = getContextRenderer(this);
+        if (context) context.setView(this.mainView);
         if (this.activeTabId === 'context-notes') {
             const renderer = getContextRenderer(this);
             if (renderer) renderer.saveScroll();
@@ -161,11 +194,20 @@ export class AltSidePanelView extends ItemView {
     }
 
     public async refreshContent() {
-        this.applySpaceAccent();
-        const mainLeaf = this.app.workspace.getLeavesOfType(VIEW_TYPE_PORTALS)[0];
-        if (mainLeaf?.view instanceof PortalsView) {
-            this.mainView = mainLeaf.view;
+        const next = this.resolveMainView();
+        if (!next) {
+            this.mainView = null;
+            this.teardownStripAndPanel();
+            destroContextRenderer(this);
+            this.showNoMainView();
+            return;
         }
+        if (next !== this.mainView) {
+            this.mainView = next;
+            const context = getContextRenderer(this);
+            if (context) context.setView(next);
+        }
+        this.applySpaceAccent();
         if (!this.mainView || !this.contentArea || !this.activeTabId) return;
 
         if (this.activeTabId !== 'context-notes') {

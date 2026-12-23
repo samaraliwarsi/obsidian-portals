@@ -250,13 +250,22 @@ export class ContextNotesRenderer {
     private _currentRenderToken: object | null = null;
     private scrollFrozen = false;
     private modifyDebounceTimer: number | null = null;
+    private readonly isOwnerActive: () => boolean;
 
-    constructor(app: App, plugin: PortalsPlugin, view: ContextNotesView, container: HTMLElement, scrollCache: Map<string, number>) {
+    constructor(
+        app: App,
+        plugin: PortalsPlugin,
+        view: ContextNotesView,
+        container: HTMLElement,
+        scrollCache: Map<string, number>,
+        isOwnerActive: () => boolean = () => plugin.settings.activeSplitTab === 'context-notes',
+    ) {
         this.app = app;
         this.plugin = plugin;
         this.view = view;
         this.container = container;
         this.scrollCache = scrollCache;
+        this.isOwnerActive = isOwnerActive;
     }
 
     // =====================================PUBLIC API====================================
@@ -288,53 +297,75 @@ export class ContextNotesRenderer {
         const token = {};
         this._currentRenderToken = token;
         this.scrollFrozen = true;
+        let holdScrollFreeze = false;
 
-        const targetFile = resolveContextNote(this.app, this.plugin, this.plugin.settings.selectedSpace, this.view.activeGroupTag);
-        if (!targetFile) {
-            this.showMessage('No context note found for the current space.');
-            this.scrollFrozen = false;
-            return;
-        }
-
-        const cached = this.cache.get(targetFile.path);
-        if (cached) {
-            this.currentNotePath = targetFile.path;
-            const idx = this.cacheOrder.indexOf(targetFile.path);
-            if (idx !== -1) this.cacheOrder.splice(idx, 1);
-            this.cacheOrder.push(targetFile.path);
-            
-            const oldContainer = this.container.querySelector('.portals-context-note-container');
-            if (oldContainer) {
-                oldContainer.remove();
+        const disconnectLinks = () => {
+            if (this.linkObserver) {
+                this.linkObserver.disconnect();
+                this.linkObserver = null;
             }
-            this.container.appendChild(cached.element);
-            const savedScroll = this.scrollCache.get(targetFile.path);
-            this.container.win.requestAnimationFrame(() => {
-                if (savedScroll !== undefined) {
-                    cached.element.scrollTop = savedScroll;
-                }
-                this.container.win.requestAnimationFrame(() => {
-                    this.scrollFrozen = false;
-                });
-            });
-            this.ensureContextNoteOverlay(this.container, targetFile);
-            return;
-        }
+        };
 
-        this.container.empty();
-        this.ensureContextNoteOverlay(this.container, targetFile);
-        await this.renderNote(targetFile, token);
-        if (this._currentRenderToken !== token) return;
-        this.watchForInternalLinks(this.container, targetFile.path);
-        this.registerVaultEvents();
-        if (this.scrollFrozen && !this._currentRenderToken) {
-            this.scrollFrozen = false;
+        try {
+            const targetFile = resolveContextNote(this.app, this.plugin, this.plugin.settings.selectedSpace, this.view.activeGroupTag);
+            if (!targetFile) {
+                this.currentNotePath = null;
+                disconnectLinks();
+                this.container.empty();
+                this.showMessage('No context note found for the current space.');
+                return;
+            }
+
+            const cached = this.cache.get(targetFile.path);
+            if (cached) {
+                this.currentNotePath = targetFile.path;
+                const idx = this.cacheOrder.indexOf(targetFile.path);
+                if (idx !== -1) this.cacheOrder.splice(idx, 1);
+                this.cacheOrder.push(targetFile.path);
+
+                this.container.empty();
+                this.container.appendChild(cached.element);
+                const savedScroll = this.scrollCache.get(targetFile.path);
+                this.container.win.requestAnimationFrame(() => {
+                    if (savedScroll !== undefined) {
+                        cached.element.scrollTop = savedScroll;
+                    }
+                    this.container.win.requestAnimationFrame(() => {
+                        if (this._currentRenderToken === token) this.scrollFrozen = false;
+                    });
+                });
+                holdScrollFreeze = true;
+                this.ensureContextNoteOverlay(this.container, targetFile);
+                this.watchForInternalLinks(this.container, targetFile.path);
+                this.registerVaultEvents();
+                return;
+            }
+
+            this.container.empty();
+            this.ensureContextNoteOverlay(this.container, targetFile);
+            await this.renderNote(targetFile, token);
+            if (this._currentRenderToken !== token) return;
+            this.watchForInternalLinks(this.container, targetFile.path);
+            this.registerVaultEvents();
+            holdScrollFreeze = true;
+        } catch (err) {
+            if (this._currentRenderToken !== token) return;
+            console.error('Error rendering context note:', err);
+            disconnectLinks();
+            this.currentNotePath = null;
+            this.container.empty();
+            this.showMessage('Error rendering note.');
+        } finally {
+            if (!holdScrollFreeze && this._currentRenderToken === token) {
+                this.scrollFrozen = false;
+            }
         }
     }
 
     public destroy(): void {
         this.destroyed = true;
         this._currentRenderToken = null;
+        this.scrollFrozen = false;
 
         if (this.modifyDebounceTimer) {
             this.container.win.clearTimeout(this.modifyDebounceTimer);
@@ -365,13 +396,21 @@ export class ContextNotesRenderer {
     }
 
     public invalidateCache(file: TFile): void {
-        const entry = this.cache.get(file.path);
-        if (entry) {
-            this.view.removeChild(entry.component);
-            this.cache.delete(file.path);
-            const idx = this.cacheOrder.indexOf(file.path);
-            if (idx !== -1) this.cacheOrder.splice(idx, 1);
-        }
+        this.invalidateCacheByPath(file.path);
+    }
+
+    private invalidateCacheByPath(path: string): void {
+        const entry = this.cache.get(path);
+        if (!entry) return;
+        this.view.removeChild(entry.component);
+        this.cache.delete(path);
+        const idx = this.cacheOrder.indexOf(path);
+        if (idx !== -1) this.cacheOrder.splice(idx, 1);
+    }
+
+    private requestRender(): void {
+        if (this.destroyed || !this.isOwnerActive() || !this.container.isConnected) return;
+        void this.render();
     }
 
     // =================================PRIVATE HELPERS ===================================
@@ -386,6 +425,7 @@ export class ContextNotesRenderer {
     private async renderNote(targetFile: TFile, token: object): Promise<void> {
         const path = targetFile.path;
         this.currentNotePath = targetFile.path;
+        let component: Component | null = null;
 
         // --- Cache hit ---
         const cached = this.cache.get(path);
@@ -420,12 +460,16 @@ export class ContextNotesRenderer {
         try {
             const content = await this.app.vault.read(targetFile);
             if (this._currentRenderToken !== token) return;
-            const component = new Component();
+            component = new Component();
             this.view.addChild(component);
 
             await MarkdownRenderer.render(this.app, content, noteContainer, targetFile.path, component);
             await this.processEmbeds(noteContainer, component, targetFile.path);
-            if (this._currentRenderToken !== token) return;
+            if (this._currentRenderToken !== token) {
+                this.view.removeChild(component);
+                component = null;
+                return;
+            }
 
             // Link clicks 
             noteContainer.addEventListener('click', (e) => {
@@ -487,6 +531,7 @@ export class ContextNotesRenderer {
             });
 
             this.cache.set(path, { element: noteContainer, component });
+            component = null;
             this.cacheOrder.push(path);
 
             if (this.cache.size > this.MAX_CACHE_SIZE) {
@@ -509,8 +554,11 @@ export class ContextNotesRenderer {
                 });
             });
         } catch (err) {
-            console.error('Error rendering context note:', err);
-            noteContainer.setText('Error rendering note.');
+            if (component) {
+                this.view.removeChild(component);
+                component = null;
+            }
+            throw err;
         }
     }
 
@@ -735,7 +783,12 @@ export class ContextNotesRenderer {
         if (this.eventRefs.length > 0 || this.workspaceEventRefs.length > 0) return;
 
         const currentNotePath = () =>
-            resolveContextNote(this.app, this.plugin, this.plugin.settings.selectedSpace)?.path;
+            resolveContextNote(
+                this.app,
+                this.plugin,
+                this.plugin.settings.selectedSpace,
+                this.view.activeGroupTag,
+            )?.path;
 
         const modifyRef = this.app.vault.on('modify', (file) => {
             if (file instanceof TFile && file.path === currentNotePath()) {
@@ -743,31 +796,38 @@ export class ContextNotesRenderer {
                     this.container.win.clearTimeout(this.modifyDebounceTimer);
                 }
                 this.modifyDebounceTimer = this.container.win.setTimeout(() => {
-                    this.invalidateCache(file);
-                    void this.render();
                     this.modifyDebounceTimer = null;
+                    this.invalidateCache(file);
+                    this.requestRender();
                 }, 500);
             }
         });
 
         const renameRef = this.app.vault.on('rename', (file, oldPath) => {
+            if (file instanceof TFile) {
+                this.invalidateCacheByPath(oldPath);
+                this.invalidateCacheByPath(file.path);
+            }
             const curPath = currentNotePath();
-            if (curPath && (file.path === curPath || oldPath === curPath)) {
-                void this.render();
+            if (
+                this.currentNotePath === oldPath
+                || this.currentNotePath === file.path
+                || (curPath && (curPath === file.path || curPath === oldPath))
+            ) {
+                this.requestRender();
             }
         });
 
         const deleteRef = this.app.vault.on('delete', (file) => {
+            if (file instanceof TFile) this.invalidateCacheByPath(file.path);
             const curPath = currentNotePath();
-            if (curPath && file.path === curPath) {
-                void this.render();
+            if (this.currentNotePath === file.path || (curPath && curPath === file.path)) {
+                this.requestRender();
             }
         });
 
         const fileOpenRef = this.app.workspace.on('file-open', () => {
-            if (!this.destroyed && this.plugin.settings.activeSplitTab === 'context-notes') {
-                void this.render();
-            }
+            this.requestRender();
         });
 
         this.eventRefs.push(modifyRef, renameRef, deleteRef);

@@ -42,7 +42,6 @@ export default class PortalsPlugin extends Plugin {
     private pendingReminderPaths = new Set<string>();
     public fileTagCache = new Map<string, string>();
     private trashRefreshTimer: number | null = null;
-    public textSettingRenderTimer: number | null = null;
     private backupInProgress = false;
     public fileSectionCache = new Map<string, string>();
     public reminderDates = new Map<string, string>();
@@ -554,10 +553,6 @@ export default class PortalsPlugin extends Plugin {
         if (this.refreshAltRightPanelTimeout) {
             this.app.workspace.containerEl.win.clearTimeout(this.refreshAltRightPanelTimeout);
             this.refreshAltRightPanelTimeout = null;
-        }
-        if (this.textSettingRenderTimer) {
-            this.app.workspace.containerEl.win.clearTimeout(this.textSettingRenderTimer);
-            this.textSettingRenderTimer = null;
         }
         if (this.bookmarksListenerRef) {
             const internalPlugins = (this.app as AppWithInternalPlugins).internalPlugins as InternalPluginsWithBookmarks;
