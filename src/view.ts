@@ -2476,14 +2476,14 @@ export class PortalsView extends ItemView {
                     const savedScroll = this.scrollToRestore;
 
                     if (file instanceof TFile) {
-                        await this.app.vault.rename(file, targetPath);
+                        await this.app.fileManager.renameFile(file, targetPath);
                         new Notice(`Moved to ${folder.name}`);
                     } else if (allowFolders && file instanceof TFolder) {
                         if (targetPath.startsWith(file.path + '/') || targetPath === file.path) {
                             new Notice('Cannot move folder into itself');
                             return;
                         }
-                        await this.app.vault.rename(file, targetPath);
+                        await this.app.fileManager.renameFile(file, targetPath);
                         new Notice(`Moved folder to ${folder.name}`);
                     } else {
                         new Notice('Cannot move this item');

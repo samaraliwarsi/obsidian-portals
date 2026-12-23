@@ -392,7 +392,7 @@ export class PortalsActions {
             }
 
             try {
-                await app.vault.rename(item, newPath);
+                await app.fileManager.renameFile(item, newPath);
                 movedCount++;
                 if (plugin.settings.customIcons[path]) {
                     plugin.settings.customIcons[newPath] = plugin.settings.customIcons[path];
@@ -450,7 +450,7 @@ export class PortalsActions {
                     new Notice(`${item.name} already exists in new folder, skipped.`);
                     continue;
                 }
-                await app.vault.rename(item, newPath);
+                await app.fileManager.renameFile(item, newPath);
                 movedCount++;
                 if (plugin.settings.customIcons[path]) {
                     plugin.settings.customIcons[newPath] = plugin.settings.customIcons[path];
@@ -710,7 +710,7 @@ export class PortalsActions {
                 const newPath = joinVaultPath(file.parent?.path, newName);
                 view.saveTreeScroll();
                 try {
-                    await app.vault.rename(file, newPath);
+                    await app.fileManager.renameFile(file, newPath);
                     new Notice('File renamed');
                 } catch (err: unknown) {
                     const message = err instanceof Error ? err.message : String(err);
@@ -774,7 +774,7 @@ export class PortalsActions {
                 const newPath = joinVaultPath(parent, newName);
                 view.saveTreeScroll();
                 try {
-                    await app.vault.rename(folder, newPath);
+                    await app.fileManager.renameFile(folder, newPath);
                     new Notice('Folder renamed');
                 } catch (err: unknown) {
                     const message = err instanceof Error ? err.message : String(err);
@@ -955,7 +955,7 @@ export class PortalsActions {
         try {
             await app.vault.createFolder(newFolderPath);
             const newFilePath = joinVaultPath(newFolderPath, contextNoteName);
-            await app.vault.rename(file, newFilePath);
+            await app.fileManager.renameFile(file, newFilePath);
 
             if (icon) {
                 plugin.settings.customIcons[newFolderPath] = icon;
