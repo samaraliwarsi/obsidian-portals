@@ -12,25 +12,8 @@ import { isProtectedPortalFolderPath, joinVaultPath, renameFolderKey, renameFold
 // extracted from PortalsView to keep the view lean.
 // ====================================================================
 
-function getAvailableUntitledNotePath(app: App, folder: TFolder): string {
-    const basePath = folder.path === '/' ? '' : folder.path;
-    let candidate = basePath ? `${basePath}/Untitled.md` : 'Untitled.md';
-    let counter = 1;
-    while (app.vault.getAbstractFileByPath(candidate)) {
-        candidate = basePath ? `${basePath}/Untitled ${counter}.md` : `Untitled ${counter}.md`;
-        counter++;
-    }
-    return candidate;
-}
-
 async function createUntitledNote(app: App, folder: TFolder): Promise<TFile> {
-    const createNewNote = (app.fileManager as {
-        createNewNote?: (options?: { parent?: TFolder }) => Promise<TFile>;
-    }).createNewNote;
-    if (typeof createNewNote === 'function') {
-        return createNewNote.call(app.fileManager, { parent: folder });
-    }
-    return app.vault.create(getAvailableUntitledNotePath(app, folder), '');
+    return app.fileManager.createNewNote({ parent: folder });
 }
 
 export class PortalsActions {
