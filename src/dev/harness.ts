@@ -171,7 +171,7 @@ const scenarios: Scenario[] = [
         setup: async (plugin, view) => {
             ensureSpace(plugin, 'folder-a', 'folder');
             const leftover = plugin.app.vault.getAbstractFileByPath('folder-a/harness-note.md');
-            if (leftover) await plugin.app.vault.delete(leftover);
+            if (leftover) await plugin.app.fileManager.trashFile(leftover);
             await selectAndMount(plugin, view, 'folder-a');
         },
         run: async plugin => {
@@ -180,7 +180,7 @@ const scenarios: Scenario[] = [
         },
         cleanup: async plugin => {
             const created = plugin.app.vault.getAbstractFileByPath('folder-a/harness-note.md');
-            if (created) await plugin.app.vault.delete(created);
+            if (created) await plugin.app.fileManager.trashFile(created);
         },
         expect: report => {
             const failures: string[] = [];
@@ -246,7 +246,7 @@ const scenarios: Scenario[] = [
             ensureSpace(plugin, 'folder-a', 'folder');
             for (const path of ['folder-a/harness.png', 'folder-a/harness-renamed.png']) {
                 const leftover = plugin.app.vault.getAbstractFileByPath(path);
-                if (leftover) await plugin.app.vault.delete(leftover);
+                if (leftover) await plugin.app.fileManager.trashFile(leftover);
             }
             await plugin.app.vault.createBinary('folder-a/harness.png', new Uint8Array([137, 80, 78, 71]).buffer);
             await selectAndMount(plugin, view, 'folder-a');
@@ -260,7 +260,7 @@ const scenarios: Scenario[] = [
         cleanup: async plugin => {
             for (const path of ['folder-a/harness.png', 'folder-a/harness-renamed.png']) {
                 const leftover = plugin.app.vault.getAbstractFileByPath(path);
-                if (leftover) await plugin.app.vault.delete(leftover);
+                if (leftover) await plugin.app.fileManager.trashFile(leftover);
             }
         },
         expect: report => {
@@ -281,7 +281,7 @@ const scenarios: Scenario[] = [
             }
             for (const path of ['folder-a/harness-file.md', 'folder-b/harness-file.md']) {
                 const leftover = plugin.app.vault.getAbstractFileByPath(path);
-                if (leftover) await plugin.app.vault.delete(leftover);
+                if (leftover) await plugin.app.fileManager.trashFile(leftover);
             }
             await plugin.app.vault.createFolder('folder-b/harness-src');
             await plugin.app.vault.create('folder-b/harness-src/inside.md', '# inside');
@@ -313,7 +313,7 @@ const scenarios: Scenario[] = [
             }
             for (const path of ['folder-a/harness-file.md', 'folder-b/harness-file.md']) {
                 const leftover = plugin.app.vault.getAbstractFileByPath(path);
-                if (leftover) await plugin.app.vault.delete(leftover);
+                if (leftover) await plugin.app.fileManager.trashFile(leftover);
             }
         },
         expect: report => {
@@ -422,10 +422,8 @@ export async function runHarness(plugin: PortalsPlugin): Promise<void> {
         // Results are a convenience; the notice below is the primary report.
     }
 
-    // Console gets the full JSON so a failure can be copied without a screenshot.
+    // Keep the full JSON available for inspection without logging it to the console.
     (window as unknown as { __portalsHarnessResult?: unknown }).__portalsHarnessResult = summary;
-    console.log('[portals harness] results', summary);
-    console.log("[portals harness] copy with: copy(JSON.stringify(__portalsHarnessResult, null, 2))");
 
     const failed = results.filter(entry => entry.failures.length > 0);
     new Notice(failed.length === 0

@@ -823,7 +823,7 @@ export class FrontmatterClinicRenderer {
                     e.stopPropagation(); 
 
                     const vaultFrontmatters = this.app.vault.getMarkdownFiles()
-                        .map(vaultFile => this.app.metadataCache.getFileCache(vaultFile)?.frontmatter as Record<string, unknown> | undefined);
+                        .map(vaultFile => this.app.metadataCache.getFileCache(vaultFile)?.frontmatter);
                     const typedValues = collectTypedPropertyValues(
                         badgeProperty,
                         vaultFrontmatters,

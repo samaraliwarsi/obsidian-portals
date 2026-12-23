@@ -897,12 +897,12 @@ export class PortalsActions {
 
             // Keep tab order and all path-keyed preferences attached to the
             // renamed portal(s), including tab-scoped `folder:<path>` keys.
-            const customIconsChanged = migrateKeyedRecord(plugin.settings.customIcons as Record<string, unknown>);
-            const customColorsChanged = migrateKeyedRecord(plugin.settings.customColors as Record<string, unknown>);
-            const customTreeOrderChanged = migrateKeyedRecord(plugin.settings.customTreeOrder as Record<string, unknown>);
-            const sectionOrdersChanged = migrateKeyedRecord(plugin.settings.sectionOrders as Record<string, unknown>);
-            const sectionManualFoldsChanged = migrateKeyedRecord(plugin.settings.sectionManualFolds as Record<string, unknown>);
-            const spaceSectionPrefsChanged = migrateKeyedRecord(plugin.settings.spaceSectionPrefs as Record<string, unknown>);
+            const customIconsChanged = migrateKeyedRecord(plugin.settings.customIcons);
+            const customColorsChanged = migrateKeyedRecord(plugin.settings.customColors);
+            const customTreeOrderChanged = migrateKeyedRecord(plugin.settings.customTreeOrder);
+            const sectionOrdersChanged = migrateKeyedRecord(plugin.settings.sectionOrders);
+            const sectionManualFoldsChanged = migrateKeyedRecord(plugin.settings.sectionManualFolds);
+            const spaceSectionPrefsChanged = migrateKeyedRecord(plugin.settings.spaceSectionPrefs);
             if (customIconsChanged || customColorsChanged) chromeChanged = true;
             settingsChanged = settingsChanged
                 || customIconsChanged

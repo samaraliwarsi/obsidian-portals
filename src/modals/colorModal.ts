@@ -229,7 +229,7 @@ export class ColorPickerModal extends PortalsModal {
             });
 
             swatch.addEventListener('click', () => {
-                const parsed = parseColorValue(this.paletteColors[i]!);
+                const parsed = parseColorValue(this.paletteColors[i]);
                 const hex = parsed?.hex ?? this.paletteColors[i]!;
                 hiddenColorInput.value = hex;
                 hiddenColorInput.dispatchEvent(new (hiddenColorInput.win as typeof window).Event('input', { bubbles: true }));

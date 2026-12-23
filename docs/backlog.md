@@ -137,23 +137,6 @@ recreation.
 - `render-regression-matrix.md` remains the behaviour contract and should be re-run
   after any change to the render bus, chrome, or tree scope.
 
-### Obsidian review lint cleanup
-
-Mechanical warnings from the Obsidian plugin review lint, deferred until after
-the mobile Native Interface migration:
-
-- `src/dev/harness.ts`: replace `Vault.delete()` cleanup calls with
-  `FileManager.trashFile()` (or a suitable harness cleanup path), and remove the
-  two console logging lines.
-- Remove unnecessary type assertions in `src/modals/colorModal.ts`,
-  `src/renderers/frontmatterClinic.ts`, and `src/utils/portalsActions.ts`.
-- Fix the two unsafe spreads of `Array.isArray()`-narrowed `any[]` in
-  `src/utils/frontmatterEditHelpers.ts`.
-
-The review lint did not flag the `activeDocument` / `document` / `window` uses
-that matter for 1.16 multi-document support, so those are handled by the mobile
-migration rather than this cleanup.
-
 ## Parked — not planned
 
 | Item | Why parked |

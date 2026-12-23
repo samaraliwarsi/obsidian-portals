@@ -281,9 +281,12 @@ export interface FrontmatterMutationParams {
  * typed values) are ignored.
  */
 export function mergeInlineListValue(existing: unknown, newValue: unknown): unknown[] {
-    const list: unknown[] = Array.isArray(existing)
-        ? [...existing]
-        : (existing !== undefined && existing !== null && existing !== '' ? [existing] : []);
+    const list: unknown[] = [];
+    if (Array.isArray(existing)) {
+        for (const item of existing) list.push(item);
+    } else if (existing !== undefined && existing !== null && existing !== '') {
+        list.push(existing);
+    }
     const alreadyPresent = list.some(item => item === newValue || String(item) === String(newValue));
     if (!alreadyPresent) list.push(newValue);
     return list;
@@ -317,9 +320,12 @@ export function applyFrontmatterMutation(
             }
             if (itemsToAdd.length === 0) return false;
 
-            const baseList: unknown[] = Array.isArray(existing)
-                ? [...existing]
-                : (existing !== undefined && existing !== null && existing !== '' ? [existing] : []);
+            const baseList: unknown[] = [];
+            if (Array.isArray(existing)) {
+                for (const item of existing) baseList.push(item);
+            } else if (existing !== undefined && existing !== null && existing !== '') {
+                baseList.push(existing);
+            }
 
             let added = false;
             for (const item of itemsToAdd) {
