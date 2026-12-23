@@ -66,13 +66,11 @@ they are fixed and verified.
 
 ### Rendering and lifecycle
 
-- [ ] **Full-scope renders leak side-panel renderers.**
-  `PortalsView.renderFullScope()` empties the view and creates new panel
-  elements without calling `destroySidePanelRenderer(this)`. Active journal
-  renderers keep their interval and clinic renderers keep their metadata/key
-  listeners; the owner-view maps are overwritten, so the old instances are not
-  reachable for cleanup. Destroy the old panel before replacing the content
-  element.
+- [x] ~~**Full-scope renders leak side-panel renderers.**~~
+  Fixed: `PortalsView.renderFullScope()` now calls
+  `destroySidePanelRenderer(this)` before replacing the view content, releasing
+  the active journal/clinic/panel renderer. Context notes stay cached and are
+  rebound by the panel factory; journal and clinic are recreated afterwards.
 - [ ] **Overlapping async panel renders race.**
   `renderSidePanelContent`/`renderPanelContent` have no generation token; a
   second render can destroy the first while it awaits, and the first then

@@ -1817,6 +1817,11 @@ export class PortalsView extends ItemView {
         try {
             const viewContent = this.containerEl.children[1] as HTMLElement;
             if (!viewContent) return;
+            // Release the panel that owns the current split-content element
+            // (journal interval, clinic listeners, etc.) before the element is
+            // replaced. Context notes stay cached and are rebound by the panel
+            // factory; journal/clinic are recreated below.
+            destroySidePanelRenderer(this);
             viewContent.empty();
             const container = viewContent.createDiv('portals-container');
 
