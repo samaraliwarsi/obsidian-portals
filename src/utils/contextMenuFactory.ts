@@ -14,6 +14,53 @@ interface MenuItemWithSubmenu extends MenuItem {
     setSubmenu(): Menu;
 }
 
+interface InternalMenuItem {
+    dom?: HTMLElement;
+    iconEl?: HTMLElement;
+    section?: string;
+}
+
+function getMenuItems(menu: Menu): InternalMenuItem[] {
+    const internal = menu as unknown as { items?: InternalMenuItem[] };
+    return Array.isArray(internal.items) ? internal.items : [];
+}
+
+function getMenuItemIcon(item: InternalMenuItem): string | null {
+    const svg = item.iconEl?.firstElementChild;
+    if (!svg?.classList) return null;
+    for (const className of Array.from(svg.classList)) {
+        if (className !== 'svg-icon') return className;
+    }
+    return null;
+}
+
+// Obsidian's file-menu listener adds Open/Rename/Delete items for every plugin
+// that fires file-menu. Community plugins share the same event dispatch, so only
+// remove items matching the core command signatures (section + icon) rather than
+// filtering by section alone.
+function removeNativeMenuDuplicates(menu: Menu, ownItems: Set<InternalMenuItem>, hasOwnRename: boolean): void {
+    const internal = menu as unknown as { items?: InternalMenuItem[] };
+    const items = internal.items;
+    if (!Array.isArray(items)) return;
+
+    for (let i = items.length - 1; i >= 0; i--) {
+        const item = items[i];
+        if (!item || ownItems.has(item)) continue;
+
+        const section = item.section ?? '';
+        const icon = getMenuItemIcon(item);
+        const isNativeOpenTab = section === 'open' && icon === 'lucide-file-plus';
+        const isNativeOpenRight = section === 'open' && icon === 'lucide-separator-vertical';
+        const isNativeRename = hasOwnRename && section === 'action' && icon === 'lucide-edit-3';
+        const isNativeDelete = section === 'danger' && icon === 'lucide-trash-2';
+
+        if (isNativeOpenTab || isNativeOpenRight || isNativeRename || isNativeDelete) {
+            item.dom?.remove();
+            items.splice(i, 1);
+        }
+    }
+}
+
 export class ContextMenuFactory {
 
     /**
@@ -137,7 +184,9 @@ export class ContextMenuFactory {
                 .setIcon('folder-input')
                 .onClick(() => PortalsActions.setFileAsContextNote(view.app, view.plugin, view, file)));
         }
+        const ownItems = new Set(getMenuItems(menu));
         view.app.workspace.trigger('file-menu', menu, file, 'file-explorer');
+        removeNativeMenuDuplicates(menu, ownItems, isInMainTree);
         menu.showAtPosition({ x: event.clientX, y: event.clientY });
     }
 
@@ -261,7 +310,9 @@ export class ContextMenuFactory {
             }
         }
 
+        const ownItems = new Set(getMenuItems(menu));
         view.app.workspace.trigger('file-menu', menu, folder, 'file-explorer');
+        removeNativeMenuDuplicates(menu, ownItems, folder.path !== '/');
         menu.showAtPosition({ x: event.clientX, y: event.clientY });
     }
 
