@@ -12,21 +12,34 @@ import { isProtectedPortalFolderPath, joinVaultPath, renameFolderKey, renameFold
 // extracted from PortalsView to keep the view lean.
 // ====================================================================
 
+function getAvailableUntitledNotePath(app: App, folder: TFolder): string {
+    const basePath = folder.path === '/' ? '' : folder.path;
+    let candidate = basePath ? `${basePath}/Untitled.md` : 'Untitled.md';
+    let counter = 1;
+    while (app.vault.getAbstractFileByPath(candidate)) {
+        candidate = basePath ? `${basePath}/Untitled ${counter}.md` : `Untitled ${counter}.md`;
+        counter++;
+    }
+    return candidate;
+}
+
+async function createUntitledNote(app: App, folder: TFolder): Promise<TFile> {
+    const createNewNote = (app.fileManager as {
+        createNewNote?: (options?: { parent?: TFolder }) => Promise<TFile>;
+    }).createNewNote;
+    if (typeof createNewNote === 'function') {
+        return createNewNote.call(app.fileManager, { parent: folder });
+    }
+    return app.vault.create(getAvailableUntitledNotePath(app, folder), '');
+}
+
 export class PortalsActions {
 
     // ──────── VAULT OPERATIONS ────────
 
     static async newNoteInFolder(app: App, plugin: PortalsPlugin, view: PortalsView, folder: TFolder): Promise<void> {
-        const defaultName = 'Untitled.md';
-        const basePath = folder.path === '/' ? '' : folder.path;
-        let candidate = basePath ? `${basePath}/${defaultName}` : defaultName;
-        let counter = 1;
-        while (app.vault.getAbstractFileByPath(candidate)) {
-            candidate = basePath ? `${basePath}/Untitled ${counter}.md` : `Untitled ${counter}.md`;
-            counter++;
-        }
         try {
-            const newFile = await app.vault.create(candidate, '');
+            const newFile = await createUntitledNote(app, folder);
             await app.workspace.getLeaf().openFile(newFile);
 
             if (!plugin.settings.openFolders.includes(folder.path)) {
@@ -139,15 +152,8 @@ export class PortalsActions {
     }
 
     static async newNoteInTagSpace(app: App, _plugin: PortalsPlugin, view: PortalsView, tagName: string, extraTags?: string[]): Promise<void> {
-        const defaultName = 'Untitled.md';
-        let candidate = defaultName;
-        let counter = 1;
-        while (app.vault.getAbstractFileByPath(candidate)) {
-            candidate = `Untitled ${counter}.md`;
-            counter++;
-        }
         try {
-            const newFile = await app.vault.create(candidate, '');
+            const newFile = await createUntitledNote(app, app.vault.getRoot());
             await app.fileManager.processFrontMatter(newFile, (frontmatter: { tags?: string | string[] }) => {
                 const allTags = [tagName, ...(extraTags || [])];
                 if (!frontmatter.tags) {

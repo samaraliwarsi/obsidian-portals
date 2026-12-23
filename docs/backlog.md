@@ -86,6 +86,30 @@ next ones; hidden/dotfile is interesting but undecided), and the checklist for
 adding a definition. Name and timestamp properties are not priorities; timestamps
 are unreliable on synced vaults.
 
+### Protected portal folders as a consistent category
+
+**Status:** pending design — do in one pass when protection is next touched.
+
+Protected folders currently guard Delete in the folder menu, multi-select delete,
+`deleteFolder()`, and the native file-menu filter that strips Obsidian's Delete
+from Portals menus. Hide is less clear-cut and may not need guarding: hiding a
+folder only omits it from its parent tree, while a portal tab still renders the
+folder's contents, so hiding a protected folder at the root does not affect its
+portal. Current Hide handling is inconsistent: multi-select excludes protected
+paths, the single-folder menu only avoids hiding the selected portal root, and
+`hideItem()` has no folder guard.
+
+Decide the full action matrix (Delete, Hide, Rename, Move, Duplicate, context
+notes, etc.). If protection means blocking destructive actions only, treat Hide
+as a normal tree-visibility action and unify/remove the hide exemptions; if it
+is meant to cover all actions, route every hide path through the same helper.
+Tag portals
+are a separate rabbit hole: tags are virtual (no tag deletion action), hiding a
+tag summary is non-destructive, tag rename/move migration has no public event,
+and folder-style ancestor protection does not map cleanly to `#a/b` hierarchy.
+Keep folder-only unless a tag design is chosen; tag summaries are unaffected by
+the current file/folder menu filtering.
+
 ## Deferred
 
 ### Rendering
