@@ -100,6 +100,9 @@ export class RemindersRenderer {
             if (!this.plugin.settings.reminderSectionStates) {
                 this.plugin.settings.reminderSectionStates = {};
             }
+            // Programmatic `open` assignment queues a toggle event too; only
+            // persist a real change.
+            if (this.plugin.settings.reminderSectionStates[type] === details.open) return;
             this.plugin.settings.reminderSectionStates[type] = details.open;
             void this.plugin.saveData(this.plugin.settings);
         });

@@ -311,10 +311,10 @@ export class FrontmatterClinicRenderer {
         }
         this.activeValuePopover?.destroy();
         this.activeValuePopover = null;
+        this.activeSearchPopover?.destroy();
+        this.activeSearchPopover = null;
         this.container.empty()
         this.container.addClass('portals-frontmatter-clinic');
-
-        this.activeSearchPopover = null;
 
         // Lazy-load cache
         if (!FrontmatterClinicRenderer.isCacheReady()) {
@@ -359,6 +359,7 @@ export class FrontmatterClinicRenderer {
             controlSummary.createSpan({ text: 'Controls' });
 
             controlDetails.addEventListener('toggle', () => {
+                if (this.plugin.settings.clinicState.controlsOpen === controlDetails.open) return;
                 this.plugin.settings.clinicState.controlsOpen = controlDetails.open;
                 void this.plugin.saveData(this.plugin.settings);
             });
@@ -700,7 +701,7 @@ export class FrontmatterClinicRenderer {
                     this.renderFileItem(file, listContainer);
                 }
             } else {
-                const groups: Record<string, TFile[]> = {};
+                const groups = new Map<string, TFile[]>();
                 const fileGroupDefinition = groupBy
                     ? listFilePropertyDefinitions().find(definition => definition.clinicGroupKey === groupBy)
                     : undefined;
@@ -721,18 +722,19 @@ export class FrontmatterClinicRenderer {
                             }
                         }
                     }
-                    if (!groups[groupName]) groups[groupName] = [];
-                    groups[groupName]?.push(file);
+                    const list = groups.get(groupName);
+                    if (list) list.push(file);
+                    else groups.set(groupName, [file]);
                 }
                 
-                const sortedGroupNames = Object.keys(groups).sort((a, b) => {
+                const sortedGroupNames = Array.from(groups.keys()).sort((a, b) => {
                     if (a === 'None') return 1;
                     if (b === 'None') return -1;
                     return sortStringsNaturally(a, b);
                 });
                 
                 for (const groupName of sortedGroupNames) {
-                    const groupFiles = groups[groupName];
+                    const groupFiles = groups.get(groupName);
                     if (!groupFiles) continue;
 
                     const details = listContainer.createEl('details', { cls : 'fm-clinic-group' });
@@ -742,6 +744,8 @@ export class FrontmatterClinicRenderer {
                         if (!this.plugin.settings.clinicState.groupStates) {
                             this.plugin.settings.clinicState.groupStates = {};
                         }
+                        // Ignore the queued toggle from assigning `open` above.
+                        if (this.plugin.settings.clinicState.groupStates[groupName] === details.open) return;
                         this.plugin.settings.clinicState.groupStates[groupName] = details.open;
                         void this.plugin.saveData(this.plugin.settings);
                     })
@@ -991,19 +995,16 @@ export class FrontmatterClinicRenderer {
             return;
         }
 
-        // special case: no frontmatter 
-        if (filters.length === 1 && filters[0]?.property === 'No frontmatter') {
-            this.filteredFiles = files.filter(file => FrontmatterClinicRenderer.getNoFrontmatterPaths().has(file.path));
-            this.sortForFilter();
-            return;
-        }
-        
         this.filteredFiles = files.filter(file => {
             const cache = this.app.metadataCache.getFileCache(file);
             const frontmatter = cache?.frontmatter;
             
             for (const filter of filters) {
                 if (!filter.property) continue;
+                if (filter.property === 'No frontmatter') {
+                    if (!FrontmatterClinicRenderer.getNoFrontmatterPaths().has(file.path)) return false;
+                    continue;
+                }
                 const propValue = getFrontmatterProperty(frontmatter, filter.property);
             
                 if (filter.value === '') {

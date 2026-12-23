@@ -106,9 +106,10 @@ they are fixed and verified.
   Fixed: collapsed subtag nodes and tag groups now build their children/files
   lazily on first open, with load-once guards and existing expansion persistence
   left intact.
-- [ ] **Panel section toggles persist settings on every render.** Programmatically
-  setting `details.open` before attaching the `toggle` listener still queues a
-  `toggle` event, so reminders/Clinic renders can write settings repeatedly.
+- [x] ~~**Panel section toggles persist settings on every render.**~~
+  Fixed: reminders sections and Clinic controls/groups compare `details.open`
+  against the stored value before saving, so programmatic open state does not
+  trigger writes.
 - [x] ~~**`RenderBus.flush()` does not run due work immediately.**~~
   Fixed at the call site: the portal-switch invalidation now passes
   `afterMs: 0`; `flush()` itself was left unchanged so slow intents still do
@@ -135,10 +136,10 @@ they are fixed and verified.
 - [ ] **Native Modal subclasses do not accept a document.** Folder picker, icon
   picker and date/reminder modals rely on Obsidian's active window; verify
   Settings/sidebar flows on phones with Native interface on.
-- [ ] **Right-panel tooltips are created in the main view's document.**
-  `AltSidePanelView` routes tooltips through `mainView.showTooltip`, which
-  appends to `PortalsView.doc`; if the panels are in different Native-interface
-  documents, placement can be wrong.
+- [x] ~~**Right-panel tooltips are created in the main view's document.**~~
+  Fixed: `PortalsView.showTooltip` now creates/reuses the tooltip in the target
+  element's document, so side-panel targets get a tooltip in their own
+  Native-interface document.
 - [ ] **Overlay stack binds sidebar documents lazily.** Windows are bound at
   load for `activeWindow`/`activeDocument`, and on first `push` for other
   documents; Escape ordering in a sidebar document can lose to Obsidian's keymap.
@@ -149,18 +150,20 @@ they are fixed and verified.
 
 ### Frontmatter clinic and side panels
 
-- [ ] **“No frontmatter” filter only works as the sole filter.** Adding a second
-  filter makes it a literal property name and returns no rows.
-- [ ] **Clinic grouping can throw on prototype-property values.** A frontmatter
-  value such as `__proto__` or `constructor` collides with the plain `{}` group
-  accumulator; use a `Map` or null-prototype object.
-- [ ] **Clinic search popover is dropped without destroy on re-render.** It stays
-  attached to the document with stale callbacks.
-- [ ] **Trash panel lacks render/restore error handling.** Load failures leave a
-  blank panel and unhandled rejections; single-item restore failures are silent.
-- [ ] **Journal quote state survives an unmounted panel.** The module-global
-  `journalState.currentQuote` is only cleared by a registered renderer; deleting
-  or renaming the quote while the tab is hidden leaves a stale `TFile`.
+- [x] ~~**“No frontmatter” filter only works as the sole filter.**~~
+  Fixed: the filter is handled inside the per-filter loop and combines with
+  other filters.
+- [x] ~~**Clinic grouping can throw on prototype-property values.**~~
+  Fixed: grouping uses a `Map` instead of a plain object accumulator.
+- [x] ~~**Clinic search popover is dropped without destroy on re-render.**~~
+  Fixed: the previous popover is destroyed before the panel rebuilds.
+- [x] ~~**Trash panel lacks render/restore error handling.**~~
+  Fixed: render/load failures show an inline error; single-item restore/delete
+  and bulk delete paths catch and report failures instead of producing
+  unhandled rejections.
+- [x] ~~**Journal quote state survives an unmounted panel.**~~
+  Fixed: the current quote is validated against the current journal quotes/file
+  on render and cleared on destroy when its file no longer exists.
 
 ### Utilities and smaller issues
 

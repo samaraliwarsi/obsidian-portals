@@ -48,6 +48,15 @@ export class TrashRenderer {
         this.rendering = true;
         try {
             await this.actualRender();
+        } catch (err) {
+            console.error('[Portals] trash render failed', err);
+            if (!this.destroyed && this.container.isConnected) {
+                this.container.empty();
+                this.container.createEl('p', {
+                    cls: 'unhide-items-message',
+                    text: 'Unable to load trash. Check the developer console for details.',
+                });
+            }
         } finally {
             this.rendering = false;
         }
@@ -100,8 +109,13 @@ export class TrashRenderer {
             restoreAllBtn.addEventListener('click', () => { void this.restoreAll(); });
             deleteAllBtn.addEventListener('click', () => {
                 void (async () => {
-                    const confirmed = await ConfirmModal.confirm(this.app, 'Permanently delete all items in trash?', this.container.doc);
-                    if (confirmed) void this.deleteAll();
+                    try {
+                        const confirmed = await ConfirmModal.confirm(this.app, 'Permanently delete all items in trash?', this.container.doc);
+                        if (confirmed) await this.deleteAll();
+                    } catch (err) {
+                        console.error('[Portals] trash bulk delete failed', err);
+                        new Notice('Failed to clear trash.');
+                    }
                 })();
             });
             this.container.appendChild(newTree);
@@ -228,15 +242,23 @@ export class TrashRenderer {
 
         restoreBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            void this.restoreItem(item);
+            void this.restoreItem(item).catch((err) => {
+                console.error('[Portals] restore failed', err);
+                new Notice(`Failed to restore ${item.basename}.`);
+            });
         });
 
         deleteBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             void (async () => {
-                const confirmed = await ConfirmModal.confirm(this.app, `Permanently delete ${item.basename}?`, this.container.doc);
-                if (confirmed) {
-                    await this.deleteItem(item);
+                try {
+                    const confirmed = await ConfirmModal.confirm(this.app, `Permanently delete ${item.basename}?`, this.container.doc);
+                    if (confirmed) {
+                        await this.deleteItem(item);
+                    }
+                } catch (err) {
+                    console.error('[Portals] delete from trash failed', err);
+                    new Notice(`Failed to delete ${item.basename}.`);
                 }
             })();
         });

@@ -201,7 +201,12 @@ export class JournalRenderer {
 
     public destroy() {
         this.destroyed = true;
-        this.stopRotation();        
+        this.stopRotation();
+        const current = journalState.currentQuote;
+        if (current && !(this.app.vault.getAbstractFileByPath(current.file.path) instanceof TFile)) {
+            journalState.currentQuote = null;
+            journalState.startTime = 0;
+        }
         if (this.quoteAnimationTimout) {
             this.view.win.clearTimeout(this.quoteAnimationTimout);
             this.quoteAnimationTimout = null;
@@ -553,10 +558,17 @@ export class JournalRenderer {
         const updateQuoteAndProgress = async (forceNew = false) => {
             if (this.destroyed) return;
 
-            if (!forceNew && journalState.currentQuote && journalState.currentQuote.file) {      
-                showQuote(journalState.currentQuote);
-                this.startProgressTimer();
-                return;
+            if (!forceNew && journalState.currentQuote && journalState.currentQuote.file) {
+                const current = journalState.currentQuote;
+                const stillExists = this.app.vault.getAbstractFileByPath(current.file.path) instanceof TFile
+                    && this.allQuotes.some(q => q.file.path === current.file.path && q.text === current.text);
+                if (stillExists) {
+                    showQuote(current);
+                    this.startProgressTimer();
+                    return;
+                }
+                journalState.currentQuote = null;
+                journalState.startTime = 0;
             }
 
 

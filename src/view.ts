@@ -1532,9 +1532,13 @@ export class PortalsView extends ItemView {
         await Promise.resolve();
     }
 
-    private getTooltipEl(): HTMLElement {
+    private getTooltipEl(doc: Document = this.doc): HTMLElement {
+        if (this.tooltipEl && this.tooltipEl.ownerDocument !== doc) {
+            this.tooltipEl.remove();
+            this.tooltipEl = null;
+        }
         if (!this.tooltipEl) {
-            this.tooltipEl = this.doc.body.createDiv({ cls: 'portals-tooltip' });
+            this.tooltipEl = doc.body.createDiv({ cls: 'portals-tooltip' });
         }
         return this.tooltipEl;
     }
@@ -1553,7 +1557,7 @@ export class PortalsView extends ItemView {
             this.win.clearTimeout(this.tooltipTimeout);
             this.tooltipTimeout = null;
         }
-        const tooltip = this.getTooltipEl();
+        const tooltip = this.getTooltipEl(target.doc);
         tooltip.setText(text);
         tooltip.classList.remove('portals-tooltip-below', 'portals-tooltip-above', 'portals-tooltip-right', 'portals-tooltip-left', 'is-visible');
         
@@ -1606,12 +1610,11 @@ export class PortalsView extends ItemView {
         }
         if (delay > 0) {
             this.tooltipTimeout = this.win.setTimeout(() => {
-                const tooltip = this.getTooltipEl();
-                tooltip.classList.remove('is-visible');
+                this.tooltipTimeout = null;
+                this.tooltipEl?.classList.remove('is-visible');
             }, delay);
         } else {
-            const tooltip = this.getTooltipEl();
-            tooltip.classList.remove('is-visible');
+            this.tooltipEl?.classList.remove('is-visible');
         }
     }
 
