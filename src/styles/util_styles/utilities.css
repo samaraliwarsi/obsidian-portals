@@ -524,6 +524,7 @@ input.portals-inline-rename:hover {
 /* Keep mobile long-press from opening the text callout/selection while a
    drag gesture is being recognized. The class is on the dragged row. */
 .portals-sortable-pending,
+.portals-sortable-grabbed,
 .portals-sortable-dragging,
 .portals-tab,
 .portals-split-tab,
@@ -540,23 +541,27 @@ input.portals-inline-rename:hover {
     user-select: none;
 }
 
-.portals-sortable-grabbed,
-.portals-sortable-dragging {
+/* Scoped deeply enough to survive theme rules on tabs/side tabs/modal rows.
+   Opacity feedback is set inline by the drag controller. */
+.portals-container .portals-tab-bar .portals-tab.portals-sortable-grabbed,
+.portals-container .portals-tab-bar .portals-tab.portals-sortable-dragging,
+.portals-container .portals-tab-bar .portals-stack-group.portals-sortable-grabbed,
+.portals-container .portals-tab-bar .portals-stack-group.portals-sortable-dragging,
+.portals-secondary-header .portals-split-tabs .portals-split-tab.portals-sortable-grabbed,
+.portals-secondary-header .portals-split-tabs .portals-split-tab.portals-sortable-dragging,
+.portals-reorder-modal .portals-sortable-list .portals-sortable-item.portals-sortable-grabbed,
+.portals-reorder-modal .portals-sortable-list .portals-sortable-item.portals-sortable-dragging,
+.portals-ar-modal .portals-ar-sortable-list .portals-rule-row.portals-sortable-grabbed,
+.portals-ar-modal .portals-ar-sortable-list .portals-rule-row.portals-sortable-dragging {
     position: relative;
     z-index: 2;
-    /* Side-tab styles set box-shadow: none and transparent backgrounds later
-       in the stylesheet, so the grabbed look has to outrank them. */
-    box-shadow: 0 0 0 1px var(--interactive-accent), 0 3px 10px rgba(0, 0, 0, 0.25) !important;
-    background-color: var(--background-modifier-hover) !important;
+    outline: 1px dotted var(--interactive-accent);
+    outline-offset: -1px;
+    background-color: var(--background-modifier-hover);
     border-radius: 4px;
 }
 
-.portals-sortable-grabbed {
-    opacity: 0.8 !important;
-}
-
 .portals-sortable-dragging {
-    opacity: 0.65 !important;
     cursor: grabbing;
 }
 
