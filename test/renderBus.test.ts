@@ -28,6 +28,7 @@ function harness(): Harness {
     const plugin = {
         app: { vault: { getAbstractFileByPath: () => undefined } },
         getPortalsViews: () => [view],
+        isAnyViewBusy: () => busy.value,
         rebuildAltSidePanels: () => {},
         refreshSidePortal: (id: string) => { calls.panels.push(id); },
         refreshAltRightPanelContent: (id: string) => { calls.alt.push(id); },

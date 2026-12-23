@@ -2,6 +2,7 @@ import { TFile } from 'obsidian';
 import type PortalsPlugin from '../main';
 import type { PortalsView } from '../view';
 import { recordRender } from './probe';
+import { isCrossDocSortableDragging } from '../utils/crossDocSortable';
 
 // What changed, not what to draw. Callers declare the change and the bus
 // decides which surface is stale.
@@ -128,7 +129,7 @@ export class RenderBus {
     }
 
     private isBusy(): boolean {
-        return this.plugin.getPortalsViews().some(view => view.isBusy());
+        return this.plugin.isAnyViewBusy() || isCrossDocSortableDragging();
     }
 
     private run(intent: RenderIntent, options: InvalidateOptions): void {

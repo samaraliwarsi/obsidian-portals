@@ -1,6 +1,6 @@
 import { ItemView, WorkspaceLeaf } from 'obsidian';
 import PortalsPlugin from '../main';
-import Sortable from 'sortablejs';
+import Sortable from '../utils/crossDocSortable';
 import { renderSideTabs, updateSideTabs } from './sideTabs';
 import { PortalsView, VIEW_TYPE_PORTALS } from '../view';
 import { destroContextRenderer, destroySidePanelRenderer, getContextRenderer, renderSidePanelContent } from './sidePanelContent';
@@ -12,8 +12,13 @@ export class AltSidePanelView extends ItemView {
     plugin: PortalsPlugin;
     public mainView: PortalsView | null = null;
     public activeTabId: string = '';
+    public isDraggingTab = false;
     private contentArea: HTMLElement | null = null;
     private stripSortable: Sortable | null = null;
+
+    public isBusy(): boolean {
+        return this.isDraggingTab;
+    }
     //private currentContextRenderer: ContextNotesRenderer | null = null;
 
     constructor(leaf: WorkspaceLeaf, plugin: PortalsPlugin) {
@@ -99,6 +104,8 @@ export class AltSidePanelView extends ItemView {
             compact: this.plugin.compactTabsOn(),
             showTooltip: (text, el, delay) => this.mainView?.showTooltip(text, el, delay),
             hideTooltip: (delay) => this.mainView?.hideTooltip(delay),
+            onDragStart: () => { this.isDraggingTab = true; },
+            onDragEnd: () => { this.isDraggingTab = false; },
             onSelect: (tabId) => this.switchTab(tabId),
             onReorder: (newOrder) => {
                 this.plugin.settings.alternateSideTabs = newOrder;

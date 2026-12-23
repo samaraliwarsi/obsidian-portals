@@ -521,6 +521,28 @@ input.portals-inline-rename:hover {
     contain: strict;
 }
 
+/* Keep mobile long-press from opening the text callout/selection while a
+   drag gesture is being recognized. The class is on the dragged row. */
+.portals-sortable-pending,
+.portals-sortable-dragging,
+.portals-tab,
+.portals-split-tab,
+.portals-sortable-item,
+.portals-rule-row,
+.portals-stack-group {
+    -webkit-touch-callout: none;
+}
+
+.portals-sortable-pending,
+.portals-sortable-dragging {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.portals-sortable-dragging {
+    cursor: grabbing;
+}
+
 /*==============NEW MODAL APPROACH-TEST=======================================*/
 .portals-modal-root {
     position: fixed;

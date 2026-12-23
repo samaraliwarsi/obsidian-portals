@@ -1,4 +1,4 @@
-import Sortable from 'sortablejs';
+import Sortable from '../utils/crossDocSortable';
 import { Platform } from 'obsidian';
 import type PortalsPlugin from '../main';
 
@@ -31,6 +31,8 @@ export interface SideTabOptions extends SideTabLook {
     hideTooltip: (delay: number) => void;
     onSelect: (tabId: string) => void;
     onReorder: (tabs: string[]) => void;
+    onDragStart?: () => void;
+    onDragEnd?: () => void;
 }
 
 // Everything a side tab looks like, in one place. Both panels call this, so a
@@ -106,7 +108,11 @@ export function renderSideTabs(container: HTMLElement, plugin: PortalsPlugin, op
         swapThreshold: 0.5,
         invertSwap: true,
         fallbackClass: 'portals-sortable-fallback',
+        onStart: () => {
+            options.onDragStart?.();
+        },
         onEnd: () => {
+            options.onDragEnd?.();
             const order: string[] = [];
             container.querySelectorAll<HTMLElement>('.portals-split-tab').forEach(el => {
                 if (el.dataset.tabId) order.push(el.dataset.tabId);

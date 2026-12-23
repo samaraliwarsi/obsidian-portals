@@ -1,6 +1,6 @@
 import { App, Modal } from 'obsidian';
 import PortalsPlugin from '../../main';
-import Sortable from 'sortablejs';
+import Sortable from '../../utils/crossDocSortable';
 import { PortalsView } from '../../view';
 
 // ==================== REORDER MODAL ====================

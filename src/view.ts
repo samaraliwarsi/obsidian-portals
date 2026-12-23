@@ -1,6 +1,6 @@
 import { ItemView, WorkspaceLeaf, TFile, TFolder, Notice, Platform, View } from 'obsidian';
 import PortalsPlugin from './main';
-import Sortable, { SortableEvent } from 'sortablejs';
+import Sortable from './utils/crossDocSortable';
 import { renderSideTabs, updateSideTabs } from './renderers/sideTabs';
 import { SpaceConfig } from './types';
 import { AddPortalModal } from './modals/addPortalModal';
@@ -421,9 +421,9 @@ export class PortalsView extends ItemView {
         }
         
         if ((this.plugin.settings.activeSplitTab === 'properties' || this.plugin.settings.alternateActiveTab === 'properties') && this.clinicRenderer) {
-            this.clinicRenderer.openFrontmatterModal(files, doc ?? activeDocument);
+            this.clinicRenderer.openFrontmatterModal(files, doc ?? this.doc);
         } else {
-            new FrontmatterPopup(this.app, this.plugin, this, files, undefined, doc ?? activeDocument).open();
+            new FrontmatterPopup(this.app, this.plugin, this, files, undefined, doc ?? this.doc).open();
         }
     }
 
@@ -1179,7 +1179,7 @@ export class PortalsView extends ItemView {
             // The first portal also decides what the tree shows.
             const first = this.plugin.settings.spaces.length === 1;
             void this.plugin.saveSettings(first ? 'all' : 'chrome', { reason: 'portal added' });
-        }, doc ?? activeDocument).open();
+        }, doc ?? this.doc).open();
     }
 
     public showRemovePortalModal(doc?: Document) {
@@ -1207,13 +1207,13 @@ export class PortalsView extends ItemView {
 
             void this.plugin.saveSettings();
             new Notice(`Removed portal: ${space.path}`);
-        }, doc ?? activeDocument).open();
+        }, doc ?? this.doc).open();
     }
     
     public showSidePortalConfig(doc?: Document) {
         new SidePortalModal(this.app, this.plugin, (left, right) => {
             void this._handleSidePortalConfigSave(left, right);
-        }, doc ?? activeDocument).open();
+        }, doc ?? this.doc).open();
     }
 
     public async _handleSidePortalConfigSave(left: string[], right: string[]) {
@@ -1318,7 +1318,7 @@ export class PortalsView extends ItemView {
                 delete space.displayName;
             }
             void this.plugin.saveSettings('chrome', { reason: 'tab changed' });
-        }, undefined, doc ?? activeDocument).open();
+        }, undefined, doc ?? this.doc).open();
     }
 
     public resetPortalName(space: SpaceConfig) {
@@ -1887,6 +1887,8 @@ export class PortalsView extends ItemView {
                     compact: this.plugin.compactTabsOn(),
                     showTooltip: (text, el, delay) => this.showTooltip(text, el, delay),
                     hideTooltip: (delay) => this.hideTooltip(delay),
+                    onDragStart: () => { this.isDraggingTab = true; },
+                    onDragEnd: () => { this.isDraggingTab = false; },
                     onSelect: (tabId) => {
                         this.expandPanel();
                         this.plugin.settings.activeSplitTab = tabId;
@@ -2156,7 +2158,7 @@ export class PortalsView extends ItemView {
                     onStart: () => {
                         this.isDraggingTab = true;
                     },
-                    onEnd: (_evt: SortableEvent) => {
+                    onEnd: () => {
                         void (async () => {
                             this.win.setTimeout(() => {
                                 this.win.requestAnimationFrame(() => {
@@ -2210,7 +2212,7 @@ export class PortalsView extends ItemView {
             onStart: () => {
                 this.isDraggingTab = true;
             },
-            onEnd: (_evt: SortableEvent) => {
+            onEnd: () => {
                 void (async () => {
                     this.win.setTimeout(() => {
                         void (async () => {

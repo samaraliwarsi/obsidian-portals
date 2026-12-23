@@ -50,7 +50,7 @@ Portals enhances your Obsidian file navigation by letting you pin any folder or 
 
 > [!Note]
 > - Please back up your data file after preferences setup, colour & icon choices. Copy the file `.obsidian/plugins/portals/data.json` to a safe location. You can also export the same via `Settings` and later import it. Make sure to backup before any plugin updates. 
-> - Portals requires Obsidian 1.16.0 or later. If you're on an older version, update Obsidian please.
+> - Portals requires Obsidian 1.16.2 or later. If you're on an older version, update Obsidian please.
 > - For best results,
 > 	- On mobile: Works best with Baseline Theme as the theme renders vault on the top side. On other themes, turn off floating navigation in settings, i.e. Settings > Appearance > Floating Navigation. 
 > 	- On desktop, you may need to turn off vault hiding if your theme hides the vault selector on the lower side. 

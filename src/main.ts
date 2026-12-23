@@ -976,6 +976,14 @@ export default class PortalsPlugin extends Plugin {
             .filter((view): view is PortalsView => view instanceof PortalsView);
     }
 
+    /** True while either Portals surface is renaming or reordering. */
+    public isAnyViewBusy(): boolean {
+        if (this.getPortalsViews().some(view => view.isBusy())) return true;
+        return this.app.workspace.getLeavesOfType(VIEW_TYPE_ALT_SIDE_PANEL).some(leaf =>
+            leaf.view instanceof AltSidePanelView && leaf.view.isBusy()
+        );
+    }
+
     public refreshAltRightPanelContent(tabId?: string): void {
         if (this.refreshAltRightPanelTimeout) {
             this.app.workspace.containerEl.win.clearTimeout(this.refreshAltRightPanelTimeout);

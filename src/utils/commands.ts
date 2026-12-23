@@ -216,7 +216,7 @@ export function registerAllCommands (plugin: PortalsPlugin) {
         callback: () => {
             const leaf = plugin.app.workspace.getLeavesOfType(VIEW_TYPE_PORTALS)[0];
             const view = leaf?.view instanceof PortalsView ? leaf.view : null;
-            new AppearanceRulesModal(plugin.app, plugin, view).open();
+            new AppearanceRulesModal(plugin.app, plugin, view, view?.containerEl.doc ?? activeDocument).open();
         }
     });
 

@@ -1,7 +1,7 @@
 import { App, Menu, Notice, Platform } from 'obsidian';
 import PortalsPlugin from '../../main';
 import { AppearanceRule, FilePropertyId, Frontmatter } from '../../types';
-import Sortable from 'sortablejs';
+import Sortable from '../../utils/crossDocSortable';
 import { SearchPopover } from '../popovers/searchPopover';
 import { IconPickerPopover } from '../popovers/iconPickerPopover';
 import { ColorPickerPopover } from '../popovers/colorPopover';

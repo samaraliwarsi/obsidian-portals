@@ -571,7 +571,7 @@ opacity: 0.7;
 
 @media (max-width: 768px) {
   .portals-tab {
-    padding: 8px 12px;
+    padding: 6px 10px;
     font-size: 1em;
     margin-top: 2px;
   }
