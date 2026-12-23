@@ -112,6 +112,17 @@ the current file/folder menu filtering.
 
 ## Deferred
 
+### Tag rename/move migration
+
+Accepted for now: tag Rename/Move/drag-to-nest in Obsidian's core Tags view only
+updates tags inside notes, with no public rename event. Portals keeps stale tag
+portal paths, group-tag entries (dead groups are pruned on render), tag-keyed
+customizations, and old context-note filenames. Subtags are derived from note
+metadata, so moving/renaming a subtag under an unchanged parent is handled
+automatically. Revisit only if users need automatic migration; likely approach
+would be intercepting the internal `fileManager.renameTag` or accepting manual
+recreation.
+
 ### Rendering
 
 | Item | Why deferred | Effort |
@@ -125,6 +136,23 @@ the current file/folder menu filtering.
   `intent:chrome`; re-run that section if the intents change again.
 - `render-regression-matrix.md` remains the behaviour contract and should be re-run
   after any change to the render bus, chrome, or tree scope.
+
+### Obsidian review lint cleanup
+
+Mechanical warnings from the Obsidian plugin review lint, deferred until after
+the mobile Native Interface migration:
+
+- `src/dev/harness.ts`: replace `Vault.delete()` cleanup calls with
+  `FileManager.trashFile()` (or a suitable harness cleanup path), and remove the
+  two console logging lines.
+- Remove unnecessary type assertions in `src/modals/colorModal.ts`,
+  `src/renderers/frontmatterClinic.ts`, and `src/utils/portalsActions.ts`.
+- Fix the two unsafe spreads of `Array.isArray()`-narrowed `any[]` in
+  `src/utils/frontmatterEditHelpers.ts`.
+
+The review lint did not flag the `activeDocument` / `document` / `window` uses
+that matter for 1.16 multi-document support, so those are handled by the mobile
+migration rather than this cleanup.
 
 ## Parked — not planned
 

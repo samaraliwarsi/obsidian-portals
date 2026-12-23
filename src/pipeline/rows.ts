@@ -279,8 +279,7 @@ export class Rows {
         // connected element fires a toggle event, which each tree's persistence
         // listener records as "the user expanded this" — that is what made every
         // visited portal folder open later in other views.
-        const details = activeDocument.createElement('details');
-        details.className = 'folder-details';
+        const details = activeDocument.createEl('details', { cls: 'folder-details' });
         if (spec.open) details.setAttribute('open', '');
         parent.appendChild(details);
 

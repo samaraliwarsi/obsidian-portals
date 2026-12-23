@@ -156,9 +156,7 @@ export class PortalsView extends ItemView {
             return;
         }
 
-        const span = activeDocument.createElement('span');
-        span.className = 'portals-tab-name';
-        span.setText(displayName);
+        const span = activeDocument.createEl('span', { cls: 'portals-tab-name', text: displayName });
         const icon = tab.querySelector<HTMLElement>(':scope > .portals-tab-icon');
         tab.insertBefore(span, icon);
     }
@@ -2068,8 +2066,7 @@ export class PortalsView extends ItemView {
         this.destroyTabBarSortables();
         // Tab bar
         const previousScrollLeft = replaceTarget?.scrollLeft ?? 0;
-        const tabBar = activeDocument.createElement('div');
-        tabBar.className = 'portals-tab-bar';
+        const tabBar = activeDocument.createEl('div', { cls: 'portals-tab-bar' });
         if (replaceTarget?.parentElement === parent) parent.replaceChild(tabBar, replaceTarget);
         else parent.prepend(tabBar);
         tabBar.toggleClass('portals-compact-tabs', this.plugin.compactTabsOn());
