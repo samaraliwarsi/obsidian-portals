@@ -107,6 +107,7 @@ export default class PortalsPlugin extends Plugin {
             // The metadata cache is not ready during onload, so the reminder map
             // built there is empty and the panel shows nothing until a change.
             this.rebuildReminderDatesCache();
+            this.rebuildFileTagCache();
             // Badge is a class on the tab; the strip was built before this cache
             // existed, so nothing had set it yet.
             this.updateReminderBadge();
@@ -175,14 +176,11 @@ export default class PortalsPlugin extends Plugin {
             FrontmatterClinicRenderer.updateFileCache(this.app, file);
 
             const space = this.settings.selectedSpace;
-            const currentTags = [
-                ...(cache?.tags?.map(t => t.tag) || []),
-                ...getFrontmatterTags(cache)
-            ].sort().join(',');
+            const currentTags = this.fileTagSignature(cache);
 
             const oldTags = this.fileTagCache.get(file.path);
 
-            const tagsChanged = oldTags !== undefined && currentTags !== oldTags;
+            const tagsChanged = oldTags !== currentTags;
             this.fileTagCache.set(file.path, currentTags);
 
             // --- Sections Logic (Preserved from your old code) ---
@@ -288,6 +286,18 @@ export default class PortalsPlugin extends Plugin {
                 this.renderBus.invalidate('tree:structure', { reason: 'tree refresh' });
             });
         };
+        // Initial metadata indexing can finish after layout-ready, especially
+        // on large vaults. Rebuild the caches that depend on it once it does.
+        this.registerEvent(this.app.metadataCache.on('resolved', () => {
+            this.rebuildReminderDatesCache();
+            this.rebuildFileTagCache();
+            this.updateReminderBadge();
+            if (this.settings.activeSplitTab === 'reminders' || this.settings.alternateActiveTab === 'reminders') {
+                this.renderBus.invalidate('panel', { tabId: 'reminders', afterMs: 0, reason: 'metadata resolved' });
+            }
+            this.renderBus.invalidate('tree:structure', { reason: 'metadata resolved' });
+        }));
+
         // =================================================
         // FOCUS LISTENER
         // =================================================
@@ -328,6 +338,8 @@ export default class PortalsPlugin extends Plugin {
                 debouncedTreeRefresh();
                 if (file.extension === 'md') {
                     this.reminderDates.delete(file.path);
+                    this.fileTagCache.delete(file.path);
+                    this.fileSectionCache.delete(file.path);
                     FrontmatterClinicRenderer.removeFileCache(file.path);
                     refreshPanelsCoalesced();
 
@@ -396,6 +408,8 @@ export default class PortalsPlugin extends Plugin {
                         this.reminderDates.delete(oldPath);
                         this.reminderDates.set(file.path, rawReminder);
                     }
+                    this.fileTagCache.delete(oldPath);
+                    this.fileSectionCache.delete(oldPath);
                     FrontmatterClinicRenderer.removeFileCache(oldPath);
                     FrontmatterClinicRenderer.updateFileCache(this.app, file);
                     
@@ -799,6 +813,22 @@ export default class PortalsPlugin extends Plugin {
             const fm: Frontmatter | undefined = this.app.metadataCache.getFileCache(f)?.frontmatter;
             const raw = fm?.[prop];
             if (raw) this.reminderDates.set(f.path, String(raw));
+        }
+    }
+
+    private fileTagSignature(cache: { tags?: { tag: string }[]; frontmatter?: Frontmatter } | null): string {
+        return [
+            ...(cache?.tags?.map(t => t.tag) || []),
+            ...getFrontmatterTags(cache),
+        ].sort().join(',');
+    }
+
+    public rebuildFileTagCache(): void {
+        this.fileTagCache.clear();
+        for (const f of this.app.vault.getMarkdownFiles()) {
+            const cache = this.app.metadataCache.getFileCache(f);
+            if (!cache) continue;
+            this.fileTagCache.set(f.path, this.fileTagSignature(cache));
         }
     }
 

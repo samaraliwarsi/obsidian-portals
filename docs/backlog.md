@@ -94,18 +94,18 @@ they are fixed and verified.
   clean up components and reset `scrollFrozen`; vault/file-open updates only
   render when the owning panel is active; and the renderer is destroyed when
   `enableContextNotes` is switched off or the owning view closes.
-- [ ] **Tag portal membership can stay stale on the first tag edit.**
-  `fileTagCache` is never primed with the vault's existing tags, so the first
-  `metadataCache` event for a file has no baseline and cannot detect that the
-  file entered or left the selected tag portal. Prime the cache at load or
-  treat an absent baseline as changed.
-- [ ] **Startup reminder/tag data can be incomplete.**
-  `rebuildReminderDatesCache()` runs at layout-ready but there is no
-  `metadataCache.on('resolved')` listener; on large vaults metadata can resolve
-  later, leaving reminders/tag data stale until a file changes.
-- [ ] **Tag trees eagerly build all collapsed nodes and files.**
-  `tagtreeRenderer` renders every subtag and file row even when collapsed,
-  unlike the lazy folder tree; this becomes expensive with deep tag hierarchies.
+- [x] ~~**Tag portal membership can stay stale on the first tag edit.**~~
+  Fixed: `rebuildFileTagCache()` now primes every markdown file's tag signature
+  at layout-ready and on metadata resolution; an absent baseline is also treated
+  as changed. Delete/rename events drop stale cache entries.
+- [x] ~~**Startup reminder/tag data can be incomplete.**~~
+  Fixed: `metadataCache.on('resolved')` now rebuilds reminder and tag caches,
+  updates the badge, refreshes an open reminders panel, and queues a tree
+  structure refresh.
+- [x] ~~**Tag trees eagerly build all collapsed nodes and files.**~~
+  Fixed: collapsed subtag nodes and tag groups now build their children/files
+  lazily on first open, with load-once guards and existing expansion persistence
+  left intact.
 - [ ] **Panel section toggles persist settings on every render.** Programmatically
   setting `details.open` before attaching the `toggle` listener still queues a
   `toggle` event, so reminders/Clinic renders can write settings repeatedly.

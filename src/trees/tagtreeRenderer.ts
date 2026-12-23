@@ -351,46 +351,55 @@ export class TagTreeRenderer {
                 TreeEventHelpers.attachTagNodeListeners(summary, groupKey, gTag, this.view);
                 TreeEventHelpers.attachIconContextNoteOpener(iconSpan, gTag, this.view);
 
-                // FLAT LIST: TAG GROUP - Sorting with Sections + show context note file if setting enabled (same as subtag groups)
-                const contextNotesOn = this.plugin.settings.enableContextNotes;
-                const showContextNotes = this.plugin.settings.showContextNotesInTree;
+                // FLAT LIST: TAG GROUP - files are built lazily on first open
+                let groupLoaded = false;
+                const loadGroupFiles = () => {
+                    if (groupLoaded) return;
+                    groupLoaded = true;
+                    const contextNotesOn = this.plugin.settings.enableContextNotes;
+                    const showContextNotes = this.plugin.settings.showContextNotesInTree;
 
-                let groupFiles = sortFilesBySetting(files, this.plugin.settings);
-                if (!contextNotesOn || (contextNotesOn && showContextNotes)) {
-                    const flatGroupContextNote = getContextNote(this.app, this.plugin, gTag);
-                    if (flatGroupContextNote && !this.plugin.settings.hiddenItems[flatGroupContextNote.path]) {
-                        const alreadyListed = groupFiles.some(f => f.path === flatGroupContextNote.path);
-                        if (!alreadyListed) {
-                            groupFiles = [...groupFiles, flatGroupContextNote];
+                    let groupFiles = sortFilesBySetting(files, this.plugin.settings);
+                    if (!contextNotesOn || (contextNotesOn && showContextNotes)) {
+                        const flatGroupContextNote = getContextNote(this.app, this.plugin, gTag);
+                        if (flatGroupContextNote && !this.plugin.settings.hiddenItems[flatGroupContextNote.path]) {
+                            const alreadyListed = groupFiles.some(f => f.path === flatGroupContextNote.path);
+                            if (!alreadyListed) {
+                                groupFiles = [...groupFiles, flatGroupContextNote];
+                            }
                         }
                     }
-                }
-                const groupFilesContextAware = groupFiles.filter(file => {
-                    if (contextNotesOn && !showContextNotes && isContextNoteFile(this.app, this.plugin, file, gTag)) {
-                        return false;
-                    }
-                    return true;
-                });
-                const sectioned = SectionRenderer.renderSections(
-                    this.app, this.plugin, this.view, 
-                    groupFilesContextAware, 
-                    `tag:${tagName}/group:${gTag}`, 
-                    groupChildren, 
-                    openFiles,
-                    (fileEl) => {
-                        fileEl.addEventListener('click', () => {
-                            this.view.activeGroupTag = gTag;
-                        }, true);
+                    const groupFilesContextAware = groupFiles.filter(file => {
+                        if (contextNotesOn && !showContextNotes && isContextNoteFile(this.app, this.plugin, file, gTag)) {
+                            return false;
+                        }
+                        return true;
                     });
-                if (!sectioned) {
-                    for (const file of groupFilesContextAware) {
-                        if (this.plugin.settings.hiddenItems[file.path]) continue;
-                        const fileEl = Rows.file({ app: this.app, plugin: this.plugin, view: this.view, openFiles }, file, groupChildren);
-                        fileEl.addEventListener('click', () => {
-                            this.view.activeGroupTag = gTag;
-                        }, true);
+                    const sectioned = SectionRenderer.renderSections(
+                        this.app, this.plugin, this.view, 
+                        groupFilesContextAware, 
+                        `tag:${tagName}/group:${gTag}`, 
+                        groupChildren, 
+                        openFiles,
+                        (fileEl) => {
+                            fileEl.addEventListener('click', () => {
+                                this.view.activeGroupTag = gTag;
+                            }, true);
+                        });
+                    if (!sectioned) {
+                        for (const file of groupFilesContextAware) {
+                            if (this.plugin.settings.hiddenItems[file.path]) continue;
+                            const fileEl = Rows.file({ app: this.app, plugin: this.plugin, view: this.view, openFiles }, file, groupChildren);
+                            fileEl.addEventListener('click', () => {
+                                this.view.activeGroupTag = gTag;
+                            }, true);
+                        }
                     }
-                }
+                };
+                if (groupDetails.open) loadGroupFiles();
+                groupDetails.addEventListener('toggle', () => {
+                    if (groupDetails.open) loadGroupFiles();
+                });
 
                 summary.addEventListener('click', () => {
                     this.view.win.requestAnimationFrame(() => {
@@ -493,49 +502,60 @@ export class TagTreeRenderer {
 
             this.view.quickFileIcon(summary, () => void PortalsActions.newNoteInTagSpace(this.app, this.plugin, this.view, node.fullPath));
 
-            // HLIST: SUBTAGS - Render child tags
-            const orderMap = this.plugin.settings.customTreeOrder;
-            const sortedChildren = Array.from(node.children.values()).sort((a, b) => {
-                const aKey = `tag:${tagName}/node:${a.fullPath}`;
-                const bKey = `tag:${tagName}/node:${b.fullPath}`;
-                const aPos = orderMap[aKey] ?? Number.MAX_SAFE_INTEGER;
-                const bPos = orderMap[bKey] ?? Number.MAX_SAFE_INTEGER;
-                if (aPos !== bPos) return aPos - bPos;
-                return a.name.localeCompare(b.name);
-            });
-            for (const child of sortedChildren) {
-                renderNode(child, childrenContainer, level + 1);
-            }
+            // HLIST: SUBTAGS - children and files are built lazily on first open
+            let nodeChildrenLoaded = false;
+            const loadNodeChildren = () => {
+                if (nodeChildrenLoaded) return;
+                nodeChildrenLoaded = true;
 
-            // HLIST: SUBTAGS - Render files belonging to this node
-            if (node.files.length > 0) {
-                const contextNotesOn = this.plugin.settings.enableContextNotes;
-                const showContextNotes = this.plugin.settings.showContextNotesInTree;
-                let nodeFiles = sortFilesBySetting(node.files, this.plugin.settings);
+                // HLIST: SUBTAGS - Render child tags
+                const orderMap = this.plugin.settings.customTreeOrder;
+                const sortedChildren = Array.from(node.children.values()).sort((a, b) => {
+                    const aKey = `tag:${tagName}/node:${a.fullPath}`;
+                    const bKey = `tag:${tagName}/node:${b.fullPath}`;
+                    const aPos = orderMap[aKey] ?? Number.MAX_SAFE_INTEGER;
+                    const bPos = orderMap[bKey] ?? Number.MAX_SAFE_INTEGER;
+                    if (aPos !== bPos) return aPos - bPos;
+                    return a.name.localeCompare(b.name);
+                });
+                for (const child of sortedChildren) {
+                    renderNode(child, childrenContainer, level + 1);
+                }
 
-                if (!contextNotesOn || (contextNotesOn && showContextNotes)) {
-                    const subtagContextNote = getContextNote(this.app, this.plugin, node.fullPath);
-                    if (subtagContextNote && !this.plugin.settings.hiddenItems[subtagContextNote.path]) {
-                        const alreadyListed = nodeFiles.some(f => f.path === subtagContextNote.path);
-                        if (!alreadyListed) {
-                            nodeFiles = [...nodeFiles, subtagContextNote];
+                // HLIST: SUBTAGS - Render files belonging to this node
+                if (node.files.length > 0) {
+                    const contextNotesOn = this.plugin.settings.enableContextNotes;
+                    const showContextNotes = this.plugin.settings.showContextNotesInTree;
+                    let nodeFiles = sortFilesBySetting(node.files, this.plugin.settings);
+
+                    if (!contextNotesOn || (contextNotesOn && showContextNotes)) {
+                        const subtagContextNote = getContextNote(this.app, this.plugin, node.fullPath);
+                        if (subtagContextNote && !this.plugin.settings.hiddenItems[subtagContextNote.path]) {
+                            const alreadyListed = nodeFiles.some(f => f.path === subtagContextNote.path);
+                            if (!alreadyListed) {
+                                nodeFiles = [...nodeFiles, subtagContextNote];
+                            }
+                        }
+                    }
+                    const nodeFilesContextAware = nodeFiles.filter(file => {
+                        if (contextNotesOn && !showContextNotes && isContextNoteFile(this.app, this.plugin, file, node.fullPath)) {
+                            return false;
+                        }
+                        return true;
+                    });
+                    const sectioned = SectionRenderer.renderSections(this.app, this.plugin, this.view, nodeFilesContextAware, `tag:${tagName}/node:${node.fullPath}`, childrenContainer, openFiles);
+                    if (!sectioned) {
+                        for (const file of nodeFilesContextAware) {
+                            if (this.plugin.settings.hiddenItems[file.path]) continue;
+                            Rows.file({ app: this.app, plugin: this.plugin, view: this.view, openFiles }, file, childrenContainer);
                         }
                     }
                 }
-                const nodeFilesContextAware = nodeFiles.filter(file => {
-                    if (contextNotesOn && !showContextNotes && isContextNoteFile(this.app, this.plugin, file, node.fullPath)) {
-                        return false;
-                    }
-                    return true;
-                });
-                const sectioned = SectionRenderer.renderSections(this.app, this.plugin, this.view, nodeFilesContextAware, `tag:${tagName}/node:${node.fullPath}`, childrenContainer, openFiles);
-                if (!sectioned) {
-                    for (const file of nodeFilesContextAware) {
-                        if (this.plugin.settings.hiddenItems[file.path]) continue;
-                        Rows.file({ app: this.app, plugin: this.plugin, view: this.view, openFiles }, file, childrenContainer);
-                    }
-                }
-            }
+            };
+            if (details.open) loadNodeChildren();
+            details.addEventListener('toggle', () => {
+                if (details.open) loadNodeChildren();
+            });
 
             // HLIST: SUBTAGS - Context menu for custom icon on tag node
             summary.addEventListener('contextmenu', (e) => {
@@ -684,44 +704,53 @@ export class TagTreeRenderer {
                 ContextMenuFactory.showGroupTagContextMenu(this.view, tagName, groupKey, gTag, groupDetails, summary, e);
             });
 
-            const contextNoteOn = this.plugin.settings.enableContextNotes;
-            const showContextNotes = this.plugin.settings.showContextNotesInTree;
-            let sGroupFiles = sortFilesBySetting(files, this.plugin.settings);
-            if (!contextNoteOn || (contextNoteOn && showContextNotes)) {
-                const sGroupContextNote = getContextNote(this.app, this.plugin, gTag);
-                if (sGroupContextNote && !this.plugin.settings.hiddenItems[sGroupContextNote.path]) {
-                    const alreadyListed = files.some(f => f.path === sGroupContextNote.path);
-                    if (!alreadyListed) {
-                        sGroupFiles = [...sGroupFiles, sGroupContextNote];
+            let groupLoaded = false;
+            const loadGroupFiles = () => {
+                if (groupLoaded) return;
+                groupLoaded = true;
+                const contextNoteOn = this.plugin.settings.enableContextNotes;
+                const showContextNotes = this.plugin.settings.showContextNotesInTree;
+                let sGroupFiles = sortFilesBySetting(files, this.plugin.settings);
+                if (!contextNoteOn || (contextNoteOn && showContextNotes)) {
+                    const sGroupContextNote = getContextNote(this.app, this.plugin, gTag);
+                    if (sGroupContextNote && !this.plugin.settings.hiddenItems[sGroupContextNote.path]) {
+                        const alreadyListed = files.some(f => f.path === sGroupContextNote.path);
+                        if (!alreadyListed) {
+                            sGroupFiles = [...sGroupFiles, sGroupContextNote];
+                        }
                     }
                 }
-            }
-            const sGroupFilesContextAware = sGroupFiles.filter(file => {
-                if (this.plugin.settings.enableContextNotes && !this.plugin.settings.showContextNotesInTree && isContextNoteFile(this.app, this.plugin, file, gTag)) {
-                    return false;
+                const sGroupFilesContextAware = sGroupFiles.filter(file => {
+                    if (this.plugin.settings.enableContextNotes && !this.plugin.settings.showContextNotesInTree && isContextNoteFile(this.app, this.plugin, file, gTag)) {
+                        return false;
+                    }
+                    return true;
+                });
+                const sectioned = SectionRenderer.renderSections(
+                    this.app, this.plugin, this.view, 
+                    sGroupFilesContextAware, 
+                    `tag:${tagName}/group:${gTag}`, 
+                    groupChildren, openFiles,
+                    (fileEl) => {
+                        fileEl.addEventListener('click', () => {
+                            this.view.activeGroupTag = gTag;
+                        }, true);
+                    }
+                );
+                if (!sectioned) {
+                    for (const file of sGroupFilesContextAware) {
+                        if (this.plugin.settings.hiddenItems[file.path]) continue;
+                        const fileEl = Rows.file({ app: this.app, plugin: this.plugin, view: this.view, openFiles }, file, groupChildren);
+                        fileEl.addEventListener('click', () => {
+                            this.view.activeGroupTag = gTag;
+                        }, true);
+                    }
                 }
-                return true;
+            };
+            if (groupDetails.open) loadGroupFiles();
+            groupDetails.addEventListener('toggle', () => {
+                if (groupDetails.open) loadGroupFiles();
             });
-            const sectioned = SectionRenderer.renderSections(
-                this.app, this.plugin, this.view, 
-                sGroupFilesContextAware, 
-                `tag:${tagName}/group:${gTag}`, 
-                groupChildren, openFiles,
-                (fileEl) => {
-                    fileEl.addEventListener('click', () => {
-                        this.view.activeGroupTag = gTag;
-                    }, true);
-                }
-            );
-            if (!sectioned) {
-                for (const file of sGroupFilesContextAware) {
-                    if (this.plugin.settings.hiddenItems[file.path]) continue;
-                    const fileEl = Rows.file({ app: this.app, plugin: this.plugin, view: this.view, openFiles }, file, groupChildren);
-                    fileEl.addEventListener('click', () => {
-                        this.view.activeGroupTag = gTag;
-                    }, true);
-                }
-            }
 
             summary.addEventListener('click', () => {
                 this.view.win.requestAnimationFrame(() => {
