@@ -4,6 +4,7 @@ import { PortalsView, VIEW_TYPE_PORTALS } from "../view";
 import { getGuideUrl } from "./Proxies/urls";
 import { VIEW_TYPE_ALT_SIDE_PANEL } from "../renderers/RightSideView";
 import { AppearanceRulesModal } from "../modals/native/appearanceRulesModal";
+import { portalCommandId } from "./commandIds";
 
 export function registerAllCommands (plugin: PortalsPlugin) {
     plugin.addCommand({
@@ -274,10 +275,9 @@ export function updatePortalCommands(plugin: PortalsPlugin) {
 
     // 3. Register a command for each portal
     for (const space of plugin.settings.spaces) {
-        // Replace non-alphanumeric characters to create a safe, unique ID
-        // e.g. "folder:My Folder" becomes "switch-portal-folder-My-Folder"
-        const safePath = space.path.replace(/[^a-zA-Z0-9]/g, '-');
-        const commandId = `switch-portal-${space.type}-${safePath}`;
+        // Readable slug plus a hash of type/path so distinct paths that slug
+        // identically cannot overwrite each other's command.
+        const commandId = portalCommandId(space.type, space.path);
         
         let displayName = space.displayName;
         if (!displayName) {

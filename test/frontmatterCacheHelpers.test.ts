@@ -66,3 +66,38 @@ test('removing file or emptying frontmatter clears its contribution', () => {
     assert.equal(state.properties.has('status'), false);
     assert.equal(state.noFrontmatterPaths.has('note.md'), false);
 });
+
+test('buildCachedFrontmatter drops null, empty arrays and object values', () => {
+    const cache = buildCachedFrontmatter({
+        status: 'open',
+        count: 2,
+        flag: false,
+        empty: [],
+        nothing: null,
+        missing: undefined,
+        object: { a: 1 },
+        mixed: ['x', null, { y: 2 }, 3],
+        emptyOnly: [null, undefined],
+    });
+    assert.deepEqual([...cache.entries()], [
+        ['status', 'open'],
+        ['count', '2'],
+        ['flag', 'false'],
+        ['mixed', ['x', '3']],
+    ]);
+});
+
+test('empty arrays do not leak property keys into the cache', () => {
+    const state = makeState();
+    reconcileFileFrontmatterCache(state, 'a.md', buildCachedFrontmatter({ tags: [], note: null }));
+    assert.equal(state.properties.size, 0);
+    assert.equal(state.refs.counts.size, 0);
+    assert.equal(state.noFrontmatterPaths.has('a.md'), true);
+
+    reconcileFileFrontmatterCache(state, 'b.md', buildCachedFrontmatter({ tags: ['one'], status: 'open' }));
+    assert.deepEqual([...state.properties.get('tags') ?? []], ['one']);
+    assert.deepEqual([...state.properties.get('status') ?? []], ['open']);
+    removeFrontmatterFileCache(state, 'b.md');
+    assert.equal(state.properties.size, 0);
+    assert.equal(state.refs.fileFrontmatter.size, 0);
+});

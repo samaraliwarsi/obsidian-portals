@@ -9,8 +9,25 @@ export interface FrontmatterCacheState {
     };
 }
 
-function normalizeValue(value: unknown): CachedFrontmatterValue {
-    return Array.isArray(value) ? value.map(v => String(v)) : String(value);
+function normalizeScalar(value: unknown): string | null {
+    if (value === null || value === undefined) return null;
+    if (typeof value === 'string') return value;
+    if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
+        return String(value);
+    }
+    // Objects (including dates) are not property values in the Clinic cache;
+    // stringifying them would create phantom values like "[object Object]".
+    return null;
+}
+
+function normalizeValue(value: unknown): CachedFrontmatterValue | null {
+    if (Array.isArray(value)) {
+        const values = value
+            .map(normalizeScalar)
+            .filter((entry): entry is string => entry !== null);
+        return values.length > 0 ? values : null;
+    }
+    return normalizeScalar(value);
 }
 
 export function buildCachedFrontmatter(
@@ -19,7 +36,8 @@ export function buildCachedFrontmatter(
     const current = new Map<string, CachedFrontmatterValue>();
     if (!frontmatter) return current;
     for (const [key, value] of Object.entries(frontmatter)) {
-        current.set(key, normalizeValue(value));
+        const normalized = normalizeValue(value);
+        if (normalized !== null) current.set(key, normalized);
     }
     return current;
 }

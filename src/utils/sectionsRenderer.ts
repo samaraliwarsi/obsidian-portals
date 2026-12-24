@@ -201,13 +201,17 @@ export class SectionRenderer {
                 !target.classList.contains('ph-caret-down')) return;
 
             const dir = target.classList.contains('ph-caret-up') ? -1 : 1;
-            const newIndex = index + dir;
+            // Recompute from the live array: rapid clicks can arrive before the
+            // debounced tree re-render, and the render-time index would be stale.
+            const currentIndex = sections.indexOf(section);
+            if (currentIndex === -1) return;
+            const newIndex = currentIndex + dir;
             if (newIndex < 0 || newIndex >= sections.length) return;
 
             // Swap sections (TS might complain about undefined, but the indices are valid)
-            const a = sections[index]!;
+            const a = sections[currentIndex]!;
             const b = sections[newIndex]!;
-            sections[index] = b;
+            sections[currentIndex] = b;
             sections[newIndex] = a;
 
             // Save new order

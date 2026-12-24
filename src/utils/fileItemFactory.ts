@@ -4,6 +4,7 @@ import { getFrontmatterTags } from './tagHelpers';
 import { formatDisplayDate, getDaysDifference, parseLocalDate } from './dateHelpers';
 import { Frontmatter } from '../types';
 import { parseTasks } from './taskParser';
+import { TooltipCache } from './tooltipCache';
 
 
 export type FileOpenState = 'active' | 'inactive' | 'none';
@@ -28,7 +29,12 @@ export function getToggledPreviewExclusion(excluded: boolean | undefined, previe
 
 export class FileItemFactory {
 
-    private static tooltipCache = new Map<string, { wordCount: number, mtime: number }>();
+    private static tooltipCache = new TooltipCache();
+
+    /** Drop cached tooltip word counts when a file/folder is renamed or deleted. */
+    public static forgetTooltipCache(path: string, isFolder = false): void {
+        FileItemFactory.tooltipCache.forget(path, isFolder);
+    }
 
     public static applyFileInfoBarTags( infoBar: HTMLElement, file: TFile, app: App): void {
         infoBar.empty();

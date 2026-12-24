@@ -29,3 +29,36 @@ test('quoted and checklist variants are counted', () => {
 test('markers that do not begin a line are ignored', () => {
     assert.equal(parseTasks('a checkpoint - [ ] inline, not a task').total, 0);
 });
+
+test('parseTasks counts normal and quoted tasks', () => {
+    const stats = parseTasks('- [ ] one\n* [x] two\n+ [X] three\n> - [ ] four');
+    assert.deepEqual(stats, { total: 4, completed: 2, isComplete: false });
+});
+
+test('parseTasks ignores tasks inside backtick and tilde fences', () => {
+    const stats = parseTasks([
+        '- [ ] outside',
+        '```md',
+        '- [ ] inside backticks',
+        '```',
+        '- [x] done outside',
+        '~~~',
+        '- [x] inside tildes',
+        '~~~',
+        '- [ ] after',
+    ].join('\n'));
+    assert.deepEqual(stats, { total: 3, completed: 1, isComplete: false });
+});
+
+test('parseTasks handles info strings, longer fences and unclosed fences', () => {
+    const stats = parseTasks([
+        '```js',
+        '- [ ] hidden',
+        '````',
+        '- [x] visible',
+        '~~~',
+        '- [ ] unclosed hides the rest',
+        '- [x] also hidden',
+    ].join('\n'));
+    assert.deepEqual(stats, { total: 1, completed: 1, isComplete: true });
+});

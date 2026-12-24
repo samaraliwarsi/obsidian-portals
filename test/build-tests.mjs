@@ -18,11 +18,14 @@ const entries = [
     'test/tabNames.test.ts',
     'test/filePropertyValues.test.ts',
     'test/frontmatterEditHelpers.test.ts',
+    'test/baseFilters.test.ts',
     'test/bookmarkUrl.test.ts',
+    'test/commandIds.test.ts',
+    'test/frontmatterCacheHelpers.test.ts',
     'test/pathHelpers.test.ts',
     'test/pathPreferences.test.ts',
     'test/settingsNormalization.test.ts',
-    'test/frontmatterCacheHelpers.test.ts',
+    'test/tooltipCache.test.ts',
     'test/colorParsing.test.ts',
 ];
 

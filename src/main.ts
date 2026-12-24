@@ -26,6 +26,7 @@ import { getFilePropertyDefinition } from './utils/filePropertyValues';
 import { migrateLegacySectionKeys } from './utils/pathHelpers';
 import { removePathPreferences } from './utils/pathPreferences';
 import { PortalsActions } from './utils/portalsActions';
+import { FileItemFactory } from './utils/fileItemFactory';
 
 interface AppWithInternalPlugins extends App {
     internalPlugins: unknown;
@@ -315,6 +316,7 @@ export default class PortalsPlugin extends Plugin {
         // 2. DELETE LISTENER
         // ==========================================
         this.registerEvent(this.app.vault.on('delete', (file) => {
+            FileItemFactory.forgetTooltipCache(file.path, file instanceof TFolder);
             const prefsChanged = removePathPreferences(
                 this.settings,
                 this.settings.spaces.filter(space => space.type === 'folder').map(space => space.path),
@@ -377,6 +379,8 @@ export default class PortalsPlugin extends Plugin {
         // 3. RENAME LISTENER
         // ==========================================
         this.registerEvent(this.app.vault.on('rename', (file, oldPath) => {
+            FileItemFactory.forgetTooltipCache(oldPath, file instanceof TFolder);
+            FileItemFactory.forgetTooltipCache(file.path, file instanceof TFolder);
             // Migrate settings here rather than in a view so folder/file renames
             // work even when no PortalsView leaf is open.
             const chromeChanged = PortalsActions.migrateSettingsOnRename(this, file, oldPath);

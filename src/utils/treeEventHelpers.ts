@@ -12,12 +12,24 @@ export class TreeEventHelpers {
     ): void {
         let touchStartPos: { x: number; y: number } | null = null;
         let isSwiping = false;
+        let suppressClickUntil = 0;
+
+        // A swipe ends with a synthetic click; capture it before row/icon
+        // handlers so selecting an item cannot also open it.
+        el.addEventListener('click', (e: MouseEvent) => {
+            if (Date.now() >= suppressClickUntil) return;
+            suppressClickUntil = 0;
+            e.preventDefault();
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+        }, { capture: true });
 
         el.addEventListener('touchstart', (e: TouchEvent) => {
             const touch = e.touches[0];
             if (touch) {
                 touchStartPos = { x: touch.clientX, y: touch.clientY };
                 isSwiping = false;
+                suppressClickUntil = 0;
             }
         }, { passive: true });
 
@@ -51,6 +63,7 @@ export class TreeEventHelpers {
                         el.addClass('is-selected');
                     }
                     view.updateMultiSelectToolbar();
+                    suppressClickUntil = Date.now() + 400;
                 }
             }
             if (isSwiping) el.removeClass('swipe-active');
@@ -199,8 +212,9 @@ export class TreeEventHelpers {
             }
         };
         const wrappedHandler = (e: Event) => { void handler(e); };
+        // Click only: a touch that taps the icon already produces a click, and
+        // a second touchstart listener fired the action twice / too early.
         iconSpan.addEventListener('click', wrappedHandler);
-        iconSpan.addEventListener('touchstart', wrappedHandler, { passive: false });
     }
 
     static attachFolderSummaryListeners(

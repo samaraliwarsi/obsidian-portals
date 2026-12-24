@@ -166,23 +166,29 @@ they are fixed and verified.
   both `loadSettings` and import. Import saves transactionally, rolls back on
   failure, and rebuilds the open settings UI; tests cover the normalization
   cases.
-- [ ] **Generated `.base` file breaks on quotes/apostrophes in folder paths.**
-  The `file.inFolder("...")` expression is interpolated without escaping.
-- [ ] **Dynamic portal command IDs can collide.** Slugging `[^a-zA-Z0-9]` to `-`
-  makes distinct portal paths share a command ID.
+- [x] ~~**Generated `.base` file breaks on quotes/apostrophes in folder paths.**~~
+  `baseFilters.ts` now escapes filter string literals and YAML single-quoted
+  scalars, with tests.
+- [x] ~~**Dynamic portal command IDs can collide.**~~ Command IDs now add a
+  stable type/path hash to the readable slug; tests cover colliding slugs.
 - [x] ~~**`promptForFolderName` can hang.**~~ Escape/backdrop close now settles
   the promise and Enter submits the folder name.
 - [x] ~~**`showMenuAt` can leak an overlay layer.**~~ The deferred callback skips
   disconnected anchors and removes the overlay layer if showing the menu fails.
-- [ ] **Task parser counts tasks in fenced code blocks.**
-- [ ] **Tooltip word-count cache is unbounded.** Entries are never evicted on
-  delete/rename and are keyed by path.
-- [ ] **`frontmatterCacheHelpers` leaks property keys for empty arrays** and
-  stringifies null/object values to `"null"`/`"[object Object]"`.
-- [ ] **Section reorder arrows use a stale render-time index**, so rapid clicks
-  can undo each other.
-- [ ] **Swipe-selection can also trigger the row click/icon action**, and the
-  icon context-note handler is registered for both click and touchstart.
+- [x] ~~**Task parser counts tasks in fenced code blocks.**~~ `parseTasks` now
+  tracks backtick/tilde fences, info strings, longer closing fences and unclosed
+  fences; tests cover them.
+- [x] ~~**Tooltip word-count cache is unbounded.**~~ Extracted `TooltipCache`
+  (bounded LRU-ish with eviction and folder-descendant invalidation), wired into
+  the rename/delete listeners and covered with tests.
+- [x] ~~**`frontmatterCacheHelpers` leaks property keys for empty arrays** and
+  stringifies null/object values.~~ Null/undefined/object values and empty
+  arrays are now omitted from the cache; tests cover mixed arrays and refcounts.
+- [x] ~~**Section reorder arrows use a stale render-time index.**~~ The click
+  handler recomputes the section's live index before swapping.
+- [x] ~~**Swipe-selection can also trigger the row click/icon action.**~~ Swipe
+  completion suppresses the synthetic click via a capture handler; the icon
+  context-note action now uses click only.
 - [ ] **Tag rename/move migration remains deferred** (see the deferred section
   below).
 

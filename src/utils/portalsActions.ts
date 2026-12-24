@@ -13,6 +13,7 @@ import {
     validateVaultPathComponent,
 } from './pathHelpers';
 import { migratePathPreferencesOnRename } from './pathPreferences';
+import { buildBaseFolderFilterExpression, yamlSingleQuote } from './baseFilters';
 
 // ====================================================================
 // All vault‑operation helpers, customisation helpers, and rename helpers
@@ -128,7 +129,7 @@ export class PortalsActions {
             '    name: "New Base"',
             '    filters:',
             '      and:',
-            `        - 'file.inFolder("${folderFilter}")'`
+            `        - ${yamlSingleQuote(buildBaseFolderFilterExpression(folderFilter))}`
         ].join('\n');
 
         try {
