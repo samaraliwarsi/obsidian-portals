@@ -15,7 +15,7 @@ export class SearchPopover {
     private input: HTMLInputElement;
     private list: HTMLElement;
     private destroyed = false;
-    private clickOutsideHandler!: (e: MouseEvent) => void;
+    private clickOutsideHandler!: (e: Event) => void;
     private resizeObserver!: ResizeObserver;
     private resizeHandler!: () => void;
     private scrollHandler!: (e: Event) => void;
@@ -126,14 +126,14 @@ export class SearchPopover {
         this.popover.addEventListener('click', stopEvent);
         this.popover.addEventListener('pointerdown', stopEvent);
         // Click outside to dismiss
-        this.clickOutsideHandler = (e: MouseEvent) => {
+        this.clickOutsideHandler = (e: Event) => {
             if (!this.popover.contains(e.target as Node) && !this.anchor.contains(e.target as Node)) {
                 this.destroy();
             }
         };
         this.win.setTimeout(() => {
             if (!this.destroyed) {
-                this.doc.addEventListener('mousedown', this.clickOutsideHandler, { capture: true });
+                this.doc.addEventListener('pointerdown', this.clickOutsideHandler, { capture: true });
             }
         }, 10);
         // Dismiss if the parent list/modal scrolls
@@ -212,7 +212,7 @@ export class SearchPopover {
         if (this.destroyed) return;
         this.destroyed = true;
         overlayStack.remove(this.overlayLayer);
-        this.doc.removeEventListener('mousedown', this.clickOutsideHandler, { capture: true });
+        this.doc.removeEventListener('pointerdown', this.clickOutsideHandler, { capture: true });
         this.doc.removeEventListener('scroll', this.scrollHandler, { capture: true });
         this.win.removeEventListener('resize', this.resizeHandler);
         if (this.win.visualViewport) {

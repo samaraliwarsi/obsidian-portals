@@ -7,7 +7,7 @@ export class SetQuickTabNumberModal extends PortalsModal {
     private plugin: PortalsPlugin;
     private space: SpaceConfig;
 
-    constructor(app: App, plugin: PortalsPlugin, space: SpaceConfig, private onClose?: () => void, doc?: Document) {
+    constructor(app: App, plugin: PortalsPlugin, space: SpaceConfig, private onCloseCallback?: () => void, doc?: Document) {
         super(app, {
             containerClass: 'portals-qtn-modal portals-modal',
             backdropClass: 'portals-qtn-backdrop',
@@ -22,7 +22,7 @@ export class SetQuickTabNumberModal extends PortalsModal {
     }
 
     protected beforeClose(): void {
-        this.onClose?.();
+        this.onCloseCallback?.();
     }
 
     buildUI(): void {

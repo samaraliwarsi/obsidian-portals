@@ -1,18 +1,6 @@
 /*================================ Quick Switch Modal=============================================*/
 /*BODY LEVEL*/
-.portals-qtn-backdrop {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: var(--background-modifier-cover);
-    z-index: calc(var(--layer-modal) - 5);
-}
-
-.portals-qtn-modal { /* Check utilities.css for phone size fix*/
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: var(--layer-modal);
+.portals-qtn-modal {
     background-color: var(--background-primary);
     backdrop-filter: blur(var(--ui-blur, 10px));
     --webkit-backdrop-filter: blur(var(--ui-blur, 10px));
@@ -20,7 +8,7 @@
     border-radius: var(--modal-radius);
     box-shadow: var(--shadow-l);
     padding: var(--size-4-4);
-    width: var(--dialog-width, 500);
+    width: var(--dialog-width, 500px);
     max-width: var(--dialog-max-width);
     max-height: var(--dialog-max-height);
     overflow-y: auto;

@@ -47,7 +47,7 @@ export class FrontmatterPopup extends PortalsModal {
     private pasteYamlBtn!: HTMLButtonElement;
     private clearYamlBtn!: HTMLButtonElement;
 
-    constructor(app: App, plugin: PortalsPlugin, view: PortalsView, files: TFile[], private onClose?: () => void, doc?: Document) {
+    constructor(app: App, plugin: PortalsPlugin, view: PortalsView, files: TFile[], private onCloseCallback?: () => void, doc?: Document) {
         super(app, {
             containerClass: 'portals-fm-modal bulk-fm-modal',
             backdropClass: 'portals-fm-backdrop',
@@ -69,7 +69,7 @@ export class FrontmatterPopup extends PortalsModal {
         this.view.hideTooltip(0);
         this.propertySearchPopover?.destroy();
         this.valueSearchPopover?.destroy();
-        this.onClose?.();
+        this.onCloseCallback?.();
     }
 
     private *iterateVaultFrontmatters(): Iterable<Record<string, unknown> | undefined> {

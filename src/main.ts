@@ -52,7 +52,7 @@ export default class PortalsPlugin extends Plugin {
     async onload() {
         bindLocalStorage(this.app);
         await this.loadSettings();
-        bindOverlayStack();
+        bindOverlayStack(this.app);
         updatePortalCommands(this);
         registerAllCommands(this);
         this.rebuildReminderDatesCache();

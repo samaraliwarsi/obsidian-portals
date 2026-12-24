@@ -5315,14 +5315,21 @@ input.portals-inline-rename:hover {
     cursor: grabbing;
 }
 
-/*==============NEW MODAL APPROACH-TEST=======================================*/
-.portals-modal-root {
-    position: fixed;
-    inset: 0;
+/* Native Obsidian Modal wrapper for Portals modals: let Obsidian own
+   centering, backdrop, and mobile native-sheet presentation. */
+.modal.portals-native-modal {
+    position: relative;
+    top: auto;
+    left: auto;
+    transform: none;
+    z-index: auto;
+}
+
+.modal.portals-native-modal .modal-content {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: var(--layer-modal, 50);
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
 }
 /*===============================SCROLL BARS PLUGIN WIDE=======================*/
 /* ----------Tab bar and Tabs ---------*/
@@ -8751,19 +8758,7 @@ button.portals-portal-list-delete {
 
 /*================================ ADD PORTAL MODAL =============================================*/
 
-.portals-adp-backdrop {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: var(--background-modifier-cover);
-    z-index: calc(var(--layer-modal) - 5);
-}
-
-.portals-adp-container {  /* Check utilities.css for phone size fix*/
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: var(--layer-modal);
+.portals-adp-container {
     background-color: var(--modal-background);
     backdrop-filter: blur(var(--ui-blur, 10px));
     --webkit-backdrop-filter: blur(var(--ui-blur, 10px));
@@ -8823,10 +8818,6 @@ button.portals-portal-list-delete {
     margin-bottom: 16px;
     font-size: 1em;
     transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.portals-adp-modal .portals-adp-backdrop {
-    background: var(--background-modifier-form-field-hover);
 }
 
 .portals-adp-modal .portals-adp-search-input:focus {
@@ -8893,19 +8884,7 @@ button.portals-portal-list-delete {
 
 
 /*================================ REMOVE PORTAL MODAL =============================================*/
-.portals-remP-backdrop {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: var(--background-modifier-cover);
-    z-index: calc(var(--layer-modal) - 5);
-}
-
-.portals-remP-container { /* Check utilities.css for phone size fix*/
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: var(--layer-modal);
+.portals-remP-container {
     background-color: var(--modal-background);
     backdrop-filter: blur(var(--ui-blur, 10px));
     --webkit-backdrop-filter: blur(var(--ui-blur, 10px));
@@ -8913,7 +8892,7 @@ button.portals-portal-list-delete {
     border-radius: var(--modal-radius);
     box-shadow: var(--shadow-l);
     padding: var(--size-4-4);
-    width: var(--dialog-width, 500);
+    width: var(--dialog-width, 500px);
     max-width: var(--dialog-max-width);
     min-height: 100px;
     max-height: 400px;
@@ -8958,19 +8937,7 @@ button.portals-portal-list-delete {
   box-shadow: var(--input-shadow);
 }
 /*================================ SIDE PORTAL MODAL =============================================*/
-.portals-sp-backdrop {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: var(--background-modifier-cover);
-    z-index: calc(var(--layer-modal) - 5);
-}
-
-.portals-sp-container { /* Check utilities.css for phone size fix*/
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: var(--layer-modal);
+.portals-sp-container {
     background-color: var(--modal-background);
     backdrop-filter: blur(var(--ui-blur, 10px));
     --webkit-backdrop-filter: blur(var(--ui-blur, 10px));
@@ -8978,7 +8945,7 @@ button.portals-portal-list-delete {
     border-radius: var(--modal-radius);
     box-shadow: var(--shadow-l);
     padding: var(--size-4-4);
-    width: var(--dialog-width, 500);
+    width: var(--dialog-width, 500px);
     max-width: var(--dialog-max-width);
     max-height: var(--dialog-max-height);
     overflow-y: auto;
@@ -9059,20 +9026,7 @@ button.portals-portal-list-delete {
 
 /*================================ RENAME MODAL =============================================*/
 
-.portals-rename-backdrop {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: var(--background-modifier-cover);
-    z-index: calc(var(--layer-modal) - 5);
-}
-
-
-.portals-rename-modal { /* Check utilities.css for phone size fix*/
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: var(--layer-modal);
+.portals-rename-modal {
     background-color: var(--modal-background);
     backdrop-filter: blur(var(--ui-blur, 10px));
     --webkit-backdrop-filter: blur(var(--ui-blur, 10px));
@@ -9080,7 +9034,7 @@ button.portals-portal-list-delete {
     border-radius: var(--modal-radius);
     box-shadow: var(--shadow-l);
     padding: var(--size-4-4);
-    width: var(--dialog-width, 500);
+    width: var(--dialog-width, 500px);
     max-width: var(--dialog-max-width);
     max-height: var(--dialog-max-height);
     overflow-y: auto;
@@ -9155,19 +9109,7 @@ input.portals-rename-input {
   pointer-events: auto;
 }
 
-.portals-cm-backdrop {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: var(--background-modifier-cover);
-    z-index: calc(var(--layer-modal) - 5);
-}
-
-.portals-cm-modal { /* Check utilities.css for phone size fix*/
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: var(--layer-modal);
+.portals-cm-modal {
     background-color: var(--modal-background);
     backdrop-filter: blur(var(--ui-blur, 10px));
     --webkit-backdrop-filter: blur(var(--ui-blur, 10px));
@@ -9175,7 +9117,7 @@ input.portals-rename-input {
     border-radius: var(--modal-radius);
     box-shadow: var(--shadow-l);
     padding: var(--size-4-4);
-    width: var(--dialog-width, 500);
+    width: var(--dialog-width, 500px);
     max-width: var(--dialog-max-width);
     max-height: var(--dialog-max-height);
     overflow-y: auto;
@@ -9353,19 +9295,7 @@ input.cm-opacity-slider {
 
 /*================================ Quick Switch Modal=============================================*/
 /*BODY LEVEL*/
-.portals-qtn-backdrop {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: var(--background-modifier-cover);
-    z-index: calc(var(--layer-modal) - 5);
-}
-
-.portals-qtn-modal { /* Check utilities.css for phone size fix*/
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: var(--layer-modal);
+.portals-qtn-modal {
     background-color: var(--background-primary);
     backdrop-filter: blur(var(--ui-blur, 10px));
     --webkit-backdrop-filter: blur(var(--ui-blur, 10px));
@@ -9373,7 +9303,7 @@ input.cm-opacity-slider {
     border-radius: var(--modal-radius);
     box-shadow: var(--shadow-l);
     padding: var(--size-4-4);
-    width: var(--dialog-width, 500);
+    width: var(--dialog-width, 500px);
     max-width: var(--dialog-max-width);
     max-height: var(--dialog-max-height);
     overflow-y: auto;
@@ -9618,19 +9548,7 @@ input.cm-opacity-slider {
 
 /*=============================BULK FRONTMATTER MODAL===========================================*/
 
-.portals-fm-backdrop {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: var(--background-modifier-cover);
-    z-index: calc(var(--layer-modal) - 5);
-}
-
-.portals-fm-modal {  /* Check utilities.css for phone size fix*/
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: var(--layer-modal);
+.portals-fm-modal {
     background-color: var(--modal-background);
     backdrop-filter: blur(var(--ui-blur, 10px));
     --webkit-backdrop-filter: blur(var(--ui-blur, 10px));
@@ -10008,19 +9926,7 @@ input.cm-opacity-slider {
 }
 
 
-.portals-confirm-backdrop {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: var(--background-modifier-cover);
-    z-index: calc(var(--layer-modal) - 5);
-}
-
-.portals-confirm-container { /* Check utilities.css for phone size fix*/
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: var(--layer-modal);
+.portals-confirm-container {
     background-color: var(--modal-background);
     backdrop-filter: blur(var(--ui-blur, 10px));
     --webkit-backdrop-filter: blur(var(--ui-blur, 10px));
@@ -10137,19 +10043,7 @@ input.cm-opacity-slider {
 }
 /* ============ Appearance Rules Modal ============ */
 
-.portals-ar-backdrop {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: var(--background-modifier-cover);
-    z-index: calc(var(--layer-modal) - 5);
-}
-
 .portals-ar-modal {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: var(--layer-modal);
     background-color: var(--modal-background);
     backdrop-filter: blur(var(--ui-blur, 10px));
     --webkit-backdrop-filter: blur(var(--ui-blur, 10px));

@@ -35,7 +35,7 @@ export class ColorPickerModal extends PortalsModal {
     private readonly defaultPalette: string[] = [...DEFAULT_PORTALS_PALETTE];
     private readonly paletteSlotCount: number = DEFAULT_PORTALS_PALETTE.length;
     
-    constructor(app: App, plugin: PortalsPlugin, targetElement: HTMLElement, onSave: (color: string) => void, private onClose?: () => void, currentColor?: string) {
+    constructor(app: App, plugin: PortalsPlugin, targetElement: HTMLElement, onSave: (color: string) => void, private onCloseCallback?: () => void, currentColor?: string) {
         super(app, {
             containerClass: 'portals-cm-modal bulk-color-modal',
             backdropClass: 'portals-cm-backdrop',
@@ -43,7 +43,7 @@ export class ColorPickerModal extends PortalsModal {
         });
         this.plugin = plugin;
         this.onSave = onSave;
-        this.onClose = onClose;
+        this.onCloseCallback = onCloseCallback;
         this.targetElement = targetElement;
         
         if (targetElement.classList.contains('file-item')) {
@@ -298,6 +298,6 @@ export class ColorPickerModal extends PortalsModal {
     protected beforeClose(): void {
         void this.savePalette();
         if (!this.committed) this.restorePreview();
-        this.onClose?.();
+        this.onCloseCallback?.();
     }
 }

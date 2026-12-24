@@ -17,8 +17,7 @@ export class IconPickerPopover {
     private destroyed = false;
     private resizeObserver!: ResizeObserver;
     private resizeHandler!: () => void;
-    private clickOutsideHandler!: (e: MouseEvent) => void;
-    private keyHandler!: (e: KeyboardEvent) => void;
+    private clickOutsideHandler!: (e: Event) => void;
     private scrollHandler!: (e: Event) => void;
 
     constructor(
@@ -277,7 +276,7 @@ export class IconPickerPopover {
         this.popover.addEventListener('click', stopEvent);
         this.popover.addEventListener('pointerdown', stopEvent);
 
-        this.clickOutsideHandler = (e: MouseEvent) => {
+        this.clickOutsideHandler = (e: Event) => {
             if (!this.popover.contains(e.target as Node) && !this.anchor.contains(e.target as Node)) {
                 this.destroy();
             }
@@ -286,14 +285,9 @@ export class IconPickerPopover {
         // 10ms delay prevents the CURRENT click from instantly closing the popover
         this.win.setTimeout(() => {
             if (!this.destroyed) {
-                this.doc.addEventListener('mousedown', this.clickOutsideHandler, { capture: true });
+                this.doc.addEventListener('pointerdown', this.clickOutsideHandler, { capture: true });
             }
         }, 10);
-
-        this.keyHandler = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') this.destroy();
-        };
-        this.doc.addEventListener('keydown', this.keyHandler);
 
         this.scrollHandler = (e: Event) => {
             if (!this.popover.contains(e.target as Node)) {
@@ -320,8 +314,7 @@ export class IconPickerPopover {
         this.destroyed = true;
         overlayStack.remove(this.overlayLayer);
         
-        this.doc.removeEventListener('mousedown', this.clickOutsideHandler, { capture: true });
-        this.doc.removeEventListener('keydown', this.keyHandler);
+        this.doc.removeEventListener('pointerdown', this.clickOutsideHandler, { capture: true });
         this.parent.removeEventListener('scroll', this.scrollHandler, { capture: true });
 
         this.win.removeEventListener('resize', this.resizeHandler);

@@ -565,12 +565,19 @@ input.portals-inline-rename:hover {
     cursor: grabbing;
 }
 
-/*==============NEW MODAL APPROACH-TEST=======================================*/
-.portals-modal-root {
-    position: fixed;
-    inset: 0;
+/* Native Obsidian Modal wrapper for Portals modals: let Obsidian own
+   centering, backdrop, and mobile native-sheet presentation. */
+.modal.portals-native-modal {
+    position: relative;
+    top: auto;
+    left: auto;
+    transform: none;
+    z-index: auto;
+}
+
+.modal.portals-native-modal .modal-content {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: var(--layer-modal, 50);
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
 }

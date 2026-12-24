@@ -1,18 +1,6 @@
 /*================================ ADD PORTAL MODAL =============================================*/
 
-.portals-adp-backdrop {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: var(--background-modifier-cover);
-    z-index: calc(var(--layer-modal) - 5);
-}
-
-.portals-adp-container {  /* Check utilities.css for phone size fix*/
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: var(--layer-modal);
+.portals-adp-container {
     background-color: var(--modal-background);
     backdrop-filter: blur(var(--ui-blur, 10px));
     --webkit-backdrop-filter: blur(var(--ui-blur, 10px));
@@ -72,10 +60,6 @@
     margin-bottom: 16px;
     font-size: 1em;
     transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.portals-adp-modal .portals-adp-backdrop {
-    background: var(--background-modifier-form-field-hover);
 }
 
 .portals-adp-modal .portals-adp-search-input:focus {

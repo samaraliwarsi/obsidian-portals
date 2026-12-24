@@ -1,18 +1,6 @@
 /*=============================BULK FRONTMATTER MODAL===========================================*/
 
-.portals-fm-backdrop {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: var(--background-modifier-cover);
-    z-index: calc(var(--layer-modal) - 5);
-}
-
-.portals-fm-modal {  /* Check utilities.css for phone size fix*/
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    z-index: var(--layer-modal);
+.portals-fm-modal {
     background-color: var(--modal-background);
     backdrop-filter: blur(var(--ui-blur, 10px));
     --webkit-backdrop-filter: blur(var(--ui-blur, 10px));
