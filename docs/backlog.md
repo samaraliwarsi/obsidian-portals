@@ -194,18 +194,23 @@ they are fixed and verified.
 
 ### Documentation, tests and tooling
 
-- [ ] **Docs counts and harness interface are stale.** README/architecture say
-  22 regression scenarios (the matrix has 26), testing.md says 5 harness
-  scenarios (there are 11), and render-harness.md documents older `setup/run`
-  signatures; the architecture source map also omits newer files.
-- [ ] **Harness install does not copy `styles.css`,** and `harness:prepare` can
-  leave the dev recorder in `src/pipeline/probe.ts` if a build step fails.
-  `check:probe` checks only marker strings, not the exact stub.
+- [x] ~~**Docs counts and harness interface are stale.**~~ Updated README and
+  architecture to 26 matrix scenarios, testing.md to 11 harness scenarios,
+  render-harness.md to the actual `setup?`/`run`/`cleanup?`/`expect` interface
+  and in-process runner, and the architecture source map with newer utils.
+- [x] ~~**Harness install does not copy `styles.css`, and prepare can leave the
+  recorder installed.**~~ `harness:install` copies the complete plugin
+  (`main.js`, `manifest.json`, `styles.css`); `harness:prepare` is now a Node
+  wrapper that always restores the stub in `finally`; `check:probe` compares the
+  probe file exactly against `dev/probe-stub.ts`.
 - [ ] **CSS dev workflow does not watch/update root `styles.css`.**
   `npm run dev` only runs `build:css` once before esbuild watch.
-- [ ] **Test gaps:** custom sortable gestures have no DOM tests; several pure
-  helpers are untested; tests are not typechecked; `*.mjs` scripts are globally
-  lint-ignored.
+- [x] ~~**Tests are not typechecked.**~~ Added `tsconfig.test.json` and
+  `npm run typecheck:tests`, included in `npm run verify`; test typing errors
+  were fixed.
+- [ ] **Remaining test gaps:** custom sortable gestures have no DOM tests and
+  `*.mjs` scripts are still globally lint-ignored; some pure helpers remain
+  untested.
 - [ ] **Unused dev dependencies / stale ignore entries** (`postcss`,
   `postcss-scss`, `jiti`, `tslib`; nonexistent `mainSidebarStyles.css` etc.).
 

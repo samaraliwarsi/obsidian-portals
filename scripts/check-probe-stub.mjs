@@ -1,16 +1,18 @@
-// Fails if the dev recorder was left in src/. Run in `npm run verify` and before
-// packaging a release.
+// Fails unless src/pipeline/probe.ts is byte-for-byte the committed stub.
+// Run in `npm run verify` and before packaging a release.
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync('src/pipeline/probe.ts', 'utf8');
-const markers = ['console.table(rows)', '__portalsRender = renderStats', 'class RenderStats'];
-const found = markers.filter(marker => source.includes(marker));
+const expected = readFileSync('dev/probe-stub.ts', 'utf8');
 
-if (found.length > 0) {
-    console.error('src/pipeline/probe.ts contains the dev recorder:');
-    for (const marker of found) console.error(`  - ${marker}`);
+if (source !== expected) {
+    console.error('src/pipeline/probe.ts is not the committed probe stub.');
+    const markers = ['console.table(rows)', '__portalsRender = renderStats', 'class RenderStats'];
+    for (const marker of markers) {
+        if (source.includes(marker)) console.error(`  - contains dev recorder marker: ${marker}`);
+    }
     console.error('Fix: npm run probe:off   (then rebuild)');
     process.exit(1);
 }
 
-console.log('probe stub is clean');
+console.log('probe stub matches dev/probe-stub.ts');

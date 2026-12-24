@@ -50,6 +50,7 @@ Files: `test/*.test.ts`. Stub: `test/stubs/obsidian.ts`. Builder: `test/build-te
 | none complete | none done | `isComplete` true on an untouched list |
 | quoted / variants | `> - [ ]`, `[/]`, `[-]` counted but not completed | callouts and in-progress/cancelled states being skipped or counted done |
 | mid-line markers | `text - [ ] x` is not a task | prose containing bracket patterns inflating the count |
+| fenced code | backtick/tilde fences, info strings, longer closing fences and unclosed fences | tasks inside code blocks inflating progress |
 
 ## fileItemFactory.test.ts — the tooltip word count
 
@@ -136,6 +137,7 @@ removes that file's old contribution before adding its current values.
 | value change | old value option disappears after one update | stale Clinic dropdown values |
 | shared array values | two files sharing a tag remain counted correctly after edits | under/over-counting shared values |
 | empty/removed file | emptying or deleting frontmatter removes all its values | ghost options after property removal or file delete |
+| null / objects / empty arrays | skipped instead of becoming `"null"` or `"[object Object]"`; no property key leak | phantom Clinic values and empty property keys |
 
 ## pathHelpers.test.ts — canonical root paths
 
@@ -149,6 +151,7 @@ migration for legacy `folder:///` keys. No Obsidian runtime needed.
 | `isProtectedPortalFolderPath` | root, portal folders, and ancestors of portal folders are protected; siblings are not | deleting/hiding a folder and stranding a portal |
 | legacy key normalization | collapses leading double slashes after the type prefix; canonical keys unchanged | repeated migration or corrupting normal keys |
 | section key migration | moves and merges `sectionOrders` and `sectionManualFolds`; second run is a no-op | losing saved root section order |
+| path validation | rejects separators, dot segments, control characters and empty names; final path must stay under the parent | rename/new-folder input escaping its folder |
 
 ## frontmatterEditHelpers.test.ts — safe frontmatter mutations
 
@@ -198,6 +201,57 @@ Pure path-collision handling for file/folder creation events.
 | collision suffix | `image.png` becomes `image 2.png` when base and 1 exist | overwriting an existing child |
 | extension-less names | `README` becomes `README 1` | suffixing after an absent extension |
 | vault root paths | root produces no leading slash and handles collisions | `/note.md` paths from empty/root folder inputs |
+
+## pathPreferences.test.ts — path-keyed settings on rename/delete
+
+Unified rename and delete migration for icons, colors, hidden items, tree order,
+preview exclusions, section keys and portal section preferences.
+
+| Test | Checks | Guards against |
+|---|---|---|
+| folder rename | every path-keyed record follows the folder; tag keys and sibling paths stay untouched; section keys rewrite both portal and parent paths | stale preferences and root-space section key loss |
+| child folder rename | nested portal section keys (`folder:Portal/Portal/Sub`) are parsed and rebuilt correctly | blind prefix replacement corrupting section keys |
+| file rename | exact path keys move; section keys are unaffected | directory-only migration forgetting files |
+| folder deletion | descendants and folder-scoped keys are removed; matching tag keys survive | stale preferences inherited by a later folder |
+| file deletion | exact path keys are removed | sibling-prefix entries being deleted |
+
+## settingsNormalization.test.ts — persisted and imported settings
+
+| Test | Checks | Guards against |
+|---|---|---|
+| deep clone / fill | missing nested defaults are cloned and added | shared default objects and missing new keys |
+| wrong types / enums | invalid keys, booleans, numbers, enums and tab IDs fall back to defaults; unknown keys are dropped | malformed JSON crashing render paths |
+| spaces / stacks / rules | invalid entries are filtered and defaults filled | stale `SpaceConfig` references and malformed rules |
+| legacy Clinic | old single-property shape becomes a `filters` entry | losing legacy Clinic configuration |
+| record filtering | invalid record values are dropped; valid entries survive | bad map entries leaking into UI state |
+
+## baseFilters.test.ts — Bases filter literals
+
+| Test | Checks | Guards against |
+|---|---|---|
+| expression escaping | quotes and backslashes are escaped inside `file.inFolder(...)` | broken Base files for paths with punctuation |
+| YAML scalar | single quotes are doubled in YAML single-quoted strings | apostrophes terminating the filter scalar |
+
+## bookmarkUrl.test.ts — safe bookmark links
+
+| Test | Checks | Guards against |
+|---|---|---|
+| allowed schemes | http, https, mailto and obsidian links normalize | blocking valid bookmarks |
+| unsafe schemes | javascript:, data:, file: and malformed links are rejected | opening unsafe payloads from bookmarks |
+
+## commandIds.test.ts — stable portal command IDs
+
+| Test | Checks | Guards against |
+|---|---|---|
+| colliding slugs | `A/B` and `A-B` get different IDs | portal commands overwriting each other |
+| stability / safety | same input yields the same safe ID | hotkey bindings and command registration churn |
+
+## tooltipCache.test.ts — bounded tooltip cache
+
+| Test | Checks | Guards against |
+|---|---|---|
+| eviction | oldest entries are dropped over the limit; re-setting refreshes recency | unbounded path-keyed growth |
+| forgetting | folder paths remove descendant entries | stale word counts after rename/delete |
 
 ## Reading a run
 

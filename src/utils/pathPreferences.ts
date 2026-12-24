@@ -9,7 +9,7 @@ export interface PathPreferenceSettings {
     previewExcludedFiles: Record<string, boolean>;
     sectionOrders: Record<string, string[]>;
     sectionManualFolds: Record<string, Record<string, boolean>>;
-    spaceSectionPrefs: Record<string, unknown>;
+    spaceSectionPrefs: Record<string, { criterion?: 'extension' | 'property'; propertyName?: string }>;
     sectionFoldDefaults: Record<string, boolean>;
 }
 

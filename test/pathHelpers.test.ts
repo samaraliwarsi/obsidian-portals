@@ -61,7 +61,10 @@ test('folder rename rewrites portal paths and folder-scoped keys without touchin
 });
 
 test('migrateLegacySectionKeys migrates and merges old root keys idempotently', () => {
-    const settings = {
+    const settings: {
+        sectionOrders: Record<string, string[]>;
+        sectionManualFolds: Record<string, Record<string, boolean>>;
+    } = {
         sectionOrders: {
             'folder:///': ['Homepage', 'none', '3diculous'],
             'folder://Portals': ['md', 'base'],

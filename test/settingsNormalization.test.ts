@@ -154,14 +154,14 @@ test('normalizeSettings normalizes spaces, stacks, rules and filters', () => {
         ],
     }, defaults());
     assert.equal(result.spaces.length, 2);
-    assert.deepEqual(result.spaces[0].groupTags, ['a']);
-    assert.equal(result.spaces[0].quickTabNumber, 3);
-    assert.equal(result.spaces[1].icon, 'tag');
-    assert.equal(result.spaces[1].color, 'transparent');
+    assert.deepEqual(result.spaces[0]!.groupTags, ['a']);
+    assert.equal(result.spaces[0]!.quickTabNumber, 3);
+    assert.equal(result.spaces[1]!.icon, 'tag');
+    assert.equal(result.spaces[1]!.color, 'transparent');
     assert.equal(result.portalStacks.length, 1);
-    assert.equal(result.portalStacks[0].color, 'transparent');
+    assert.equal(result.portalStacks[0]!.color, 'transparent');
     assert.equal(result.appearanceRules.length, 1);
-    assert.deepEqual(result.appearanceRules[0].fileValues, ['a']);
+    assert.deepEqual(result.appearanceRules[0]!.fileValues, ['a']);
 });
 
 test('normalizeSettings migrates the legacy single-filter clinic shape', () => {

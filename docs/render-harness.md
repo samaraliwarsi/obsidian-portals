@@ -15,7 +15,11 @@ decisions taken during implementation noted inline.
   result JSON but never asserted.
 - **Generated state is ignored:** `dev/harness/fixtures/vault/.obsidian/` holds the
   installed plugin and `data.json`; `npm run harness:install` writes them, git
-  ignores them.
+  ignores them. The install copies the complete built plugin (`main.js`,
+  `manifest.json`, `styles.css`), so the fixture renders with the same CSS and
+  layout behavior as an installed release. The scenarios assert structural
+  counts rather than pixels, but missing CSS would make DOM-dependent flows
+  (visibility, heights, scrolling, modal placement) unrepresentative.
 - **`RenderBus.idle()`** exists and is unit-tested; scenarios never use fixed sleeps.
 - **Recorder contract:** `getProbeHandle()` in `src/pipeline/probe.ts` returns null
   in the stub, the live stats in `dev/instrument.ts`. The harness needs
@@ -75,11 +79,12 @@ during a measurement.
 
 ```ts
 interface Scenario {
-    id: string;                                  // 'B1'
+    id: string;
     title: string;
-    setup(app: App, plugin: PortalsPlugin, view: PortalsView): Promise<void>;
-    run(app: App, plugin: PortalsPlugin, view: PortalsView): Promise<void>;
-    expect(report: SurfaceSummary[], events: RenderEvent[]): string[];   // failures
+    setup?(plugin: PortalsPlugin, view: PortalsView): Promise<void>;
+    run(plugin: PortalsPlugin, view: PortalsView): Promise<void>;
+    cleanup?(plugin: PortalsPlugin, view: PortalsView): Promise<void>;
+    expect(report: HarnessReport[], events: unknown[]): string[];   // failures
 }
 ```
 
@@ -92,15 +97,16 @@ clicks. `expect` returns human-readable failures; empty means pass.
 
 ```
 for each scenario:
-    copy fixtures -> temp vault
-    recorder.reset(); recorder.enable()
-    await scenario.setup()
-    await scenario.run()
+    await scenario.setup?.(plugin, view)
+    handle.reset(); handle.enable()
+    await scenario.run(plugin, view)
     await plugin.renderBus.idle()      // see Prerequisites
-    const { report, events } = recorder.snapshot()
-    failures = scenario.expect(report, events)
-    write <out>/<id>.json
-print PASS/FAIL and write summary.json
+    report = handle.report()
+    failures = scenario.expect(report, handle.snapshot())
+    finally: await scenario.cleanup?.(plugin, view); handle.disable(); renderBus.cancel(); idle()
+sort results by id
+write .portals-harness/results.json and window.__portalsHarnessResult
+report PASS/FAIL in a Notice
 ```
 
 ## Prerequisites
@@ -131,8 +137,10 @@ npm run harness:prepare   # recorder build → install into fixture → restore 
 ```
 
 Open `dev/harness/fixtures/vault`, set the flag, reload the plugin, run the command.
-`harness:prepare` restores the stub in the same command so the repo never sits
-with the recorder installed (see `probe-incident.md`).
+`harness:prepare` restores the committed stub in a `finally` step even if the
+build/install fails, so the repo never sits with the recorder installed (see
+`probe-incident.md`). `npm run check:probe` now compares the probe file exactly
+against `dev/probe-stub.ts`.
 
 ## External driver (option B)
 

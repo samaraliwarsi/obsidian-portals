@@ -107,7 +107,7 @@ The built `main.js` and `styles.css` will be in the root folder. Copy them into 
 ## For contributors
 
 - [Rendering architecture](docs/architecture.md) — how renders are triggered, contracts, invariants
-- [Regression matrix](docs/render-regression-matrix.md) — 22 scenarios with pass criteria
+- [Regression matrix](docs/render-regression-matrix.md) — 26 scenarios with pass criteria
 - [Settings matrix](docs/settings-render-matrix.md) — which setting reaches which surface
 
 ## 📝 License

@@ -16,9 +16,10 @@
     "lint:css": "stylelint 'src/styles/**/*.css'",
     "harness:install": "node scripts/harness-install.mjs",
     "check:probe": "node scripts/check-probe-stub.mjs",
-    "harness:prepare": "npm run probe:on && npm run build && npm run harness:install && npm run probe:off",
-    "verify": "npm run check:probe && npm run check:release && npm run build && npm test",
-    "check:release": "node scripts/check-release-metadata.mjs"
+    "harness:prepare": "node scripts/harness-prepare.mjs",
+    "verify": "npm run check:probe && npm run check:release && npm run build && npm run typecheck:tests && npm test",
+    "check:release": "node scripts/check-release-metadata.mjs",
+    "typecheck:tests": "tsc --noEmit -skipLibCheck -p tsconfig.test.json"
   },
   "keywords": [],
   "author": "samaraliwarsi",

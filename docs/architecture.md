@@ -208,6 +208,13 @@ src/
     frontmatterEditHelpers.ts   safe frontmatter mutation helpers
     menuHelpers.ts           native menu placement with overlay layer
     pathHelpers.ts           canonical vault paths and root-space section keys
+    pathPreferences.ts       path-keyed preference rename/cleanup
+    settingsNormalization.ts validate/deep-fill persisted settings
+    baseFilters.ts           Bases filter/YAML literal escaping
+    bookmarkUrl.ts           safe bookmark URL schemes
+    commandIds.ts            stable portal command IDs
+    tooltipCache.ts          bounded tooltip word-count cache
+    crossDocSortable.ts      cross-document drag/reorder gesture layer
     sortHelpers.ts  dateHelpers.ts  tagHelpers.ts  taskParser.ts  treeEventHelpers.ts  syncButton.ts
     tabNames.ts              tab label visibility rules
     settingsRelated/settingDefinitions.ts   all settings controls (declarative API)
@@ -281,7 +288,7 @@ the duration, and whether the row the reader was watching moved (`jumped`,
 
 | Document                            | Use                                   |
 | ----------------------------------- | ------------------------------------- |
-| `docs/render-regression-matrix.md`  | 22 behaviour scenarios, pass criteria |
+| `docs/render-regression-matrix.md`  | 26 behaviour scenarios, pass criteria |
 | `docs/render-harness.md`            | in-Obsidian scenario runner (11 implemented scenarios, S1–S11) |
 | `docs/unit-tests.md`                | what `npm test` covers, test by test |
 | `docs/testing.md`                   | the three test layers and when to use each |

@@ -7,7 +7,7 @@ none replaces another.
 |---|---|---|---|
 | Question | is this function correct? | did this action render the right surfaces? | does it feel right? |
 | Runs in | Node (`npm test`) | Obsidian, fixture vault | Obsidian, your vault |
-| Speed | ~0.2 s | ~5 s for 5 scenarios | minutes |
+| Speed | ~0.2 s | seconds for 11 scenarios | minutes |
 | Asserts on | return values | recorder counts (`view:tree`, `view:all`, jumps) | eyes, scroll, flicker |
 | Catches | logic regressions | render-scope regressions | gestures, layout, feel |
 | Misses | DOM, rendering, timing | clicks, hover, drag, visual jank | everything, unless someone runs it |

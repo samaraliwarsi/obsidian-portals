@@ -8,7 +8,7 @@ const vault = path.join(root, 'dev/harness/fixtures/vault');
 const dest = path.join(vault, '.obsidian/plugins/portals');
 
 await mkdir(dest, { recursive: true });
-for (const file of ['main.js', 'manifest.json']) {
+for (const file of ['main.js', 'manifest.json', 'styles.css']) {
     try {
         await cp(path.join(root, file), path.join(dest, file));
     } catch {
