@@ -18,7 +18,7 @@ export abstract class PortalsModal extends Modal {
     // One modal of ours at a time, except for explicitly nested ones.
     private static readonly openStack: PortalsModal[] = [];
 
-    private opened = false;
+    private _portalsOpen = false;
 
     protected constructor(app: App, private readonly options: PortalsModalOptions) {
         super(app);
@@ -28,16 +28,8 @@ export abstract class PortalsModal extends Modal {
         return this.contentEl;
     }
 
-    protected get doc(): Document {
-        return this.containerEl.doc;
-    }
-
-    protected get win(): Window {
-        return this.containerEl.win;
-    }
-
     public get isOpen(): boolean {
-        return this.opened;
+        return this._portalsOpen;
     }
 
     /** Close every open Portals modal, e.g. during plugin unload. */
@@ -47,7 +39,7 @@ export abstract class PortalsModal extends Modal {
                 modal.close();
             } catch (err) {
                 console.error('[Portals] failed to close modal during cleanup', err);
-                modal.opened = false;
+                modal._portalsOpen = false;
             }
         }
         PortalsModal.openStack.length = 0;
@@ -61,7 +53,7 @@ export abstract class PortalsModal extends Modal {
     }
 
     public override onOpen(): void {
-        this.opened = true;
+        this._portalsOpen = true;
         PortalsModal.openStack.push(this);
 
         const classes = ['portals-native-modal', ...this.options.containerClass.split(/\s+/).filter(Boolean)];
@@ -81,8 +73,8 @@ export abstract class PortalsModal extends Modal {
     }
 
     public override onClose(): void {
-        if (!this.opened) return;
-        this.opened = false;
+        if (!this._portalsOpen) return;
+        this._portalsOpen = false;
         const index = PortalsModal.openStack.indexOf(this);
         if (index !== -1) PortalsModal.openStack.splice(index, 1);
         try {

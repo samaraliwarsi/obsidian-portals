@@ -123,7 +123,7 @@ export class FrontmatterPopup extends PortalsModal {
         const savedSelection = new Set(this.view.selectedItems);
         this.plugin.renderBus.invalidate('tree:structure', { reason: 'frontmatter applied' });
         this.view.selectedItems = savedSelection;
-        this.win.setTimeout(() => this.view.reapplySelectionHighlights(), 50);
+        this.containerEl.win.setTimeout(() => this.view.reapplySelectionHighlights(), 50);
     }
 
     private buildUI(): void {
@@ -375,7 +375,7 @@ export class FrontmatterPopup extends PortalsModal {
         this.clearYamlBtn.addEventListener('click', () => {
             if (this.files.length === 0) return;
             void (async () => {
-                const confirmed = await ConfirmModal.confirm(this.app, `Remove all frontmatter from ${this.files.length} file(s)? This cannot be undone.`, this.doc);
+                const confirmed = await ConfirmModal.confirm(this.app, `Remove all frontmatter from ${this.files.length} file(s)? This cannot be undone.`, this.containerEl.doc);
                 if (!confirmed) return;
 
                 let cleared = 0;
@@ -593,7 +593,7 @@ export class FrontmatterPopup extends PortalsModal {
 
         if (changed) {
             this.invalidatePreservingSelection();
-            this.win.setTimeout(() => {
+            this.containerEl.win.setTimeout(() => {
                 if (this.container.isConnected) {
                     this.refreshPropertyList();
                     this.updateValueOptions();

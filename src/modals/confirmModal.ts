@@ -27,7 +27,7 @@ export class ConfirmModal extends PortalsModal {
 
         // Enter accepts the confirmation unless a button (e.g. Cancel) already has focus.
         this.scope.register([], 'Enter', (e: KeyboardEvent) => {
-            if (this.doc.activeElement instanceof HTMLButtonElement) return;
+            if (this.containerEl.doc.activeElement instanceof HTMLButtonElement) return;
             e.preventDefault();
             this.settle(true);
             return false;

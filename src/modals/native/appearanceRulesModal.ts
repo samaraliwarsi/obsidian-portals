@@ -95,7 +95,7 @@ export class AppearanceRulesModal extends PortalsModal {
                     const confirmed = await ConfirmModal.confirm(
                         this.app,
                         'Are you sure you want to delete all rules? This cannot be undone.',
-                        this.doc
+                        this.containerEl.doc
                     );
                     if (!confirmed) return;
 
