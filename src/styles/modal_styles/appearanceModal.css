@@ -73,6 +73,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    min-width: 0;
+    overflow: hidden;
     padding: 2px 8px;
     border-bottom: 1px solid var(--background-modifier-border);
     background: var(--background-primary);
@@ -83,6 +85,20 @@
     display: flex;
     gap: 4px;
     justify-content: center;
+    min-width: 0;
+}
+
+/* Long property/value labels stay on one line and scroll inside the row
+   instead of painting the button past the row's background. */
+.portals-ar-modal .portals-rule-row > .portals-ar-rule-row-div:first-child {
+    flex: 1 1 auto;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.portals-ar-modal .portals-rule-row > .portals-ar-rule-row-div:last-child {
+    flex: 0 0 auto;
 }
 
 /* Add rule, Prop and Value buttons */
