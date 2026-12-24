@@ -50,9 +50,6 @@ they are fixed and verified.
 - [x] ~~**`trashFile()` results are ignored.**~~ Delete helpers now check the
   resolved boolean, skip failed/cancelled removals, and count only items that
   were actually trashed.
-- [ ] **Bookmark URL opening lacks scheme/`noopener` handling.** Bookmarks open
-  arbitrary URLs from vault data and can fall back to the public delete API
-  with internally sourced items.
 
 ### Rendering and lifecycle
 
@@ -129,9 +126,13 @@ they are fixed and verified.
   Fixed: `PortalsView.showTooltip` now creates/reuses the tooltip in the target
   element's document, so side-panel targets get a tooltip in their own
   Native-interface document.
-- [ ] **Overlay stack binds sidebar documents lazily.** Windows are bound at
-  load for `activeWindow`/`activeDocument`, and on first `push` for other
-  documents; Escape ordering in a sidebar document can lose to Obsidian's keymap.
+- [ ] **Overlay stack lazily binds non-main documents for modals/popovers.**
+  Side-portal panel content itself needs no Escape handling. The concern is only
+  for a `PortalsModal`, native menu layer, or popover opened from a document
+  other than the main one (for example a Native-interface side panel or a
+  Settings window): that window is bound on first `overlayStack.push`, which may
+  land after Obsidian's keymap listener. Verify Escape ordering there only; bind
+  earlier if it is reproducible.
 - [x] ~~**Modal persistence failures are unhandled.**~~ Appearance-rules
   clear/save, palette saves in the modal/popover, reminder removal and
   reorder-modal saves now catch failures and report them; "Save Rules"
@@ -209,11 +210,17 @@ they are fixed and verified.
 - [x] ~~**Tests are not typechecked.**~~ Added `tsconfig.test.json` and
   `npm run typecheck:tests`, included in `npm run verify`; test typing errors
   were fixed.
-- [ ] **Remaining test gaps:** custom sortable gestures have no DOM tests and
-  `*.mjs` scripts are still globally lint-ignored; some pure helpers remain
-  untested.
-- [ ] **Unused dev dependencies / stale ignore entries** (`postcss`,
-  `postcss-scss`, `jiti`, `tslib`; nonexistent `mainSidebarStyles.css` etc.).
+- [ ] **Remaining test gaps:** custom sortable gestures have no DOM tests;
+  some pure helpers remain untested.
+- [x] ~~**Unused dev dependencies / stale ignore entries**~~ Removed unused
+  `postcss`, `postcss-scss`, `jiti`, `tslib`; removed nonexistent
+  `mainSidebarStyles.css` entries from `.gitignore`/`.stylelintignore`; removed
+  the global `*.mjs` ESLint ignore so helper scripts are linted again.
+- [ ] **Dependency updates (separate last pass).** `npm outdated` currently
+  reports majors for `@eslint/js` 10, `eslint` 10, `globals` 17,
+  `@types/node` 26 and `typescript` 7, plus minor updates for
+  `typescript-eslint` 8.77. Keep these separate from the release cleanup and
+  verify the build/toolchain after upgrading.
 
 ### Drag follow-ups (optional polish)
 

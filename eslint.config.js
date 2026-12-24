@@ -46,6 +46,6 @@ export default [
 
   // Ignored files
   {
-    ignores: ['main.js', '*.config.js', '*.mjs', 'node_modules/', '.git/', 'test/.build/', 'dev/harness/fixtures/'],
+    ignores: ['main.js', '*.config.js', 'node_modules/', '.git/', 'test/.build/', 'dev/harness/fixtures/'],
   },
 ];

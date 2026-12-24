@@ -4,5 +4,4 @@ node_modules/
 *.ts
 *.json
 *.md
-src/styles/mainSidebarStyles.css
 src/build-css/styles.css

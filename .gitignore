@@ -24,9 +24,6 @@ data.json
 # exclude temp build process file for css
 src/build-css
 
-# exclude pre-refactor css file 
-src/styles/mainSidebarStyles.css
-
 # exclude dsh-code-index
 .dsh-code-index
 # test bundles
