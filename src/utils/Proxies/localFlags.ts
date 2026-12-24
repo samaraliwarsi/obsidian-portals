@@ -1,6 +1,6 @@
 export interface LocalStorageHost {
     loadLocalStorage(key: string): unknown;
-    saveLocalStorage(key: string, data: unknown | null): void;
+    saveLocalStorage(key: string, data: unknown): void;
 }
 
 let storageHost: LocalStorageHost | null = null;

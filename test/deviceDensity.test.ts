@@ -7,7 +7,7 @@ test('device overrides read, write and clear via Obsidian localStorage API', () 
     const store = new Map<string, unknown>();
     bindLocalStorage({
         loadLocalStorage: (key: string) => store.has(key) ? store.get(key) : null,
-        saveLocalStorage: (key: string, data: unknown | null) => {
+        saveLocalStorage: (key: string, data: unknown) => {
             if (data === null) store.delete(key);
             else store.set(key, data);
         },
