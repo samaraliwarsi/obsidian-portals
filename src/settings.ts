@@ -6,6 +6,7 @@ import { DEFAULT_PORTALS_PALETTE } from './modals/colorModal';
 import { buildSettingDefinitions } from './utils/settingsRelated/settingDefinitions';
 import { journalState } from './renderers/journalView';
 import type { RenderIntent } from './pipeline/renderBus';
+import { normalizeSettings as normalizeSettingsWithDefaults } from './utils/settingsNormalization';
 
 // Settings whose change is contained to one surface. Anything not listed falls
 // back to a full rebuild, so the safe default stays safe.
@@ -234,6 +235,11 @@ export const DEFAULT_SETTINGS: SpacesSettings = {
     appearanceRules: [],
     showTaskProgress: 'off',
 };
+
+
+export function normalizeSettings(raw: unknown): SpacesSettings {
+    return normalizeSettingsWithDefaults(raw, DEFAULT_SETTINGS);
+}
 
 export class SpacesSettingTab extends PluginSettingTab {
     plugin: PortalsPlugin;

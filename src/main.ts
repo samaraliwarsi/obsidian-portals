@@ -1,6 +1,6 @@
 import { Plugin, TFolder, TFile, Notice, normalizePath, App, WorkspaceLeaf } from 'obsidian';
 import { PortalsView, VIEW_TYPE_PORTALS } from './view';
-import { SpacesSettings, DEFAULT_SETTINGS, SpacesSettingTab } from './settings';
+import { SpacesSettings, DEFAULT_SETTINGS, SpacesSettingTab, normalizeSettings } from './settings';
 import { FrontmatterClinicRenderer } from './renderers/frontmatterClinic';
 import { getFrontmatterTags } from './utils/tagHelpers';
 import { registerAllCommands, updatePortalCommands } from './utils/commands';
@@ -54,22 +54,6 @@ export default class PortalsPlugin extends Plugin {
         updatePortalCommands(this);
         registerAllCommands(this);
         this.rebuildReminderDatesCache();
-
-        // migrate old clinicState to new multi-filter format
-        const oldClinic = this.settings.clinicState as unknown as Record<string, unknown>;
-        if (oldClinic && !oldClinic.filters) {
-            const oldProp = oldClinic.selectedProperty as string;
-            const oldVal = oldClinic.selectedValue as string;
-            this.settings.clinicState = {
-                filters: oldProp ? [{ property: oldProp, value: oldVal || '' }] : [],
-                clinicSortBy: (oldClinic.clinicSortBy as 'name' | 'created' | 'modified') || 'name',
-                clinicSortorder: (oldClinic.clinicSortorder as 'asc' | 'desc') || 'asc',
-                savedViews: {},
-                groupBy: '',
-                controlsOpen: true,
-                groupStates: {}
-            };
-        }
 
         const internalPlugins = (this.app as AppWithInternalPlugins).internalPlugins as InternalPluginsWithBookmarks;
         const bookmarksPlugin = internalPlugins?.getPluginById('bookmarks');
@@ -592,8 +576,8 @@ export default class PortalsPlugin extends Plugin {
     }
 
     async loadSettings() {
-        const data = (await this.loadData()) as Record<string, unknown> | null;
-        this.settings = Object.assign({}, DEFAULT_SETTINGS, data ?? {});
+        const data = await this.loadData();
+        this.settings = normalizeSettings(data);
 
         // Fix root-space section keys written by the old path join
         // (folder:/// -> folder:/, folder://Portals -> folder:/Portals).

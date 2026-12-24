@@ -20,6 +20,7 @@ const entries = [
     'test/frontmatterEditHelpers.test.ts',
     'test/pathHelpers.test.ts',
     'test/pathPreferences.test.ts',
+    'test/settingsNormalization.test.ts',
     'test/frontmatterCacheHelpers.test.ts',
     'test/colorParsing.test.ts',
 ];

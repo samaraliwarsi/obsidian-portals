@@ -157,11 +157,13 @@ they are fixed and verified.
 
 ### Utilities and smaller issues
 
-- [ ] **Unvalidated settings import.** `importSettings` shallow-merges arbitrary
-  JSON into `DEFAULT_SETTINGS` and does not rebuild the open settings UI; bad
-  types can crash render paths, and captured `SpaceConfig` references go stale
-  after import. `loadSettings` also shallow-merges, leaving nested defaults
-  aliased or older nested shapes missing new keys.
+- [x] ~~**Unvalidated settings import / shallow merge.**~~
+  Fixed: `normalizeSettings` now validates/coerces every setting (deep-cloning
+  defaults, filtering invalid record entries, normalizing spaces/stacks/rules,
+  migrating the legacy Clinic shape, validating enum/tab IDs), and is used by
+  both `loadSettings` and import. Import saves transactionally, rolls back on
+  failure, and rebuilds the open settings UI; tests cover the normalization
+  cases.
 - [ ] **Generated `.base` file breaks on quotes/apostrophes in folder paths.**
   The `file.inFolder("...")` expression is interpolated without escaping.
 - [ ] **Dynamic portal command IDs can collide.** Slugging `[^a-zA-Z0-9]` to `-`

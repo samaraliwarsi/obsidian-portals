@@ -1,7 +1,7 @@
 import { Notice, Platform, TFolder, ToggleComponent, setIcon, type Setting, type SettingDefinitionItem, type SettingGroupItem } from "obsidian";
 import { clearDeviceOverride, readDeviceOverride, writeDeviceOverride, type DeviceDensityKey } from "../deviceDensity";
 import { countSectionFoldPreferences } from "../sectionsRenderer";
-import { DEFAULT_SETTINGS, type SpacesSettings, type SpacesSettingTab } from "../../settings";
+import { normalizeSettings, type SpacesSettingTab } from "../../settings";
 import { IconPickerModal } from "../../modals/native/iconPicker";
 import { AddPortalModal } from "../../modals/addPortalModal";
 import { SpaceConfig } from "../../types";
@@ -1344,9 +1344,26 @@ function importSettings(tab: SpacesSettingTab): void {
             if (!file) return;
             try {
                 const text = await file.text();
-                const imported = JSON.parse(text) as Partial<SpacesSettings>;
-                plugin.settings = Object.assign({}, DEFAULT_SETTINGS, imported);
+                const parsed: unknown = JSON.parse(text);
+                if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+                    new Notice('Invalid settings file');
+                    return;
+                }
+                const previous = plugin.settings;
+                plugin.settings = normalizeSettings(parsed);
+                try {
+                    await plugin.saveData(plugin.settings);
+                } catch (err) {
+                    plugin.settings = previous;
+                    const message = err instanceof Error ? err.message : String(err);
+                    new Notice(`Failed to save imported settings: ${message}`);
+                    return;
+                }
                 await plugin.saveSettings();
+                tab.update();
+                tab.activeTabsRefresher?.();
+                tab.pinnedAppearanceRefresher?.();
+                tab.summaryColourToggleRefresher?.();
                 new Notice('Settings imported successfully');
             } catch {
                 new Notice('Invalid settings file');
