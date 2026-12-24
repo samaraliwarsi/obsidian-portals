@@ -252,9 +252,15 @@ export function normalizeSettings<T extends object>(raw: unknown, defaults: T): 
                     ? [...new Set(stringArray(value, []).filter(id => SIDE_TAB_IDS.has(id)))]
                     : cloneValue(defaultsRecord[key] as never);
                 break;
-            case 'activeSplitTab':
-            case 'alternateActiveTab': {
+            case 'activeSplitTab': {
                 const tab = typeof value === 'string' && SIDE_TAB_IDS.has(value) ? value : defaultsRecord[key] as never;
+                normalized = tab;
+                break;
+            }
+            case 'alternateActiveTab': {
+                const tab = typeof value === 'string' && (value === '' || SIDE_TAB_IDS.has(value))
+                    ? value
+                    : defaultsRecord[key] as never;
                 normalized = tab;
                 break;
             }

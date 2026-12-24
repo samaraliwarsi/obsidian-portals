@@ -219,8 +219,8 @@ export const DEFAULT_SETTINGS: SpacesSettings = {
     iconFavorites: [] as {name: string; library: 'phosphor' | 'lucide' | 'emoji' }[],
     enableAutoBackup: false,
     backupFolderPath: '',
-    alternateSideTabs: ['recent'],
-    alternateActiveTab: 'recent',
+    alternateSideTabs: [],
+    alternateActiveTab: '',
     registerPortalsInCmdPalette: true,
     reminderProperty: 'remind_at',
     previousReminderProperty: '',
@@ -342,13 +342,18 @@ export class SpacesSettingTab extends PluginSettingTab {
         }
 
         const intent = SETTING_INTENT[key] ?? 'all';
+        const isTextSetting = key === 'journalFolderPath'
+            || key === 'tagNotesFolderPath'
+            || key === 'backupFolderPath'
+            || key === 'reminderProperty'
+            || key === 'sectionPropertyName';
 
         if (key === 'pinVaultRoot') {
             await this.plugin.saveData(this.plugin.settings);
             this.containerEl.win.setTimeout(() => {
                 this.plugin.renderBus.invalidate(intent, { reason: `setting:${key}` });
             }, 100);
-        } else if (typeof value === 'string') {
+        } else if (isTextSetting && typeof value === 'string') {
             await this.plugin.saveData(this.plugin.settings);
             const previous = this.textSettingTimers.get(key);
             if (previous !== undefined) this.containerEl.win.clearTimeout(previous);

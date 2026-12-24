@@ -27,3 +27,10 @@ test('other shapes are ignored', () => {
 test('empty array yields empty', () => {
     assert.deepEqual(getFrontmatterTags({ frontmatter: { tags: [] } }), []);
 });
+
+test('strips leading #, splits comma/space strings, and reads legacy tag key', () => {
+    assert.deepEqual(
+        getFrontmatterTags({ frontmatter: { tags: ['#work', 'home/sub'], tag: '#legacy, extra' } }),
+        ['work', 'home/sub', 'legacy', 'extra'],
+    );
+});

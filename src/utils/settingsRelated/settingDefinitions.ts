@@ -75,7 +75,7 @@ function buildExplorerPage(tab: SpacesSettingTab): SettingDefinitionItem[] {
             control: {
                 type: 'dropdown',
                 key: 'filePaneColorStyle',
-                defaultValue: 'gradient',
+                defaultValue: 'none',
                 options: {
                     'gradient': 'Gradient',
                     'solid': 'Solid',
@@ -189,7 +189,7 @@ function buildPortalTabsPage(tab: SpacesSettingTab): SettingDefinitionItem[] {
                 },
                 {
                     name: 'Show quick tab badge',
-                    desc: 'Shows a badge to denote asssigned tab number for quick switching using command or hotkeys.',
+                    desc: 'Shows a badge to denote assigned tab number for quick switching using command or hotkeys.',
                     control: { type: 'toggle', key: 'showQuickTabNumbersOnTabs' }
                 },
                 {
@@ -488,6 +488,9 @@ function buildSidePortalPage(tab: SpacesSettingTab): SettingDefinitionItem[] {
                             value: tab.plugin.settings.reminderProperty || 'remind_at',
                             cls: 'portals-settings-inline-input'
                         });
+                        textInput.addEventListener('change', () => {
+                            void tab.setControlValue('reminderProperty', textInput.value.trim() || 'remind_at');
+                        });
 
                         const migrateBtn = constrolEl.createEl('button', { text: 'Migrate', cls: 'mod-warning' });
                         
@@ -547,7 +550,7 @@ function buildSidePortalPage(tab: SpacesSettingTab): SettingDefinitionItem[] {
                     control: { 
                         type: 'dropdown',
                         key: 'reminderStartupNotification',
-                        defaultValue: 'notice',
+                        defaultValue: 'none',
                         options: {
                             'notice': 'Obsidian notice',
                             'modal': 'Actionable popup',
@@ -767,7 +770,7 @@ function buildUtilitiesSection(_tab: SpacesSettingTab): SettingGroupItem[] {
             render: (setting) => {
                 setting.controlEl.empty();
                 const btn = setting.controlEl.createEl('button', { text: 'Open guide' });
-                btn.addEventListener('click', () => btn.win.open(getGuideUrl(), '_blank'));
+                btn.addEventListener('click', () => btn.win.open(getGuideUrl(), '_blank', 'noopener,noreferrer'));
             }
         },
         {
@@ -776,7 +779,7 @@ function buildUtilitiesSection(_tab: SpacesSettingTab): SettingGroupItem[] {
             render: (setting) => {
                 setting.controlEl.empty();
                 const btn = setting.controlEl.createEl('button', { text: 'Release notes' });
-                btn.addEventListener('click', () => btn.win.open(getReleaseNotesUrl(), '_blank'));
+                btn.addEventListener('click', () => btn.win.open(getReleaseNotesUrl(), '_blank', 'noopener,noreferrer'));
             }
         }
     ];
@@ -1264,8 +1267,8 @@ function renderAutoBackupRow(setting: Setting, tab: SpacesSettingTab): void {
     setting.addToggle(toggle => toggle
         .setValue(plugin.settings.enableAutoBackup)
         .onChange(async (value) => {
-            plugin.settings.enableAutoBackup = value;
-            await plugin.saveSettings();
+            await tab.setControlValue('enableAutoBackup', value);
+            tab.update();
         }));
     setting.addButton(btn => makeSyncButton(btn));
 }

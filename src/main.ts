@@ -552,6 +552,7 @@ export default class PortalsPlugin extends Plugin {
         unbindOverlayStack();
         this.renderBus.cancel();
         FrontmatterClinicRenderer.resetCache();
+        FileItemFactory.clearTooltipCache();
 
         if (this.reminderRefreshTimer) {
             this.app.workspace.containerEl.win.clearTimeout(this.reminderRefreshTimer);
@@ -1075,7 +1076,8 @@ export default class PortalsPlugin extends Plugin {
     }
 
     private getTags(): Record<string, number> {
-        return (this.app.metadataCache as unknown as { getTags(): Record<string, number> }).getTags();
+        const cache = this.app.metadataCache as unknown as { getTags?: () => Record<string, number> };
+        return cache.getTags?.() ?? {};
     }
 
     private getSectionKeyForFile(file: TFile): string | null {
@@ -1358,7 +1360,7 @@ export default class PortalsPlugin extends Plugin {
     async cleanupDeadHiddenItems(): Promise<number> {
         const hidden = this.settings.hiddenItems;
         let removed = 0;
-        const tagsMap = (this.app.metadataCache as unknown as { getTags(): Record< string, number> }).getTags();
+        const tagsMap = this.getTags();
         const existingTags = new Set(Object.keys(tagsMap).map(t => t.slice(1)));
         
         for (const key of Object.keys(hidden)) {
@@ -1510,9 +1512,9 @@ export default class PortalsPlugin extends Plugin {
                 await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
                     if (fm[newProp] === undefined) {
                         fm[newProp] = oldValue;
-                        count++
+                        delete fm[oldProp];
+                        count++;
                     }
-                    delete fm[oldProp];
                 });
             }
         }

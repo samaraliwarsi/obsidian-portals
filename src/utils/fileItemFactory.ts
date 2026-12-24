@@ -36,6 +36,11 @@ export class FileItemFactory {
         FileItemFactory.tooltipCache.forget(path, isFolder);
     }
 
+    /** Clear all cached tooltip word counts on plugin unload. */
+    public static clearTooltipCache(): void {
+        FileItemFactory.tooltipCache.clear();
+    }
+
     public static applyFileInfoBarTags( infoBar: HTMLElement, file: TFile, app: App): void {
         infoBar.empty();
         const cache = app.metadataCache.getFileCache(file);

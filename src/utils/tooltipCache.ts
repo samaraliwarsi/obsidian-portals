@@ -37,4 +37,8 @@ export class TooltipCache {
             if (key === path || key.startsWith(path + '/')) this.cache.delete(key);
         }
     }
+
+    clear(): void {
+        this.cache.clear();
+    }
 }
