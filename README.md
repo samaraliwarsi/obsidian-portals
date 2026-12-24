@@ -23,7 +23,7 @@ Portals enhances your Obsidian file navigation by letting you pin any folder or 
 - **Auto collapse folders** - Automatically fold and unfold folders or tag summaries that are in use.
 - **Appearance Rules** - Color and assign icons to files based on frontmatter or file properties (such as Extension) using priority-based rules.
 - **File preview** – Show content snippets below filenames; toggle per file or globally. This can include tags and tasks.
-- **Sections** – Organise folders or tags into collapsible section breaks (by property or extension).
+- **Sections** – Organise folders or tags into foldable, reorderable sections by property or extension; use `Portals: Fold or expand all sections` to fold/unfold a portal at once.
 - **Dynamic commands** – Every portal tab (folder or tag) is registered as its own command in the command palette for quick switching without leaving the keyboard.
 - **Auto backups** – Automatically save `data.json` on Obsidian reload.
 - **Six visual styles** + compact tree view + bold folder names.
@@ -42,8 +42,8 @@ Portals enhances your Obsidian file navigation by letting you pin any folder or 
 	- **Properties** - a full database view with multi-property filtering, saved views, grouped lists and much more for property based querying. 
 	- **Trash** - A trash explorer for notes and folders based on Obsidian's `.trash` folder at vault root. 
 	- **Reminders** - A side portal view for tracking due dates on notes.
-- **Drag & drop** reordering for portal tabs and stacks (desktop).
-- **Mobile friendly** – Responsive design that works on small screens. Tested on Android (more platforms coming).
+- **Drag & drop** – Reorder portal tabs, stacks and side-portal tabs with the mouse or long-press drag on touch; drop files from your OS file manager into folder portals (desktop).
+- **Mobile friendly** – Responsive design with touch drag/reorder that works on small screens. Tested on Android (more platforms coming).
 - **Export/Import settings** – Backup your tab configuration or transfer it to another vault using json files from `Settings`.
 
 > For a full featured guide, checkout [Portals guide](https://github.com/samaraliwarsi/obsidian-portals/blob/main/Portals_Guide.md)
@@ -79,7 +79,7 @@ Portals enhances your Obsidian file navigation by letting you pin any folder or 
 - First installation - use Ribbon menu or command palette to open **Portals** view.
 - Add portal tabs using settings or command palette. 
 - Add existing portals to stacks using `Right-click` context menu on tabs.
-- Drag tabs left/right to reorder.
+- Drag tabs left/right to reorder (long-press on touch devices).
 - Add **Side Portals** using settings, command palette.
 - **Side Portal** can be turned off for mobile devices.
 - Customise tags, stacks and folders. 

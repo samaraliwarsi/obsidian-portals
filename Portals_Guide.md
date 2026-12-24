@@ -1,6 +1,8 @@
 # PORTALS PLUGIN USER GUIDE
 
-Welcome to **Portals** – an Obsidian plugin to enhance user file navigation. This plugin enables users to pin any folder or tag as a customisable tab, a Portal into user selected folder/ tag trees. This guide covers every feature, from obvious buttons to hidden shortcuts. The guide is updated to **Version 1.6.0**
+Welcome to **Portals** – an Obsidian plugin to enhance user file navigation. This plugin enables users to pin any folder or tag as a customisable tab, a Portal into user selected folder/ tag trees. This guide covers every feature, from obvious buttons to hidden shortcuts. The guide is updated to **Version 1.7.0**
+
+Portals requires **Obsidian 1.16.2 or later**.
 
 ---
 ## INSTALLATION
@@ -30,7 +32,7 @@ Welcome to **Portals** – an Obsidian plugin to enhance user file navigation. T
 >After setting up plugin preferences, please create a backup. The plugin is in active development and will go through several changes over time, it's advisable to keep a data backup. Users can do this three ways:
 > 	- Copy the `data.json` file at `.obsidian/plugins/portals/` and save it at a secure location. 
 > 	- Open `Settings → Portals`, switch to the **Maintenance tab**, scroll to **Backup & restore**, and click `Export`, then save the file at a secure location. 
-> 	- Or turn on auto backups, new feature, refer to auto-backup section of this guide to understand how it works. 
+> 	- Or turn on auto backups; refer to the auto-backup section of this guide to understand how it works. 
 
 >To enable full context menus with icons, turn off `Native menus` setting in Obsidian, found inside `Settings - Appearance`.
 
@@ -179,17 +181,18 @@ On desktops, when hovering a folder or tag, a tooltip can show number of items i
 ### Sections
 Organise folders or tags into collapsible section breaks.  
 - Enable sections via `Settings → Portals` → **Explorer** page → `Enable sections`, or using command palette `Portals: Toggle sections in explorer`.
-- Use the new **Sections** floating button (appears near the sort button, if sections are enabled) to define section rules:
-    - **Properties** – group by a frontmatter property. In this option, use `Right‑click` to search available properties.
+- Use the **Sections** floating button (appears near the sort button when sections are enabled) to define section rules:
+    - **Properties** – group by a frontmatter property. Use `Right‑click` on the property button to search properties already present in the vault's notes.
     - **Extensions** – group by file extensions.
-    - Create new properties to use for grouping with **Sections**.
+- Section headers appear only when files fall into at least two groups; a folder/tag with a single group keeps its normal flat list.
+- Click a section's fold caret or label to fold/unfold that section; the individual fold is remembered. The **Fold or expand all sections** command toggles the portal-wide default, while manual folds still win. **Clear section fold preferences** in Maintenance clears the manual folds so the command/default takes over again.
 - Each section respects the current sort order. Use hover icons on section headers to reposition sections up or down.
 - Sections can display different information on each portal space, with different properties, different orders based on user choices.
 
 ---
 ## SIDE PORTALS
 
-A collapsible, resizable panel at the bottom of Portals. To enable it, go to `Settings → Portals`, switch to **Side Portal** page and turn it on. In order to display the side portal, one of its views must be selected. Side portals can be reordered using drag and reorder. 
+A collapsible, resizable panel at the bottom of Portals. To enable it, go to `Settings → Portals`, switch to **Side Portal** page and turn it on. In order to display the side portal, one of its views must be selected. Side portals can be reordered by dragging (hold for a moment on touch devices). 
 
 **On Right**
 Side Portals can also be opened on the right side panel of Obsidian. The side portal modal has toggle options for it. Each side portal can be opened on the left or right side (not both at once).
@@ -250,7 +253,7 @@ Users can choose if they want to see the context note file inside a folder or a 
 #### Show closest context note
 
 **For Folders**
-When the `Show closest context note` is enabled the context note side portal will show the context note of the parent folder of the active file. If no context note exists in the parent folder, it will look one level upwards, walking up all till the portal space or root. If none exist, it will fallback to showing the portal tab's context note. 
+The `Show closest context note` setting has three options: **Off**, **On, show status**, and **On, no status**. When enabled, the context note side portal shows the context note of the parent folder of the active file. If no context note exists in the parent folder, it looks one level upwards, walking up to the portal space or root. If none exist, it falls back to the portal tab's own context note. With the status option on, the panel shows `Following ➜ <note>` or `Fallback ➜ <note>` so you can see which note is being displayed.
 
 **For Tags**
 Tag portals and hierarchy is different from folders. Tags don't have a defined *Main* (a folder's main is clear using hierarchical tree), example a file can have `Writing` tag, a `Fiction` tag and a `Writing/in-progress` tag. It can be opened in a space of `Writing` as well as `Fiction` and both portal spaces can open the other tag as a `Group tag`. For this reason, defining a main for tags is tricky and depends on user configuration. For this reason, the `Show closest context note` setting for tags is implemented differently. A file open will show its nearest relative context note within the bounds of the active portal tab. When the active tab changes, and even if the file open is the same, it'll fall back to the context note of the active portal tab. Active portal tab in tag spaces is used as the hook to set context. This is a W.I.P feature which will evolve with user feedback. 
@@ -344,7 +347,7 @@ A side portal for tracking due dates attached to file front matter.
 - Bulk reminders can be added via the bulk front matter edit modal if the property already exists on any file.
 - Reminder dates appear in file tooltips when tooltips are enabled.
 - Reminder tab lists all the files based on due dates. Its arrangement can be reversed in the settings.
-- **Global Date Display:** The new global date format setting (`YYYY-MM-DD`, `DD-MM-YYYY`, `MM-DD-YYYY`) affects how reminder dates are displayed. This also affects other places where dates are mentioned but not the Journal. 
+- **Global Date Display:** The global date format setting (`YYYY-MM-DD`, `DD-MM-YYYY`, `MM-DD-YYYY`) affects how reminder dates are displayed. This also affects other places where dates are mentioned but not the Journal. 
 
 ---
 ## MORE FEATURES
@@ -358,7 +361,7 @@ Portal elements can carry custom colors and custom icons. The approach for files
 >- In settings, users can choose `Clear custom icons, colors from files` to remove custom icon and colour preferences they set over time. This setting only works on files and is meant for users who prefer to move towards Appearance rules. 
 #### Custom colours
 
-**Custom colours** apply to summary, details of folders, tag groups, subtags depending upon the chosen style, and to the text of the file items. To set a custom colour, `Right-click` to open context menu, choose your colour and desired opacity from the modal and save. User preferences set here will be saved in the data file. In the styles section, it is described how custom colours apply differently to each style. User set colours in one style are consistent across. 
+**Custom colours** apply to summary, details of folders, tag groups, subtags depending upon the chosen style, and to the text of the file items. To set a custom colour, `Right-click` to open context menu, choose your colour and desired opacity from the modal and save. The picker accepts hex (`#rrggbb`, `#rrggbbaa`) and `rgb()`/`rgba()` input; palette swatches apply on click, edit on double-click and reset on right-click. User preferences set here will be saved in the data file. In the styles section, it is described how custom colours apply differently to each style. User set colours in one style are consistent across. 
 
 >[!Note] Note
 >- When the user selected style is `Shades` or `Hues`, custom colors do not apply to folder or tag headers because those colors are defined based on the total number of folders/ tag groups/ subtags. Context menu option for changing colours on folders or tag headers is disabled in when either of the styles is chosen.
@@ -408,7 +411,7 @@ The file open in the active editor tab shows an accent colour dot on the right h
 
 ---
 ### Custom reordering for folders and tags
-All folders, tags and their portals have a context menu option of `Reorder items`. This applies to sub-folders, subtags and group tags of the item from which the context menu was triggered. `Reorder items` triggers a modal that displays the active folders, tags, groups that exist under the header and allows them to be reordered using drag and reorder. For Portal spaces, this can be triggered directly from command palette, using `Portals: Reorder folders/tags`. The reorder settings chosen persist across the vault, i.e. edits made in `Folder/subfolder` portal space would also show the same way in edits made at `Folder/` portal space or root (`/`) portal space. 
+All folders, tags and their portals have a context menu option of `Reorder items`. This applies to sub-folders, subtags and group tags of the item from which the context menu was triggered. `Reorder items` triggers a modal that displays the active folders, tags, groups that exist under the header and allows them to be reordered by dragging (hold for a moment on touch devices). For Portal spaces, this can be triggered directly from command palette, using `Portals: Reorder folders/tags`. The reorder settings chosen persist across the vault, i.e. edits made in `Folder/subfolder` portal space would also show the same way in edits made at `Folder/` portal space or root (`/`) portal space. 
 
 ---
 ### Frontmatter editing
@@ -532,9 +535,10 @@ The actions available with command palette are as follows:
 ## IMPORTANT POINTS
 ### About Folder trees
 - Any folder can be added as a portal tab via `Settings → Portals`. 
+- New notes created from a folder portal use Obsidian's default new-note template and location settings.
 - Renaming or moving a folder in Obsidian updates portal paths and path-keyed preferences automatically, preserving each portal’s display name, icon, colour, stack, and quick-tab number.
 - For leftover portals whose folder was removed outside Obsidian, use `Clean up dead portals` on the **Maintenance** page in settings. 
--  **Drag and Drop** : This is only available in folder trees and only on desktop. Drag and drop between portals is not available right now and planned for a future release. 
+-  **Drag and Drop** : Moving files/folders between folder rows and dropping files from the OS file manager into a folder row are desktop-only. Dropped OS files are imported into that folder; name collisions get a numeric suffix. Drag and drop between portals is not available right now and planned for a future release. On touch devices, use swipe-select and the multi-select toolbar's **Move** action for file moves; tab, stack and side-portal tabs can still be reordered by long-press drag. 
 ### About Tag trees
 Tag trees can be added using the same method as folder trees via `Settings → Portals`. The view of a tag tree depends on the type of tag usage. 
 - For users with **simple tags**, eg. `#Writing`, the tag trees will show a simple list of files matching their tags. 
@@ -663,7 +667,7 @@ The first group is Configuration which includes several pages
 | Setting            | Description                                                                                                    |
 | ------------------ | -------------------------------------------------------------------------------------------------------------- |
 | Export settings    | Exports json file of user data. Shows an option to choose location on desktop. On mobile, saves to vault root. |
-| Import settings    | Imports json file of user data                                                                                 |
+| Import settings    | Imports json file of user data. The file is validated and missing defaults are filled in; the previous settings are restored if saving fails. |
 | Auto backup settings on startup | Helps auto backup data on Obsidian reload. Can be changed per device using the cloud icon. |
 | Select Auto backup folder       | Folder where auto backups are stored (default: vault root). |
 ###### Force cleanup
@@ -673,7 +677,7 @@ The first group is Configuration which includes several pages
 | Clean up dead portals                    |Remove portal tabs for folders or tags that no longer exist & clear leftover preferences for portals removed earlier. This cannot be undone.                                            |
 | Clean up dead hidden keys                | Use this to clean data.json only if changes were made outside Obsidian to hidden files, folders or tags. Changes inside Obsidian are updated automatically. |
 | Reset all preview preferences            | Clears saved per-file preview choices for a fresh start.                                                                                                   |
-| Clear section fold preferences           | Clears manually folded section preferences so section defaults and the floating fold button take over again.                                               |
+| Clear section fold preferences           | Clears manually folded section preferences so section defaults and the Fold or expand all sections command take over again.                                 |
 | Clean up orphaned setting fields         | Removes stale data.json fields left over from older plugin versions.                                                                                        |
 | Clear custom icons, colors from files    | Removes custom icon and colour entries from data.json for files only.                                                                                      |
 
@@ -696,14 +700,14 @@ The second group is Utilities, displayed on the main settings page, these includ
 - **Journal quotes not showing** – ensure journal folder is set correctly and daily notes use the chosen delimiter.  
 - **Side portal not visible** – check that `Side portal` is enabled and not disabled on mobile.  
 - **Shift+Click doesn’t create a context note** – verify that context notes are enabled in settings. 
-- **Drag & drop not working on mobile** – Drag and drop is disabled on mobile for now to implement properly later on. Use context menu “Move to” instead.
+- **Drag & drop not working on mobile** – File drag-and-drop (from the OS or between folder rows) is desktop-only. Select items with swipe-right and use the multi-select toolbar's **Move** action instead. Reordering tabs, stacks, side-portal tabs and Reorder items rows still works with a long-press drag on touch devices.
 - **Backup data file** - After setting the plugin up to desired customisations, please create a backup. The plugin is in active development and will go through several changes over time, it's advisable to keep a data backup. Users can do this two ways:
 	- Copy the `data.json` file at `.obsidian/plugins/portals` and save it at a secure location. 
 	- Open `Settings → Portals`, switch to the **Maintenance** page, scroll down to the **Backup & restore** section and click `Export`, then save the file at a secure location. 
 - **Auto backups**, saves a data backup with obsidian reloads. Important points related to auto backups,
 	- Saves by default at vault root, can be configured to user defined folder
 	- Saves 3 copies named by system date and time. 
-	- Test feature - per device sync. A new cloud icon is added next to this setting. For those who switch devices quickly, this feature has a potential to cause conflicts as it saves 100ms after full obsidian reload. Using the cloud icon, users can disable the creation process on certain devices. The setting being on is still synced, only the creation process stops. This should help prevent multiple file creations with obsidian reloads on multiple devices. The files created by one device would sync anyway since they're inside the vault. 
+	- Test feature - per device sync. A cloud icon is added next to this setting. For those who switch devices quickly, this feature has a potential to cause conflicts as it saves 100ms after full obsidian reload. Using the cloud icon, users can disable the creation process on certain devices. The setting being on is still synced, only the creation process stops. This should help prevent multiple file creations with obsidian reloads on multiple devices. The files created by one device would sync anyway since they're inside the vault. 
 
 ---
 ## Need More Help?

@@ -654,7 +654,7 @@ function buildMaintainPage(tab: SpacesSettingTab): SettingDefinitionItem[] {
                 },
                 {
                     name: 'Clear section fold preferences',
-                    desc: 'Clears manually folded sections accumulated over time. Useful when you want the floating fold button to control every section again.',
+                    desc: 'Clears manually folded sections accumulated over time. Useful when you want the Fold or expand all sections command to control every section again.',
                     render: (setting) => {
                         setting.controlEl.empty();
                         const btn = setting.controlEl.createEl('button', { text: 'Clean now', cls: 'mod-warning' });
