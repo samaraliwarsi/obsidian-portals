@@ -6,7 +6,7 @@
   "main": "main.js",
   "scripts": {
     "build:css": "node build-css.js",
-    "dev": "npm run build:css && node esbuild.config.mjs",
+    "dev": "node scripts/dev.mjs",
     "build": "npm run build:css && tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
     "test": "node test/build-tests.mjs && node --test test/.build/*.test.mjs",
     "probe:on": "cp dev/instrument.ts src/pipeline/probe.ts",

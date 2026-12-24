@@ -203,8 +203,9 @@ they are fixed and verified.
   (`main.js`, `manifest.json`, `styles.css`); `harness:prepare` is now a Node
   wrapper that always restores the stub in `finally`; `check:probe` compares the
   probe file exactly against `dev/probe-stub.ts`.
-- [ ] **CSS dev workflow does not watch/update root `styles.css`.**
-  `npm run dev` only runs `build:css` once before esbuild watch.
+- [x] ~~**CSS dev workflow does not watch/update root `styles.css`.**~~
+  `build-css.js --watch` rebuilds both bundles and writes root `styles.css`;
+  `npm run dev` runs it alongside the esbuild watch through `scripts/dev.mjs`.
 - [x] ~~**Tests are not typechecked.**~~ Added `tsconfig.test.json` and
   `npm run typecheck:tests`, included in `npm run verify`; test typing errors
   were fixed.

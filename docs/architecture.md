@@ -248,7 +248,7 @@ exports so the shipped plugin stays clean.
 
 ```bash
 npm run probe:on     # copy the recorder over the stub
-npm run build        # or: npm run dev, while working
+npm run build        # or: npm run dev, while working (watches JS and CSS)
 ```
 
 Then in the developer console (Obsidian: `Ctrl/Cmd+Shift+I`):

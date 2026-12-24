@@ -1,5 +1,6 @@
-// build-css.js
-import { readFileSync, writeFileSync, mkdirSync } from 'fs';
+// Builds src/styles/** into the intermediate bundle and the root styles.css.
+// Use `node build-css.js --watch` while developing; `npm run dev` also watches JS.
+import { readFileSync, writeFileSync, mkdirSync, watch } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -42,18 +43,61 @@ const files = [
   'src/styles/modal_styles/appearanceModal.css',
   'src/styles/modal_styles/colorPopover.css',
   'src/styles/modal_styles/iconPickerPopover.css',
-  
+
   // Future modules:
   // 'src/styles/icons.css',
 ];
 
-const output = files
-  .map(file => readFileSync(resolve(__dirname, file), 'utf8'))
-  .join('\n');
+const intermediatePath = resolve(__dirname, 'src/build-css/styles.css');
+const rootPath = resolve(__dirname, 'styles.css');
 
-// Create output directory if it doesn’t exist
-mkdirSync(resolve(__dirname, 'src/build-css'), { recursive: true });
+function buildCss() {
+  const output = files
+    .map(file => readFileSync(resolve(__dirname, file), 'utf8'))
+    .join('\n');
 
-// Write to the intermediate file
-writeFileSync(resolve(__dirname, 'src/build-css/styles.css'), output);
-console.log('✅ Combined CSS → src/build-css/styles.css');
+  // Create output directory if it doesn’t exist
+  mkdirSync(resolve(__dirname, 'src/build-css'), { recursive: true });
+
+  writeFileSync(intermediatePath, output);
+  // Keep the installed plugin copy current even when only CSS is being edited
+  // (esbuild's watch rebuilds JS, not this bundle).
+  writeFileSync(rootPath, output);
+}
+
+if (process.argv.includes('--watch')) {
+  buildCss();
+  console.log('✅ Combined CSS → src/build-css/styles.css and styles.css');
+
+  const directories = [...new Set(files.map(file => dirname(resolve(__dirname, file))))];
+  let timer = null;
+  const rebuild = () => {
+    timer = null;
+    try {
+      buildCss();
+      console.log('✅ CSS rebuilt');
+    } catch (err) {
+      // A save may briefly replace a file; report and wait for the next event.
+      console.error(`CSS rebuild failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+  const schedule = () => {
+    if (timer !== null) return;
+    timer = setTimeout(rebuild, 100);
+  };
+
+  for (const directory of directories) {
+    try {
+      watch(directory, { persistent: true }, (_event, filename) => {
+        if (filename && !String(filename).endsWith('.css')) return;
+        schedule();
+      });
+    } catch (err) {
+      console.error(`Cannot watch CSS directory ${directory}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  console.log(`👀 Watching ${files.length} CSS files for changes`);
+} else {
+  buildCss();
+  console.log('✅ Combined CSS → src/build-css/styles.css and styles.css');
+}

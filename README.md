@@ -104,6 +104,8 @@ npm run build
 
 The built `main.js` and `styles.css` will be in the root folder. Copy them into your test vault’s `.obsidian/plugins/portals/` directory.
 
+While working, `npm run dev` watches both TypeScript and CSS sources and updates `main.js` / `styles.css` in the root folder.
+
 ## For contributors
 
 - [Rendering architecture](docs/architecture.md) — how renders are triggered, contracts, invariants
