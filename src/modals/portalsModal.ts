@@ -28,7 +28,7 @@ export abstract class PortalsModal extends Modal {
         return this.contentEl;
     }
 
-    public get isOpen(): boolean {
+    public isPortalsModalOpen(): boolean {
         return this._portalsOpen;
     }
 
