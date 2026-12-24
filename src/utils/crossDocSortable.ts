@@ -745,8 +745,8 @@ export default class CrossDocSortable {
     private findDraggable(target: Element): HTMLElement | null {
         const selector = this.options.draggable;
         if (!selector) return null;
-        const matched = target.closest(selector);
-        if (!matched || !matched.instanceOf(HTMLElement) || matched.parentElement !== this.el) return null;
+        const matched = target.closest<HTMLElement>(selector);
+        if (!matched || matched.parentElement !== this.el || !('offsetHeight' in matched)) return null;
         return matched;
     }
 

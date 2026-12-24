@@ -21,8 +21,8 @@ export class ReorderItemsModal extends Modal {
         this.sourceEl = sourceEl ?? null;
         this.detailsEl = sourceEl?.closest('.folder-details') as HTMLElement ?? null;
 
-        if (this.detailsEl && this.detailsEl.instanceOf(HTMLDetailsElement)) {
-            this.detailsHighlightClass = this.detailsEl.open
+        if (this.detailsEl?.tagName === 'DETAILS') {
+            this.detailsHighlightClass = (this.detailsEl as HTMLDetailsElement).open
                 ? 'portals-reordering-details-open-active'
                 : 'portals-reordering-details-closed-active';
         } else {
