@@ -496,6 +496,12 @@ export class PortalsActions {
 
     private static promptForFolderName(app: App): Promise<string | null> {
         return new Promise((resolve) => {
+            let settled = false;
+            const settle = (value: string | null) => {
+                if (settled) return;
+                settled = true;
+                resolve(value);
+            };
             class FolderNameModal extends Modal {
                 constructor(app: App) { super(app); }
                 onOpen() {
@@ -505,16 +511,27 @@ export class PortalsActions {
                     const buttonDiv = contentEl.createDiv({ cls: 'modal-button-container' });
                     const okBtn = buttonDiv.createEl('button', { text: 'Create', cls: 'mod-cta' });
                     const cancelBtn = buttonDiv.createEl('button', { text: 'Cancel' });
-                    okBtn.addEventListener('click', () => {
+                    const submit = () => {
                         const val = input.value.trim();
-                        resolve(val || null);
+                        settle(val || null);
                         this.close();
+                    };
+                    okBtn.addEventListener('click', submit);
+                    cancelBtn.addEventListener('click', () => { settle(null); this.close(); });
+                    input.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            submit();
+                        }
                     });
-                    cancelBtn.addEventListener('click', () => { resolve(null); this.close(); });
                     input.focus();
                     input.select();
                 }
-                onClose() { this.contentEl.empty(); }
+                onClose() {
+                    // Escape/backdrop close must settle the awaiting caller too.
+                    settle(null);
+                    this.contentEl.empty();
+                }
             }
             new FolderNameModal(app).open();
         });

@@ -44,7 +44,7 @@ export class ConfirmModal extends PortalsModal {
 
     static async confirm(app: App, message: string, doc?: Document): Promise<boolean> {
         const modal = new ConfirmModal(app, message, doc);
-        modal.open();
+        if (!modal.open()) return false;
         return modal.promise;
     }
 }

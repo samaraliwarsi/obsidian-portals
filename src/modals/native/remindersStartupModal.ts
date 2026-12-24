@@ -74,9 +74,15 @@ export class RemindersStartupModal extends Modal {
             this.plugin.renderPluginIcon(removeBtn, 'trash');
             removeBtn.addEventListener('click', () => {
                 void (async () => {
-                    await this.app.fileManager.processFrontMatter(file, (frontmatter: Record<string, unknown>) => {
-                        delete frontmatter[prop];
-                    });
+                    try {
+                        await this.app.fileManager.processFrontMatter(file, (frontmatter: Record<string, unknown>) => {
+                            delete frontmatter[prop];
+                        });
+                    } catch (err) {
+                        console.error('[Portals] failed to remove reminder', err);
+                        new Notice(`Failed to remove reminder from ${file.basename}.`);
+                        return;
+                    }
                     new Notice(`Reminder removed from ${file.basename}`);
                     row.remove();
                     this.files = this.files.filter(f => f !== file);

@@ -99,9 +99,19 @@ export class AppearanceRulesModal extends PortalsModal {
                     );
                     if (!confirmed) return;
 
+                    const previous = this.plugin.settings.appearanceRules;
                     this.rules = [];
                     this.plugin.settings.appearanceRules = [];
-                    await this.plugin.saveData(this.plugin.settings);
+                    try {
+                        await this.plugin.saveData(this.plugin.settings);
+                    } catch (err) {
+                        this.plugin.settings.appearanceRules = previous;
+                        this.rules = [...previous];
+                        console.error('[Portals] failed to clear appearance rules', err);
+                        new Notice('Failed to clear appearance rules.');
+                        this.renderList();
+                        return;
+                    }
 
                     // One intent: the tree patches rows in place, and the change
                     // shows up in captures as intent:tree:appearance.
@@ -117,15 +127,19 @@ export class AppearanceRulesModal extends PortalsModal {
             .addEventListener('click', () => this.close());
         btnDiv.createEl('button', { text: 'Save Rules', cls: 'mod-cta' })
             .addEventListener('click', () => {
-                new Notice('Appearance rules saved.');
                 // Blank editor rows are not rules; don't persist placeholders.
+                const previous = this.plugin.settings.appearanceRules;
                 this.plugin.settings.appearanceRules = this.rules.filter(isAppearanceRuleComplete);
-                // Persist first: this path previously updated the setting and the
-                // rows but never wrote data.json.
+                // Persist first; announce success only after it resolves.
                 void this.plugin.saveData(this.plugin.settings).then(() => {
                     this.plugin.renderBus.invalidate('tree:appearance', { reason: 'appearance rules saved' });
+                    this.plugin.refreshAltRightPanelContent();
+                    new Notice('Appearance rules saved.');
+                }).catch((err: unknown) => {
+                    this.plugin.settings.appearanceRules = previous;
+                    console.error('[Portals] failed to save appearance rules', err);
+                    new Notice('Failed to save appearance rules.');
                 });
-                this.plugin.refreshAltRightPanelContent();
         });
     }
 

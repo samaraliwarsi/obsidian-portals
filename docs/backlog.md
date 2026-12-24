@@ -111,21 +111,20 @@ they are fixed and verified.
 
 ### Modals and popovers
 
-- [ ] **FrontmatterPopup bypasses `showMenuAt`.** Its property/type/value menus
-  call `menu.showAtPosition` synchronously from click handlers, reintroducing
-  the Windows click-dismiss issue and broken Escape ordering; the helper in
-  `utils/menuHelpers.ts` already exists.
-- [ ] **Modal lifecycle is not exception-safe.** `PortalsModal.open()` marks
-  itself open and enters the guard before `buildContent()`, and `close()` removes
-  the overlay before `beforeClose()`; an exception leaves an unclosable modal or
-  blocked single-instance guard. A blocked `ConfirmModal` leaves its promise
-  unsettled.
-- [ ] **Color picker swatch timers outlive the popover.** A single-click swatch
-  schedules `onSelect` after 200 ms; `destroy()` does not cancel it, so Escape,
-  outside click or "Remove color" can still apply the cancelled colour.
-- [ ] **Native Modal subclasses do not accept a document.** Folder picker, icon
-  picker and date/reminder modals rely on Obsidian's active window; verify
-  Settings/sidebar flows on phones with Native interface on.
+- [x] ~~**FrontmatterPopup bypasses `showMenuAt`.**~~ Property/type/value menus
+  now use the shared helper for deferred opening and Escape layering.
+- [x] ~~**Modal lifecycle is not exception-safe.**~~ `PortalsModal.open()`
+  catches build failures and rolls back guard/DOM state; `close()` always removes
+  the root and overlay even if `beforeClose()` throws. A blocked/failed
+  `ConfirmModal` resolves `false`.
+- [x] ~~**Color picker swatch timers outlive the popover.**~~ Swatch timers are
+  tracked, cancelled on double-click and cleared in `destroy()`.
+- [x] ~~**Native Modal subclasses do not accept a document.**~~ Accepted as-is:
+  Obsidian native `Modal` owns its document/modal layer and closes with a single
+  Escape; Settings can be a window or embedded and mobile follows its own path.
+  Existing native modals open/work as expected and don't depend on
+  PortalsModal-only features. A full migration to `PortalsModal` is planned
+  later as optional cleanup, not a bug fix.
 - [x] ~~**Right-panel tooltips are created in the main view's document.**~~
   Fixed: `PortalsView.showTooltip` now creates/reuses the tooltip in the target
   element's document, so side-panel targets get a tooltip in their own
@@ -133,10 +132,10 @@ they are fixed and verified.
 - [ ] **Overlay stack binds sidebar documents lazily.** Windows are bound at
   load for `activeWindow`/`activeDocument`, and on first `push` for other
   documents; Escape ordering in a sidebar document can lose to Obsidian's keymap.
-- [ ] **Modal persistence failures are unhandled.** Appearance-rules clear/save,
-  palette saves, reminder removal and reorder-modal saves use raw `saveData`/
-  `processFrontMatter` without catch, and "Save Rules" announces success before
-  the save resolves.
+- [x] ~~**Modal persistence failures are unhandled.**~~ Appearance-rules
+  clear/save, palette saves in the modal/popover, reminder removal and
+  reorder-modal saves now catch failures and report them; "Save Rules"
+  announces success only after persistence resolves.
 
 ### Frontmatter clinic and side panels
 
@@ -154,6 +153,9 @@ they are fixed and verified.
 - [x] ~~**Journal quote state survives an unmounted panel.**~~
   Fixed: the current quote is validated against the current journal quotes/file
   on render and cleared on destroy when its file no longer exists.
+- [x] ~~**Bookmark URL and delete fallback issues.**~~ Bookmark clicks now permit
+  only http/https/mailto/obsidian URLs and open with `noopener,noreferrer`; when
+  the internal bookmark list is used as fallback, deletes use the internal API.
 
 ### Utilities and smaller issues
 
@@ -168,11 +170,10 @@ they are fixed and verified.
   The `file.inFolder("...")` expression is interpolated without escaping.
 - [ ] **Dynamic portal command IDs can collide.** Slugging `[^a-zA-Z0-9]` to `-`
   makes distinct portal paths share a command ID.
-- [ ] **`promptForFolderName` can hang.** Escape/backdrop close does not resolve
-  the promise and there is no Enter submit.
-- [ ] **`showMenuAt` can leak an overlay layer.** The deferred timer is not
-  cancelled if the anchor is gone, and a failed `showAtPosition` leaves the
-  layer registered.
+- [x] ~~**`promptForFolderName` can hang.**~~ Escape/backdrop close now settles
+  the promise and Enter submits the folder name.
+- [x] ~~**`showMenuAt` can leak an overlay layer.**~~ The deferred callback skips
+  disconnected anchors and removes the overlay layer if showing the menu fails.
 - [ ] **Task parser counts tasks in fenced code blocks.**
 - [ ] **Tooltip word-count cache is unbounded.** Entries are never evicted on
   delete/rename and are keyed by path.

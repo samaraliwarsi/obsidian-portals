@@ -1,4 +1,4 @@
-import { Platform } from 'obsidian';
+import { Notice, Platform } from 'obsidian';
 import PortalsPlugin from '../../main';
 import { DEFAULT_PORTALS_PALETTE } from '../colorModal';
 import { overlayStack } from '../overlayStack';
@@ -14,6 +14,7 @@ export class ColorPickerPopover {
     private clickOutsideHandler!: (e: MouseEvent) => void;
     private keyHandler!: (e: KeyboardEvent) => void;
     private scrollHandler!: (e: Event) => void;
+    private readonly swatchTimers = new Set<number>();
 
     constructor(
         private plugin: PortalsPlugin,
@@ -35,6 +36,13 @@ export class ColorPickerPopover {
         this.buildUI(currentColor);
         this.position();
         this.attachListeners();
+    }
+
+    private persistPalette(): void {
+        void this.plugin.saveData(this.plugin.settings).catch((err: unknown) => {
+            console.error('[Portals] failed to save color palette', err);
+            new Notice('Failed to save color palette.');
+        });
     }
 
     private buildUI(currentColor?: string) {
@@ -72,7 +80,7 @@ export class ColorPickerPopover {
                 // Palette persistence only: nothing on screen derives from
                 // it, so a full rebuild would be wasted work.
                 this.plugin.settings.userPalette = [...palette];
-                void this.plugin.saveData(this.plugin.settings);
+                this.persistPalette();
             }
         });
 
@@ -87,17 +95,29 @@ export class ColorPickerPopover {
             // 1. SINGLE CLICK: Apply color & close
             swatch.addEventListener('click', (e) => {
                 e.stopPropagation();
-                if (clickTimeout) this.win.clearTimeout(clickTimeout);
-                clickTimeout = this.win.setTimeout(() => {
+                if (clickTimeout !== null) {
+                    this.win.clearTimeout(clickTimeout);
+                    this.swatchTimers.delete(clickTimeout);
+                }
+                const timer = this.win.setTimeout(() => {
+                    clickTimeout = null;
+                    this.swatchTimers.delete(timer);
+                    if (this.destroyed) return;
                     this.onSelect(color);
                     this.destroy();
                 }, 200);
+                clickTimeout = timer;
+                this.swatchTimers.add(timer);
             });
 
             // 2. DOUBLE CLICK: Open hidden picker to edit
             swatch.addEventListener('dblclick', (e) => {
                 e.stopPropagation();
-                if (clickTimeout) this.win.clearTimeout(clickTimeout); // Cancel the single-click apply
+                if (clickTimeout !== null) {
+                    this.win.clearTimeout(clickTimeout); // Cancel the single-click apply
+                    this.swatchTimers.delete(clickTimeout);
+                    clickTimeout = null;
+                }
                 
                 hiddenPalettePicker.dataset.index = String(i);
                 hiddenPalettePicker.value = color;
@@ -114,7 +134,7 @@ export class ColorPickerPopover {
                 swatch.setCssProps({ '--swatch-bg': defaultColor });
                 
                 this.plugin.settings.userPalette = [...palette];
-                void this.plugin.saveData(this.plugin.settings);
+                this.persistPalette();
             });
         }
 
@@ -265,6 +285,8 @@ export class ColorPickerPopover {
     public destroy() {
         if (this.destroyed) return;
         this.destroyed = true;
+        for (const timer of this.swatchTimers) this.win.clearTimeout(timer);
+        this.swatchTimers.clear();
         overlayStack.remove(this.overlayLayer);
         
         this.doc.removeEventListener('mousedown', this.clickOutsideHandler, { capture: true });

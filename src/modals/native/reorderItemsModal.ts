@@ -1,4 +1,4 @@
-import { App, Modal } from 'obsidian';
+import { App, Modal, Notice } from 'obsidian';
 import PortalsPlugin from '../../main';
 import Sortable from '../../utils/crossDocSortable';
 import { PortalsView } from '../../view';
@@ -64,6 +64,7 @@ export class ReorderItemsModal extends Modal {
                 const newOrder = Array.from(list.querySelectorAll('.portals-sortable-item'))
                     .map(el => (el as HTMLElement).dataset.path!);
                 // Save positions
+                const previous = { ...this.plugin.settings.customTreeOrder };
                 const custom = this.plugin.settings.customTreeOrder;
                 for (const item of this.items) {
                     delete custom[item.path];
@@ -73,6 +74,10 @@ export class ReorderItemsModal extends Modal {
                 });
                 void this.plugin.saveData(this.plugin.settings).then(() => {
                     this.plugin.renderBus.invalidate('tree:structure', { reason: 'reorder applied' });
+                }).catch((err: unknown) => {
+                    this.plugin.settings.customTreeOrder = previous;
+                    console.error('[Portals] failed to save custom order', err);
+                    new Notice('Failed to save the new order.');
                 });
             },
         });

@@ -1,7 +1,8 @@
-import { App, TFile, TFolder, Menu } from 'obsidian';
+import { App, TFile, TFolder, Menu, Notice } from 'obsidian';
 import type PortalsPlugin from '../main';
 import type { PortalsView } from '../view';
 import type { BookmarkItem, InternalPluginsWithBookmarks, PublicBookmarksAPI } from '../types';
+import { sanitizeBookmarkUrl } from '../utils/bookmarkUrl';
 
 export class BookmarksRenderer {
     private app: App;
@@ -59,6 +60,9 @@ export class BookmarksRenderer {
                 return;
             }
             items = pluginItems;
+            // The delete handler must use the internal API that produced these
+            // items, not the public API whose list was empty/unavailable.
+            usePublic = false;
         }
 
         if (items.length === 0) {
@@ -119,8 +123,12 @@ export class BookmarksRenderer {
                 fileEl.addEventListener('click', (e) => {
                     e.stopPropagation();
                     if (item.type === 'url' || item.url) {
-                        const url = item.url || item.path;
-                        if (url) fileEl.win.open(url, '_blank');
+                        const url = sanitizeBookmarkUrl(item.url || (item.type === 'url' ? item.path : null));
+                        if (url) {
+                            fileEl.win.open(url, '_blank', 'noopener,noreferrer');
+                        } else {
+                            new Notice('This bookmark URL cannot be opened safely.');
+                        }
                     } else if (item.type === 'file' || item.path) {
                         if (item.path) {
                             const file = this.app.vault.getAbstractFileByPath(item.path);

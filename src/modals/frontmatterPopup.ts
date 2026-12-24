@@ -6,6 +6,7 @@ import { ConfirmModal } from './confirmModal';
 import { Frontmatter } from '../types';
 import { sortStringsNaturally } from '../utils/sortHelpers';
 import { PortalsModal } from './portalsModal';
+import { showMenuAt } from '../utils/menuHelpers';
 import {
     PropertyType,
     applyFrontmatterMutation,
@@ -163,8 +164,7 @@ export class FrontmatterPopup extends PortalsModal {
                         this.selectExistingProperty(p);
                     }));
             });
-            const rect = this.propBtn.getBoundingClientRect();
-            menu.showAtPosition({ x: rect.left, y: rect.bottom }, this.doc);
+            showMenuAt(menu, this.propBtn);
         });
         this.propBtn.addEventListener('contextmenu', (e) => {
             e.preventDefault();
@@ -213,8 +213,7 @@ export class FrontmatterPopup extends PortalsModal {
                         this.updateValueInput();
                     }));
             });
-            const rect = this.typeBtn.getBoundingClientRect();
-            menu.showAtPosition({ x: rect.left, y: rect.bottom }, this.doc);
+            showMenuAt(menu, this.typeBtn);
         });
 
         // ── Value picker ──
@@ -241,8 +240,7 @@ export class FrontmatterPopup extends PortalsModal {
                         this.selectExistingValue(v);
                     }));
             });
-            const rect = this.valBtn.getBoundingClientRect();
-            menu.showAtPosition({ x: rect.left, y: rect.bottom }, this.doc);
+            showMenuAt(menu, this.valBtn);
         });
         this.valBtn.addEventListener('contextmenu', (e) => {
             if (!this.propertyName) {

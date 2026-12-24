@@ -1,4 +1,4 @@
-import { App } from "obsidian";
+import { App, Notice } from "obsidian";
 import PortalsPlugin from "../main";
 import { PortalsModal } from "./portalsModal";
 import { formatHexForDisplay, formatRgba, parseColorValue } from "../utils/colorParsing";
@@ -257,7 +257,12 @@ export class ColorPickerModal extends PortalsModal {
         this.plugin.settings.userPalette = [...this.paletteColors];
         // Palette persistence only; nothing on screen derives from it, so this
         // must not trigger a tree rebuild.
-        await this.plugin.saveData(this.plugin.settings);
+        try {
+            await this.plugin.saveData(this.plugin.settings);
+        } catch (err) {
+            console.error('[Portals] failed to save color palette', err);
+            new Notice('Failed to save color palette.');
+        }
     }
 
     private restorePreview(): void {

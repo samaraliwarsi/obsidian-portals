@@ -60,25 +60,36 @@ export abstract class PortalsModal implements OverlayLayer {
         PortalsModal.openStack.length = 0;
     }
 
-    public open(): void {
+    public open(): boolean {
         const alreadyThisClass = PortalsModal.openStack.some(m => m.constructor === this.constructor);
         const blocked = alreadyThisClass || (!this.options.nested && PortalsModal.openStack.length > 0);
-        if (blocked) return;
-        PortalsModal.openStack.push(this);
+        if (blocked) return false;
 
         this.opened = true;
-        this.root = this.doc.body.createDiv({ cls: this.options.rootClass ?? 'portals-modal-root' });
+        try {
+            this.root = this.doc.body.createDiv({ cls: this.options.rootClass ?? 'portals-modal-root' });
 
-        this.backdrop = this.root.createDiv({ cls: this.options.backdropClass ?? 'portals-modal-backdrop' });
-        if (this.options.closeOnBackdrop !== false) {
-            this.backdrop.addEventListener('click', () => this.close());
+            this.backdrop = this.root.createDiv({ cls: this.options.backdropClass ?? 'portals-modal-backdrop' });
+            if (this.options.closeOnBackdrop !== false) {
+                this.backdrop.addEventListener('click', () => this.close());
+            }
+
+            this.container = this.root.createDiv({ cls: this.options.containerClass });
+            this.container.addEventListener('click', (e) => e.stopPropagation());
+
+            this.buildContent(this.container);
+            PortalsModal.openStack.push(this);
+            overlayStack.push(this, this.doc);
+            return true;
+        } catch (err) {
+            this.opened = false;
+            const index = PortalsModal.openStack.indexOf(this);
+            if (index !== -1) PortalsModal.openStack.splice(index, 1);
+            overlayStack.remove(this);
+            this.root?.remove();
+            console.error('[Portals] failed to open modal', err);
+            return false;
         }
-
-        this.container = this.root.createDiv({ cls: this.options.containerClass });
-        this.container.addEventListener('click', (e) => e.stopPropagation());
-
-        this.buildContent(this.container);
-        overlayStack.push(this, this.doc);
     }
 
     public close(): void {
@@ -87,8 +98,13 @@ export abstract class PortalsModal implements OverlayLayer {
         const index = PortalsModal.openStack.indexOf(this);
         if (index !== -1) PortalsModal.openStack.splice(index, 1);
         overlayStack.remove(this);
-        this.beforeClose();
-        this.root?.remove();
+        try {
+            this.beforeClose();
+        } catch (err) {
+            console.error('[Portals] failed to close modal cleanly', err);
+        } finally {
+            this.root?.remove();
+        }
     }
 
     /** Subclass cleanup that must run before the DOM is removed. */

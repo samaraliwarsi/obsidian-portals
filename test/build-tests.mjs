@@ -18,6 +18,7 @@ const entries = [
     'test/tabNames.test.ts',
     'test/filePropertyValues.test.ts',
     'test/frontmatterEditHelpers.test.ts',
+    'test/bookmarkUrl.test.ts',
     'test/pathHelpers.test.ts',
     'test/pathPreferences.test.ts',
     'test/settingsNormalization.test.ts',
