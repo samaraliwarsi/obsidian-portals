@@ -746,7 +746,7 @@ export default class CrossDocSortable {
         const selector = this.options.draggable;
         if (!selector) return null;
         const matched = target.closest(selector);
-        if (!matched || !matched.instanceOf(HTMLElement) || matched.parentElement !== this.el) return null;
+        if (!matched || !(matched instanceof HTMLElement) || matched.parentElement !== this.el) return null;
         return matched;
     }
 
