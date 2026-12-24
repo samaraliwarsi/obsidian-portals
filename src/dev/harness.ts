@@ -56,6 +56,25 @@ function flush(plugin: PortalsPlugin): Promise<void> {
     return plugin.renderBus.idle();
 }
 
+function waitForMetadataIdle(plugin: PortalsPlugin): Promise<void> {
+    return new Promise(resolve => {
+        let settled = false;
+        let timer: number | null = null;
+        let ref: ReturnType<typeof plugin.app.metadataCache.on> | null = null;
+        const finish = () => {
+            if (settled) return;
+            settled = true;
+            if (timer !== null) activeWindow.clearTimeout(timer);
+            if (ref) plugin.app.metadataCache.offref(ref);
+            resolve();
+        };
+        ref = plugin.app.metadataCache.on('resolved', finish);
+        // File changes can finish before metadataCache emits resolved (for
+        // example a no-op rename). Bound the wait so the harness cannot hang.
+        timer = activeWindow.setTimeout(finish, 500);
+    });
+}
+
 // --- scenarios ------------------------------------------------------------
 
 const scenarios: Scenario[] = [
@@ -374,34 +393,60 @@ export async function runHarness(plugin: PortalsPlugin): Promise<void> {
         return;
     }
 
+    // A scenario's cleanup can finish before Obsidian's metadata resolution or
+    // delayed panel refresh events fire. Track vault changes so the runner can
+    // drain those between scenarios instead of charging them to the next one.
+    let vaultChanged = false;
+    const vaultRefs = [
+        plugin.app.vault.on('create', () => { vaultChanged = true; }),
+        plugin.app.vault.on('delete', () => { vaultChanged = true; }),
+        plugin.app.vault.on('rename', () => { vaultChanged = true; }),
+    ];
+
     const results: { id: string; title: string; failures: string[]; report: HarnessReport[] }[] = [];
-    for (const scenario of scenarios) {
-        const failures: string[] = [];
-        let report: HarnessReport[] = [];
-        try {
-            if (scenario.setup) await scenario.setup(plugin, view);
-            handle.reset();
-            handle.enable();
-            await scenario.run(plugin, view);
-            await plugin.renderBus.idle();
-            report = handle.report();
-            failures.push(...scenario.expect(report, handle.snapshot()));
-        } catch (error) {
-            failures.push(`threw: ${String(error)}`);
-        } finally {
-            // Keep the fixture vault reusable even after a failed run.
+    try {
+        for (const scenario of scenarios) {
+            const failures: string[] = [];
+            let report: HarnessReport[] = [];
             try {
-                if (scenario.cleanup) await scenario.cleanup(plugin, view);
-            } catch {
-                // Cleanup failures are reported by the next run's setup.
+                if (scenario.setup) await scenario.setup(plugin, view);
+                if (vaultChanged) {
+                    vaultChanged = false;
+                    await waitForMetadataIdle(plugin);
+                    plugin.renderBus.cancel();
+                    await plugin.renderBus.idle();
+                }
+                handle.reset();
+                handle.enable();
+                await scenario.run(plugin, view);
+                await plugin.renderBus.idle();
+                report = handle.report();
+                failures.push(...scenario.expect(report, handle.snapshot()));
+            } catch (error) {
+                failures.push(`threw: ${String(error)}`);
+            } finally {
+                // Keep the fixture vault reusable even after a failed run.
+                try {
+                    if (scenario.cleanup) await scenario.cleanup(plugin, view);
+                } catch {
+                    // Cleanup failures are reported by the next run's setup.
+                }
+                handle.disable();
+                // Drop anything the scenario or its cleanup queued, so it cannot be
+                // counted against the next scenario.
+                plugin.renderBus.cancel();
+                await plugin.renderBus.idle();
+                if (vaultChanged) {
+                    vaultChanged = false;
+                    await waitForMetadataIdle(plugin);
+                    plugin.renderBus.cancel();
+                    await plugin.renderBus.idle();
+                }
             }
-            handle.disable();
-            // Drop anything the scenario or its cleanup queued, so it cannot be
-            // counted against the next scenario.
-            plugin.renderBus.cancel();
-            await plugin.renderBus.idle();
+            results.push({ id: scenario.id, title: scenario.title, failures, report });
         }
-        results.push({ id: scenario.id, title: scenario.title, failures, report });
+    } finally {
+        for (const ref of vaultRefs) plugin.app.vault.offref(ref);
     }
 
     results.sort((a, b) => a.id.localeCompare(b.id));
@@ -426,9 +471,12 @@ export async function runHarness(plugin: PortalsPlugin): Promise<void> {
     (window as unknown as { __portalsHarnessResult?: unknown }).__portalsHarnessResult = summary;
 
     const failed = results.filter(entry => entry.failures.length > 0);
+    console.log('Portals render harness results:\n' + JSON.stringify(summary, null, 2));
+    console.log('DevTools: copy(window.__portalsHarnessResult)');
     new Notice(failed.length === 0
-        ? `Render harness: all ${results.length} scenarios passed.`
+        ? `Render harness: all ${results.length} scenarios passed.\nDetails in DevTools console / .portals-harness/results.json`
         : `Render harness: ${failed.length}/${results.length} failed.\n`
-          + failed.map(entry => `${entry.id}: ${entry.failures.join('; ')}`).join('\n'),
+          + failed.map(entry => `${entry.id}: ${entry.failures.join('; ')}`).join('\n')
+          + '\nDetails in DevTools console / .portals-harness/results.json',
     12000);
 }

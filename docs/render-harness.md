@@ -142,6 +142,13 @@ build/install fails, so the repo never sits with the recorder installed (see
 `probe-incident.md`). `npm run check:probe` now compares the probe file exactly
 against `dev/probe-stub.ts`.
 
+The result summary is written to `.portals-harness/results.json` in the vault,
+stored on `window.__portalsHarnessResult`, and printed to the DevTools console
+(the Notice only shows the passing/failing counts because it fades quickly).
+Open DevTools and use `copy(window.__portalsHarnessResult)` to put the JSON on
+the clipboard. The runner drains vault/metadata changes between scenarios so a
+cleanup's delayed metadata event cannot be counted against the next scenario.
+
 ## External driver (option B)
 
 ```
