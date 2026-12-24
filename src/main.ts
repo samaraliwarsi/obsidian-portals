@@ -7,7 +7,7 @@ import { registerAllCommands, updatePortalCommands } from './utils/commands';
 import { LucideIconProvider } from './icons/LucideIconProvider';
 import { PhosphorIconProvider } from './icons/phosphorIconProvider';
 import { IconProvider } from './icons/iconProvider';
-import { getLocalItem } from './utils/Proxies/localFlags';
+import { bindLocalStorage, getLocalItem } from './utils/Proxies/localFlags';
 import { AltSidePanelView, VIEW_TYPE_ALT_SIDE_PANEL } from './renderers/RightSideView';
 import { InternalPluginsWithBookmarks, SpaceConfig } from './types';
 import { getContextRenderer, getJournalRenderer } from './renderers/sidePanelContent';
@@ -50,6 +50,7 @@ export default class PortalsPlugin extends Plugin {
     public renderBus = new RenderBus(this);
 
     async onload() {
+        bindLocalStorage(this.app);
         await this.loadSettings();
         bindOverlayStack();
         updatePortalCommands(this);
@@ -546,6 +547,7 @@ export default class PortalsPlugin extends Plugin {
     }
 
     onunload() { 
+        bindLocalStorage(null);
         PortalsModal.closeAll();
         unbindOverlayStack();
         this.renderBus.cancel();
