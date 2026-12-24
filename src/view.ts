@@ -946,7 +946,6 @@ export class PortalsView extends ItemView {
                 const renderer = getContextRenderer(this);
                 if (renderer) renderer.saveScroll();
             }
-            this.plugin.refreshAltRightPanelContent('context-notes');
             this.plugin.settings.previousSelectedSpace = this.plugin.settings.selectedSpace 
                 ? { 
                     path: this.plugin.settings.selectedSpace.path, 
@@ -957,6 +956,18 @@ export class PortalsView extends ItemView {
                 path: space.path,
                 type: space.type
             };      
+
+            // Context-notes follows the selected portal (and the active file);
+            // a tree-only portal switch must refresh both side panels, not just
+            // the right one. Without this the left panel stayed on the previous
+            // portal's note until its tab was rebuilt.
+            if (this.plugin.settings.activeSplitTab === 'context-notes') {
+                const secondaryPanel = this.containerEl.querySelector('.portals-secondary-panel');
+                if (secondaryPanel instanceof HTMLElement) {
+                    void this.renderSplitTabContent(secondaryPanel, 'context-notes');
+                }
+            }
+            this.plugin.refreshAltRightPanelContent('context-notes');
                 
 
             // Switching portals changes the tree and the active tab only: the tab

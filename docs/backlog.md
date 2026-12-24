@@ -154,6 +154,15 @@ they are fixed and verified.
 - [x] ~~**Journal quote state survives an unmounted panel.**~~
   Fixed: the current quote is validated against the current journal quotes/file
   on render and cleared on destroy when its file no longer exists.
+- [x] ~~**Context notes panel can stay empty on first start.**~~ Fixed: the
+  panel now subscribes to vault/workspace/metadata events before resolving a
+  target, so a startup render that happens before the active file or metadata
+  is ready recovers when the file opens or metadata resolves. Also listens for
+  newly created context notes and invalidates the panel's renderer safely.
+- [x] ~~**Context notes stayed on the previous portal after a portal-tab
+  switch.**~~ Portal-tab switching is tree-only, so it previously refreshed only
+  the right side panel. It now also refreshes the left context-notes panel
+  after the selected space changes; switching side tabs is no longer needed.
 - [x] ~~**Bookmark URL and delete fallback issues.**~~ Bookmark clicks now permit
   only http/https/mailto/obsidian URLs and open with `noopener,noreferrer`; when
   the internal bookmark list is used as fallback, deletes use the internal API.

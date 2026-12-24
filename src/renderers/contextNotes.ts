@@ -245,6 +245,7 @@ export class ContextNotesRenderer {
     private linkObserver: MutationObserver | null = null;
     private eventRefs: EventRef[] = [];
     private workspaceEventRefs: EventRef[] = [];
+    private metadataEventRefs: EventRef[] = [];
     private destroyed = false;
     private currentNotePath: string | null = null;
     private _currentRenderToken: object | null = null;
@@ -294,6 +295,11 @@ export class ContextNotesRenderer {
 
     public async render(): Promise<void> {
         this.destroyed = false;
+        // Register listeners even when there is no target note yet. On first
+        // start the active file/selected space can arrive after this render; if
+        // we only subscribed after a successful render, the panel stayed on the
+        // "No context note" message until something rebuilt it.
+        this.registerVaultEvents();
         const token = {};
         this._currentRenderToken = token;
         this.scrollFrozen = true;
@@ -337,7 +343,6 @@ export class ContextNotesRenderer {
                 holdScrollFreeze = true;
                 this.ensureContextNoteOverlay(this.container, targetFile);
                 this.watchForInternalLinks(this.container, targetFile.path);
-                this.registerVaultEvents();
                 return;
             }
 
@@ -346,7 +351,6 @@ export class ContextNotesRenderer {
             await this.renderNote(targetFile, token);
             if (this._currentRenderToken !== token) return;
             this.watchForInternalLinks(this.container, targetFile.path);
-            this.registerVaultEvents();
             holdScrollFreeze = true;
         } catch (err) {
             if (this._currentRenderToken !== token) return;
@@ -385,6 +389,10 @@ export class ContextNotesRenderer {
             this.app.workspace.offref(ref);
         }
         this.workspaceEventRefs = [];
+        for (const ref of this.metadataEventRefs) {
+            this.app.metadataCache.offref(ref);
+        }
+        this.metadataEventRefs = [];
 
         for (const entry of this.cache.values()) {
             this.view.removeChild(entry.component);
@@ -780,7 +788,7 @@ export class ContextNotesRenderer {
     }
 
     private registerVaultEvents(): void {
-        if (this.eventRefs.length > 0 || this.workspaceEventRefs.length > 0) return;
+        if (this.eventRefs.length > 0 || this.workspaceEventRefs.length > 0 || this.metadataEventRefs.length > 0) return;
 
         const currentNotePath = () =>
             resolveContextNote(
@@ -826,11 +834,31 @@ export class ContextNotesRenderer {
             }
         });
 
+        const createRef = this.app.vault.on('create', (file) => {
+            if (!(file instanceof TFile)) return;
+            const target = resolveContextNote(
+                this.app,
+                this.plugin,
+                this.plugin.settings.selectedSpace,
+                this.view.activeGroupTag,
+            );
+            if (this.currentNotePath === file.path || (target && target.path === file.path)) {
+                this.requestRender();
+            }
+        });
+
         const fileOpenRef = this.app.workspace.on('file-open', () => {
             this.requestRender();
         });
 
-        this.eventRefs.push(modifyRef, renameRef, deleteRef);
+        // Tag-follow context notes depend on metadata; initial startup can finish
+        // rendering before the active file's tags are cached.
+        const metadataRef = this.app.metadataCache.on('resolved', () => {
+            this.requestRender();
+        });
+
+        this.eventRefs.push(modifyRef, renameRef, deleteRef, createRef);
         this.workspaceEventRefs.push(fileOpenRef);
+        this.metadataEventRefs.push(metadataRef);
     }
 }
