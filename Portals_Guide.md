@@ -2,7 +2,7 @@
 
 Welcome to **Portals** – an Obsidian plugin to enhance user file navigation. This plugin enables users to pin any folder or tag as a customisable tab, a Portal into user selected folder/ tag trees. This guide covers every feature, from obvious buttons to hidden shortcuts. The guide is updated to **Version 1.7.0**
 
-Portals requires **Obsidian 1.16.2 or later**.
+>Portals requires **Obsidian 1.16.2 or later**.
 
 ---
 ## INSTALLATION

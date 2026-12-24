@@ -62,12 +62,18 @@ Portals enhances your Obsidian file navigation by letting you pin any folder or 
 
 1. **Enable community plugins**: Go to Settings → Community plugins → Turn on community plugins
 2. **Install Portals**: Click "Browse" → Search for "Portals" → Install
+
+
+
 ### Using BRAT (Beta Reviewers Auto-update Tester)
 
 1. Install the **BRAT** plugin from the Obsidian community plugins (if you haven’t already).
 2. Open BRAT settings and click **Add Beta plugin**.
 3. Enter the repository URL: `https://github.com/samaraliwarsi/obsidian-portals`.
 4. Click **Add Plugin** – BRAT will download and enable the latest release.
+
+
+
 ### Manual installation
 
 1. Download the latest release from the [releases page](https://github.com/samaraliwarsi/obsidian-portals/releases).
