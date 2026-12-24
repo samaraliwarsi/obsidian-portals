@@ -1494,11 +1494,11 @@ export class PortalsView extends ItemView {
             });
         }, { capture: true });
 
-        // Global drag listeners
-        this.doc.addEventListener('mousemove', this.handleDragMove);
-        this.doc.addEventListener('touchmove', this.handleDragMove, { passive: false });
-        this.doc.addEventListener('mouseup', this.handleDragEnd);
-        this.doc.addEventListener('touchend', this.handleDragEnd);
+        // Global drag listeners (auto-cleaned on view close)
+        this.registerDomEvent(this.doc, 'mousemove', this.handleDragMove);
+        this.registerDomEvent(this.doc, 'touchmove', this.handleDragMove, { passive: false });
+        this.registerDomEvent(this.doc, 'mouseup', this.handleDragEnd);
+        this.registerDomEvent(this.doc, 'touchend', this.handleDragEnd);
         await Promise.resolve()
     }
 
@@ -1509,7 +1509,15 @@ export class PortalsView extends ItemView {
             this._activeOutsideClickListener = null;
         }
         this.renaming = false;
+        this.isDraggingTab = false;
+        this.isDraggingSplitter = false;
+        this.doc.body.classList.remove('portals-dragging');
         this.containerEl.removeClass('portals-renaming-active');
+
+        if (this.dragMoveRaf) {
+            this.win.cancelAnimationFrame(this.dragMoveRaf);
+            this.dragMoveRaf = null;
+        }
 
         if (this.tooltipEl) {
             this.tooltipEl.remove();
@@ -1528,12 +1536,8 @@ export class PortalsView extends ItemView {
         if (this.sortableInstances) {
             this.sortableInstances.forEach(s => s.destroy());
             this.sortableInstances = [];
+            this.tabBarSortables = [];
         }
-
-        this.doc.removeEventListener('mousemove', this.handleDragMove);
-        this.doc.removeEventListener('touchmove', this.handleDragMove);
-        this.doc.removeEventListener('mouseup', this.handleDragEnd);
-        this.doc.removeEventListener('touchend', this.handleDragEnd);
 
         this.scrollToRestore = null;
 
@@ -2199,13 +2203,16 @@ export class PortalsView extends ItemView {
                                                 }
                                             }
                                         }
-                                        const otherSpaces = this.plugin.settings.spaces.filter(s => s.stackId !== item.stack.id);
-                                        const currentOrder = this.plugin.settings.spaces.filter(s => s.stackId === item.stack.id);
-                                        if (JSON.stringify(newPortalOrder) !== JSON.stringify(currentOrder)) {
-                                            this.plugin.settings.spaces = [...otherSpaces, ...newPortalOrder];
-                                            await this.plugin.saveData(this.plugin.settings);
+                                        try {
+                                            const otherSpaces = this.plugin.settings.spaces.filter(s => s.stackId !== item.stack.id);
+                                            const currentOrder = this.plugin.settings.spaces.filter(s => s.stackId === item.stack.id);
+                                            if (JSON.stringify(newPortalOrder) !== JSON.stringify(currentOrder)) {
+                                                this.plugin.settings.spaces = [...otherSpaces, ...newPortalOrder];
+                                                await this.plugin.saveData(this.plugin.settings);
+                                            }
+                                        } finally {
+                                            this.isDraggingTab = false;
                                         }
-                                        this.isDraggingTab = false;
                                     })();
                                 });
                             }, 180);
@@ -2239,8 +2246,11 @@ export class PortalsView extends ItemView {
                 void (async () => {
                     this.win.setTimeout(() => {
                         void (async () => {
-                            await this.updateTabBarOrderFromDOM(tabBar);
-                            this.isDraggingTab = false;
+                            try {
+                                await this.updateTabBarOrderFromDOM(tabBar);
+                            } finally {
+                                this.isDraggingTab = false;
+                            }
                         })();
                     }, 180);
                 })();

@@ -769,6 +769,10 @@ export class PortalsActions {
         view.renaming = true;
         PortalsActions.setRenamingActive(view, true);
 
+        if (view._activeOutsideClickListener) {
+            view.containerEl.doc.removeEventListener('mousedown', view._activeOutsideClickListener);
+            view._activeOutsideClickListener = null;
+        }
         const outsideClickListener = (e: MouseEvent) => {
             if (!input.contains(e.target as Node)) {
                 cleanup();
@@ -844,6 +848,10 @@ export class PortalsActions {
         view.renaming = true;
         PortalsActions.setRenamingActive(view, true);
 
+        if (view._activeOutsideClickListener) {
+            view.containerEl.doc.removeEventListener('mousedown', view._activeOutsideClickListener);
+            view._activeOutsideClickListener = null;
+        }
         const outsideClickListener = (e: MouseEvent) => {
             if (!input.contains(e.target as Node)) {
                 cleanup();

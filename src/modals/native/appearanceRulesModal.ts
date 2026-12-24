@@ -106,10 +106,10 @@ export class AppearanceRulesModal extends PortalsModal {
                         await this.plugin.saveData(this.plugin.settings);
                     } catch (err) {
                         this.plugin.settings.appearanceRules = previous;
-                        this.rules = [...previous];
+                        this.rules = JSON.parse(JSON.stringify(previous)) as AppearanceRule[];
                         console.error('[Portals] failed to clear appearance rules', err);
                         new Notice('Failed to clear appearance rules.');
-                        this.renderList();
+                        if (this.isPortalsModalOpen()) this.renderList();
                         return;
                     }
 
@@ -119,7 +119,7 @@ export class AppearanceRulesModal extends PortalsModal {
                     this.plugin.refreshAltRightPanelContent();
 
                     new Notice('All appearance rules cleared.');
-                    this.renderList();
+                    if (this.isPortalsModalOpen()) this.renderList();
                 })();
         });
 
@@ -129,7 +129,9 @@ export class AppearanceRulesModal extends PortalsModal {
             .addEventListener('click', () => {
                 // Blank editor rows are not rules; don't persist placeholders.
                 const previous = this.plugin.settings.appearanceRules;
-                this.plugin.settings.appearanceRules = this.rules.filter(isAppearanceRuleComplete);
+                this.plugin.settings.appearanceRules = JSON.parse(
+                    JSON.stringify(this.rules.filter(isAppearanceRuleComplete))
+                ) as AppearanceRule[];
                 // Persist first; announce success only after it resolves.
                 void this.plugin.saveData(this.plugin.settings).then(() => {
                     this.plugin.renderBus.invalidate('tree:appearance', { reason: 'appearance rules saved' });

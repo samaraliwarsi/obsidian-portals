@@ -59,7 +59,7 @@ export default class PortalsPlugin extends Plugin {
 
         const internalPlugins = (this.app as AppWithInternalPlugins).internalPlugins as InternalPluginsWithBookmarks;
         const bookmarksPlugin = internalPlugins?.getPluginById('bookmarks');
-        if (bookmarksPlugin?.instance && typeof bookmarksPlugin.instance?.on) {
+        if (bookmarksPlugin?.instance && typeof bookmarksPlugin.instance?.on === 'function') {
             const onBookmarksChange = () => {
                 if (this.settings.activeSplitTab === 'bookmarks') {
                     this.app.workspace.getLeavesOfType(VIEW_TYPE_PORTALS).forEach(leaf => {

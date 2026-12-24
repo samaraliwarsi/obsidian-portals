@@ -264,6 +264,14 @@ export class SpacesSettingTab extends PluginSettingTab {
         return buildSettingDefinitions(this);
     }
 
+    hide(): void {
+        for (const timer of this.textSettingTimers.values()) {
+            this.containerEl.win.clearTimeout(timer);
+        }
+        this.textSettingTimers.clear();
+        super.hide();
+    }
+
     async setControlValue(key: string, value: unknown): Promise<void> {
         // Special handling: pin vault root has a side effect — it adds/remove the vault root folder from settings.spaces.
         if (key === 'pinVaultRoot') {
