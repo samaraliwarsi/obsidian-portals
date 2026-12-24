@@ -9,6 +9,7 @@ export class ConfirmModal extends PortalsModal {
     promise: Promise<boolean>;
     private message: string;
     private settled = false;
+    private enterHandler: ((e: KeyboardEvent) => void) | null = null;
 
     constructor(app: App, message: string, doc?: Document) {
         super(app, {
@@ -27,11 +28,25 @@ export class ConfirmModal extends PortalsModal {
         const btnDiv = container.createDiv({ cls: 'modal-button-container' });
         btnDiv.createEl('button', { text: 'Cancel' }).onclick = () => this.settle(false);
         btnDiv.createEl('button', { text: 'OK', cls: 'mod-warning' }).onclick = () => this.settle(true);
+
+        // Enter accepts the confirmation, matching the primary action. Capture on
+        // the owning window so it works even when focus is not on a button.
+        this.enterHandler = (e: KeyboardEvent) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            e.stopPropagation();
+            this.settle(true);
+        };
+        this.win.addEventListener('keydown', this.enterHandler, { capture: true });
     }
 
-    // Escape or a backdrop click also lands here: the awaiting caller must always
-    // get an answer, or `await ConfirmModal.confirm(...)` never returns.
+    // Escape, backdrop click or Enter reaches here; the awaiting caller must
+    // always get an answer, or `await ConfirmModal.confirm(...)` never returns.
     protected beforeClose(): void {
+        if (this.enterHandler) {
+            this.win.removeEventListener('keydown', this.enterHandler, { capture: true });
+            this.enterHandler = null;
+        }
         this.settle(false);
     }
 
