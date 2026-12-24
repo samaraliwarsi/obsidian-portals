@@ -48,7 +48,14 @@ export class RenderBus {
     invalidate(intent: RenderIntent, options: InvalidateOptions = {}): void {
         const key = intent === 'panel' ? `panel:${options.tabId ?? ''}` : intent;
         const previous = this.queue.get(key);
-        const merged = previous ? { ...previous.options, ...options } : options;
+        const merged: InvalidateOptions = previous ? { ...previous.options, ...options } : { ...options };
+        if (previous && intent === 'tree:appearance') {
+            if (!previous.options.files || !options.files) {
+                delete merged.files;
+            } else {
+                merged.files = [...new Set([...previous.options.files, ...options.files])];
+            }
+        }
         const delay = merged.afterMs ?? DELAY_MS[intent];
         this.queue.set(key, { intent, options: merged, dueAt: Date.now() + delay });
         // Record who asked, because the render stack only shows the view.
@@ -92,7 +99,7 @@ export class RenderBus {
         // Rebuilding while the user is renaming or dragging would destroy the
         // node they are interacting with, so keep the batch and retry.
         if (this.isBusy()) {
-            this.arm();
+            this.arm(50);
             return;
         }
 
@@ -113,7 +120,7 @@ export class RenderBus {
         if (this.queue.size > 0) this.arm();
     }
 
-    private arm(): void {
+    private arm(minWaitMs = 0): void {
         if (this.timer !== null) window.clearTimeout(this.timer);
         if (this.queue.size === 0) {
             this.timer = null;
@@ -121,7 +128,7 @@ export class RenderBus {
         }
         let earliest = Number.POSITIVE_INFINITY;
         for (const entry of this.queue.values()) earliest = Math.min(earliest, entry.dueAt);
-        const wait = Math.max(0, earliest - Date.now());
+        const wait = Math.max(minWaitMs, earliest - Date.now());
         this.timer = window.setTimeout(() => {
             this.timer = null;
             this.flush();

@@ -72,10 +72,10 @@ export class BookmarksRenderer {
 
         // Recursive render function
         const renderItem = (item: BookmarkItem, container: HTMLElement) => {
-            const isFolder = (item.children && Array.isArray(item.children) && item.children.length > 0) ||
-                             item.type === 'group' || item.type === 'folder';
+            const isGroup = (item.children && Array.isArray(item.children) && item.children.length > 0) ||
+                            item.type === 'group';
 
-            if (isFolder) {
+            if (isGroup) {
                 const details = container.createEl('details', { cls: 'folder-details' });
                 details.setAttr('open', 'true');
                 const summary = details.createEl('summary', { cls: 'folder-summary' });

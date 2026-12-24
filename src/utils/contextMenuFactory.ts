@@ -176,8 +176,7 @@ export class ContextMenuFactory {
             }
         }
 
-        menu.addSeparator();
-        if (view.plugin.settings.selectedSpace?.type === 'folder') {
+        if (view.plugin.settings.selectedSpace?.type === 'folder' && file.extension === 'md') {
             menu.addSeparator();
             menu.addItem(item => item
                 .setTitle('New folder with context')

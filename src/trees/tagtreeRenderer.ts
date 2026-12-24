@@ -174,7 +174,8 @@ export class TagTreeRenderer {
             }
         }
 
-        if (groupTags && groupTags.length > 0) {
+        const metadataReady = allFiles.length === 0 || allFiles.some(file => this.app.metadataCache.getFileCache(file) !== null);
+        if (metadataReady && groupTags && groupTags.length > 0) {
             const liveGroupTags = groupTags.filter(gTag => relevantFiles.some(file => {
                 const cache = this.app.metadataCache.getFileCache(file);
                 const fileTags = [

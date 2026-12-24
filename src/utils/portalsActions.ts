@@ -953,7 +953,8 @@ export class PortalsActions {
     }
 
     static async setFileAsContextNote(app: App, plugin: PortalsPlugin, view: PortalsView, file: TFile): Promise<void> {
-        const parentFolder = file.parent!;
+        if (file.extension !== 'md' || !file.parent) return;
+        const parentFolder = file.parent;
         const folderName = file.basename;
         const contextNoteName = `${folderName}.md`;
         const newFolderPath = joinVaultPath(parentFolder.path, folderName);

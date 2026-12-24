@@ -57,7 +57,7 @@ export class ColorPickerPopover {
             text: 'Click: apply, double-click: edit, right-click: reset'
         });
 
-        const palette = this.plugin.settings.userPalette ?? DEFAULT_PORTALS_PALETTE;
+        const palette = [...(this.plugin.settings.userPalette ?? DEFAULT_PORTALS_PALETTE)];
         const swatchGrid = this.popover.createDiv({ cls: 'portals-colpop-swatches' });
 
         // Create ONE hidden picker for all swatches to share
@@ -75,7 +75,10 @@ export class ColorPickerPopover {
                 
                 // Update the UI swatch immediately
                 const swatch = swatchGrid.children[index] as HTMLElement;
-                if (swatch) swatch.setCssProps({ '--swatch-bg': newColor });
+                if (swatch) {
+                    swatch.setCssProps({ '--swatch-bg': newColor });
+                    swatch.setAttribute('title', newColor);
+                }
                 
                 // Palette persistence only: nothing on screen derives from
                 // it, so a full rebuild would be wasted work.
@@ -103,7 +106,7 @@ export class ColorPickerPopover {
                     clickTimeout = null;
                     this.swatchTimers.delete(timer);
                     if (this.destroyed) return;
-                    this.onSelect(color);
+                    this.onSelect(palette[i]!);
                     this.destroy();
                 }, 200);
                 clickTimeout = timer;
@@ -120,7 +123,7 @@ export class ColorPickerPopover {
                 }
                 
                 hiddenPalettePicker.dataset.index = String(i);
-                hiddenPalettePicker.value = color;
+                hiddenPalettePicker.value = palette[i]!;
                 hiddenPalettePicker.click();
             });
 
@@ -132,6 +135,7 @@ export class ColorPickerPopover {
                 const defaultColor = DEFAULT_PORTALS_PALETTE[i] || '#000000';
                 palette[i] = defaultColor;
                 swatch.setCssProps({ '--swatch-bg': defaultColor });
+                swatch.setAttribute('title', defaultColor);
                 
                 this.plugin.settings.userPalette = [...palette];
                 this.persistPalette();

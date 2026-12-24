@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { TFile } from 'obsidian';
 import { RenderBus } from '../src/pipeline/renderBus';
 
 // The bus arms window timers; node has no window object.
@@ -11,22 +12,30 @@ import { RenderBus } from '../src/pipeline/renderBus';
 
 interface Harness {
     bus: RenderBus;
-    calls: { tree: number; all: number; scroll: number; patches: number; panels: string[]; alt: string[] };
+    calls: { tree: number; all: number; scroll: number; patches: number; patchedFiles: string[]; panels: string[]; alt: string[] };
     busy: { value: boolean };
 }
 
 function harness(): Harness {
-    const calls = { tree: 0, all: 0, scroll: 0, patches: 0, panels: [] as string[], alt: [] as string[] };
+    const calls = { tree: 0, all: 0, scroll: 0, patches: 0, patchedFiles: [] as string[], panels: [] as string[], alt: [] as string[] };
     const busy = { value: false };
     const view = {
         isBusy: () => busy.value,
         saveTreeScroll: () => { calls.scroll++; },
         render: (mode: string) => { if (mode === 'tree') calls.tree++; else calls.all++; },
         refreshFileAppearances: () => { calls.patches++; },
-        updateFileElement: () => { calls.patches++; },
+        updateFileElement: (file: TFile) => { calls.patches++; calls.patchedFiles.push(file.path); },
     };
     const plugin = {
-        app: { vault: { getAbstractFileByPath: () => undefined } },
+        app: {
+            vault: {
+                getAbstractFileByPath: (path: string) => {
+                    const file = new TFile();
+                    file.path = path;
+                    return file;
+                },
+            },
+        },
         getPortalsViews: () => [view],
         isAnyViewBusy: () => busy.value,
         rebuildAltSidePanels: () => {},
@@ -139,4 +148,22 @@ test('reason and tabId do not create extra queue entries', () => {
     bus.invalidate('panel', { tabId: 'journal', reason: 'second', afterMs: 0 });
     bus.flush();
     assert.deepEqual(calls.panels, ['journal']);
+});
+
+test('tree:appearance unions batched file lists instead of overwriting', () => {
+    const { bus, calls } = harness();
+    bus.invalidate('tree:appearance', { files: ['a.md'], afterMs: 0 });
+    bus.invalidate('tree:appearance', { files: ['b.md'], afterMs: 0 });
+    bus.invalidate('tree:appearance', { files: ['a.md', 'c.md'], afterMs: 0 });
+    bus.flush();
+    assert.deepEqual(calls.patchedFiles, ['a.md', 'b.md', 'c.md']);
+});
+
+test('tree:appearance preserves full-tree refresh when mixed with file-scoped invalidations', () => {
+    const { bus, calls } = harness();
+    bus.invalidate('tree:appearance', { afterMs: 0 });
+    bus.invalidate('tree:appearance', { files: ['a.md'], afterMs: 0 });
+    bus.flush();
+    assert.equal(calls.patches, 1);
+    assert.deepEqual(calls.patchedFiles, []);
 });
