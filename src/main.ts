@@ -580,7 +580,7 @@ export default class PortalsPlugin extends Plugin {
     }
 
     async loadSettings() {
-        const data = await this.loadData();
+        const data = (await this.loadData()) as unknown;
         this.settings = normalizeSettings(data);
 
         // Fix root-space section keys written by the old path join

@@ -14,10 +14,13 @@ const run = (script) => {
 let status = 0;
 try {
     if (run('probe:on') !== 0) status = 1;
+    else if (run('harness:on') !== 0) status = 1;
     else if (run('build') !== 0) status = 1;
     else if (run('harness:install') !== 0) status = 1;
 } finally {
-    const restored = run('probe:off');
-    if (status === 0 && restored !== 0) status = 1;
+    // Restore both shipped stubs even if a build/install step failed.
+    const probeRestored = run('probe:off');
+    const harnessRestored = run('harness:off');
+    if (status === 0 && (probeRestored !== 0 || harnessRestored !== 0)) status = 1;
 }
 process.exit(status);

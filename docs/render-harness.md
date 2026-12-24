@@ -122,7 +122,7 @@ report PASS/FAIL in a Notice
 
 ## Entry point
 
-Implemented in `src/dev/harness.ts`:
+The full implementation lives in `dev/harness.ts`; `src/dev/harness.ts` is the shipped no-op stub (like `src/pipeline/probe.ts`). `harness:prepare` copies the implementation into `src/dev/harness.ts` for the fixture build and restores the stub in its `finally` step:
 
 ```ts
 if (localStorage.getItem('portals-harness') === '1') {

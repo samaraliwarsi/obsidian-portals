@@ -17,9 +17,12 @@
     "harness:install": "node scripts/harness-install.mjs",
     "check:probe": "node scripts/check-probe-stub.mjs",
     "harness:prepare": "node scripts/harness-prepare.mjs",
-    "verify": "npm run check:probe && npm run check:release && npm run build && npm run typecheck:tests && npm test",
+    "verify": "npm run check:probe && npm run check:harness && npm run check:release && npm run build && npm run typecheck:tests && npm test",
     "check:release": "node scripts/check-release-metadata.mjs",
-    "typecheck:tests": "tsc --noEmit -skipLibCheck -p tsconfig.test.json"
+    "typecheck:tests": "tsc --noEmit -skipLibCheck -p tsconfig.test.json",
+    "harness:on": "node scripts/harness-copy.mjs on",
+    "harness:off": "node scripts/harness-copy.mjs off",
+    "check:harness": "node scripts/check-harness-stub.mjs"
   },
   "keywords": [],
   "author": "samaraliwarsi",

@@ -723,7 +723,7 @@ export class PortalsActions {
             view.renaming = false;
             PortalsActions.setRenamingActive(view, false);
             if (input.isConnected && input.parentElement) {
-                const nameSpan = createEl('span', {
+                const nameSpan = input.parentElement.createSpan({
                     cls: 'portals-item-name',
                     text: file.basename
                 });
@@ -800,7 +800,7 @@ export class PortalsActions {
             view.renaming = false;
             PortalsActions.setRenamingActive(view, false);
             if (input.isConnected && input.parentElement) {
-                const newNameSpan = createEl('span', {
+                const newNameSpan = input.parentElement.createSpan({
                     cls: 'portals-item-name',
                     text: folder.name
                 });

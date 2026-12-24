@@ -199,7 +199,7 @@ export class FilePropertyValuePopover {
             this.win.visualViewport.addEventListener('resize', this.resizeHandler);
         }
 
-        this.resizeObserver = new (this.win as Window & typeof globalThis).ResizeObserver(() => this.position());
+        this.resizeObserver = new (this.win as Window & { ResizeObserver: typeof ResizeObserver }).ResizeObserver(() => this.position());
         this.resizeObserver.observe(this.anchor);
         if (this.anchor.parentElement) this.resizeObserver.observe(this.anchor.parentElement);
     }

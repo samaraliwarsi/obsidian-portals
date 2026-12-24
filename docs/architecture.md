@@ -222,12 +222,14 @@ src/
     Proxies/urls.ts          outbound links
 
   dev/
-    harness.ts               dev-only scenario runner, localStorage-gated
+    harness.ts               shipped no-op stub for the dev render harness
   icons/                     Lucide, Phosphor and emoji providers, mappings and lists
   styles/                    CSS sources; build-css.js combines them into styles.css
 dev/
   instrument.ts              the render recorder (dev only)
   probe-stub.ts              clean stub copied back by probe:off
+  harness.ts                 full dev-only scenario runner, localStorage-gated
+  harness-stub.ts            clean stub copied back by harness:off
 ```
 
 ## Failure modes seen in practice

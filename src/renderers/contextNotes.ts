@@ -629,7 +629,7 @@ export class ContextNotesRenderer {
 
         attachToLinks(container);
 
-        this.linkObserver = new (this.container.win as Window & typeof globalThis).MutationObserver((mutations) => {
+        this.linkObserver = new (this.container.win as Window & { MutationObserver: typeof MutationObserver }).MutationObserver((mutations) => {
             for (const mut of mutations) {
                 if (mut.type === 'childList') {
                     for (const node of Array.from(mut.addedNodes)) {

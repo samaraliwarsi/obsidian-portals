@@ -162,7 +162,7 @@ export class PortalsView extends ItemView {
             return;
         }
 
-        const span = createEl('span', { cls: 'portals-tab-name', text: displayName });
+        const span = tab.createSpan({ cls: 'portals-tab-name', text: displayName });
         const icon = tab.querySelector<HTMLElement>(':scope > .portals-tab-icon');
         tab.insertBefore(span, icon);
     }
@@ -2094,7 +2094,7 @@ export class PortalsView extends ItemView {
         this.destroyTabBarSortables();
         // Tab bar
         const previousScrollLeft = replaceTarget?.scrollLeft ?? 0;
-        const tabBar = createEl('div', { cls: 'portals-tab-bar' });
+        const tabBar = parent.createDiv({ cls: 'portals-tab-bar' });
         if (replaceTarget?.parentElement === parent) parent.replaceChild(tabBar, replaceTarget);
         else parent.prepend(tabBar);
         tabBar.toggleClass('portals-compact-tabs', this.plugin.compactTabsOn());

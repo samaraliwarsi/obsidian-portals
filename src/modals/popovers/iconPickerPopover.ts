@@ -111,7 +111,7 @@ export class IconPickerPopover {
             return;
         }
 
-        const frag = this.doc.createDocumentFragment();
+        const frag = createFragment();
         for (const name of toRender) {
             const iconEl = createDiv({ cls: 'portals-icopop-item' });
             provider.renderIcon(iconEl, name);
@@ -152,7 +152,7 @@ export class IconPickerPopover {
             return;
         }
 
-        const frag = this.doc.createDocumentFragment();
+        const frag = createFragment();
         for (const fav of filtered) {
             const iconEl = createDiv({ cls: 'portals-icopop-item' });
             if (fav.library === 'emoji') {
@@ -185,7 +185,7 @@ export class IconPickerPopover {
             return;
         }
 
-        const frag = this.doc.createDocumentFragment();
+        const frag = createFragment();
         for (const entry of toRender) {
             const iconEl = createDiv({ cls: 'portals-icopop-item portals-emoji-icon', text: entry.char });
             iconEl.setAttribute('title', entry.name);
@@ -309,7 +309,7 @@ export class IconPickerPopover {
         if (this.win.visualViewport) {
             this.win.visualViewport.addEventListener('resize', this.resizeHandler);
         }
-        this.resizeObserver = new (this.win as Window & typeof globalThis).ResizeObserver(() => this.position());
+        this.resizeObserver = new (this.win as Window & { ResizeObserver: typeof ResizeObserver }).ResizeObserver(() => this.position());
         this.resizeObserver.observe(this.anchor);
         this.resizeObserver.observe(this.parent);
 

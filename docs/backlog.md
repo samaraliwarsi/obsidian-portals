@@ -211,8 +211,10 @@ they are fixed and verified.
 - [x] ~~**Harness install does not copy `styles.css`, and prepare can leave the
   recorder installed.**~~ `harness:install` copies the complete plugin
   (`main.js`, `manifest.json`, `styles.css`); `harness:prepare` is now a Node
-  wrapper that always restores the stub in `finally`; `check:probe` compares the
-  probe file exactly against `dev/probe-stub.ts`.
+  wrapper that always restores the stubs in `finally`; `check:probe` compares the
+  probe file exactly against `dev/probe-stub.ts`. The full harness now lives in
+  `dev/harness.ts`; `src/dev/harness.ts` is a shipped no-op stub, so Obsidian's
+  source scan no longer lints the dev runner.
 - [x] ~~**CSS dev workflow does not watch/update root `styles.css`.**~~
   `build-css.js --watch` rebuilds both bundles and writes root `styles.css`;
   `npm run dev` runs it alongside the esbuild watch through `scripts/dev.mjs`.

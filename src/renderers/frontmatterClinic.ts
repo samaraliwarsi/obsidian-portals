@@ -630,7 +630,7 @@ export class FrontmatterClinicRenderer {
             // Add Filter Button — not available in file-property mode: one
             // file-property filter only, and it cannot mix with frontmatter filters.
             if (!this.isFilePropertyMode()) {
-                const addFilterRow = filtersContainer.createEl('div', { cls: 'fm-clinic-add-filter-row' });
+                const addFilterRow = filtersContainer.createDiv({ cls: 'fm-clinic-add-filter-row' });
                 const addFilterBtn = addFilterRow.createEl('button', { cls: 'portals-reset-btn' });
                 this.plugin.renderPluginIcon(addFilterBtn, 'plus');
                 addFilterBtn.createSpan({ text: 'Add filter', cls: 'fm-btn-text' });

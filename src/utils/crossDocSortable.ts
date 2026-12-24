@@ -379,7 +379,7 @@ export default class CrossDocSortable {
                 if (this.session !== session || session.dragging) return;
                 session.armed = true;
                 item.classList.add('portals-sortable-grabbed');
-                item.style.opacity = '0.75';
+                item.setCssProps({ opacity: '0.75' });
             }, delay);
         }
         if (suppressMenu) {
@@ -503,7 +503,7 @@ export default class CrossDocSortable {
 
         item.classList.remove('portals-sortable-pending', 'portals-sortable-grabbed');
         item.classList.add('portals-sortable-dragging');
-        item.style.opacity = '0.5';
+        item.setCssProps({ opacity: '0.5' });
 
         try {
             this.options.onStart?.();
@@ -529,7 +529,7 @@ export default class CrossDocSortable {
 
         session.dragging = false;
         session.item.classList.remove('portals-sortable-dragging', 'portals-sortable-pending', 'portals-sortable-grabbed');
-        session.item.style.opacity = session.originalOpacity;
+        session.item.setCssProps({ opacity: session.originalOpacity });
         this.suppressClickUntil = Date.now() + 350;
 
         this.releasePointerCapture(session);
@@ -548,7 +548,7 @@ export default class CrossDocSortable {
         this.clearSessionTimer(session);
         this.stopAutoScroll(session);
         session.item.classList.remove('portals-sortable-pending', 'portals-sortable-dragging', 'portals-sortable-grabbed');
-        session.item.style.opacity = session.originalOpacity;
+        session.item.setCssProps({ opacity: session.originalOpacity });
         this.releasePointerCapture(session);
         this.unbindSessionListeners();
         if (this.session === session) this.session = null;
@@ -734,8 +734,8 @@ export default class CrossDocSortable {
     private findDraggable(target: Element): HTMLElement | null {
         const selector = this.options.draggable;
         if (!selector) return null;
-        const matched = target.closest(selector) as HTMLElement | null;
-        if (!matched || matched.parentElement !== this.el) return null;
+        const matched = target.closest(selector);
+        if (!matched || !matched.instanceOf(HTMLElement) || matched.parentElement !== this.el) return null;
         return matched;
     }
 

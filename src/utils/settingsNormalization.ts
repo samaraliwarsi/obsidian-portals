@@ -7,7 +7,8 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 function cloneValue<T>(value: T): T {
     if (Array.isArray(value)) {
-        return value.map(item => cloneValue(item)) as unknown as T;
+        const items: unknown[] = value;
+        return items.map((item: unknown): unknown => cloneValue(item)) as unknown as T;
     }
     if (isPlainObject(value)) {
         const out: Record<string, unknown> = {};
@@ -212,7 +213,7 @@ function normalizeClinicState(value: unknown, fallback: SpacesSettings['clinicSt
 export function normalizeSettings<T extends object>(raw: unknown, defaults: T): T {
     const defaultsRecord = defaults as unknown as Record<string, unknown>;
     const input = isPlainObject(raw) ? raw : {};
-    const result = cloneValue(defaultsRecord) as Record<string, unknown>;
+    const result = cloneValue(defaultsRecord);
 
     for (const key of Object.keys(defaultsRecord)) {
         if (!(key in input)) continue;

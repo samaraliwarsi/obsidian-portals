@@ -170,7 +170,7 @@ export class IconPickerModal extends Modal {
                 return;
             }
             
-            const fragment = this.contentEl.doc.createDocumentFragment();
+            const fragment = createFragment();
             for (const entry of filtered) {
                 const iconEl = createDiv({ cls: 'icon-item portals-emoji-item' });
                 const glyph = iconEl.createSpan({ cls: 'portals-emoji-glyph' });
@@ -236,7 +236,7 @@ export class IconPickerModal extends Modal {
                 }
 
                 // Render each icon
-                const fragment = this.contentEl.doc.createDocumentFragment();
+                const fragment = createFragment();
                 for (const name of toRender) {
                     const iconEl = createDiv();
                     iconEl.className = 'icon-item';
@@ -324,7 +324,7 @@ export class IconPickerModal extends Modal {
             filteredFavs = favs.filter(f => f.name.toLowerCase().includes(q));
         }
 
-        const fragment = this.contentEl.doc.createDocumentFragment();
+        const fragment = createFragment();
         for (const fav of filteredFavs) {
             const iconEl = createDiv();
             iconEl.className = 'icon-item';

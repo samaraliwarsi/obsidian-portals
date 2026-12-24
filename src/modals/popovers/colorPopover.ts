@@ -277,7 +277,7 @@ export class ColorPickerPopover {
         if (this.win.visualViewport) {
             this.win.visualViewport.addEventListener('resize', this.resizeHandler);
         }
-        this.resizeObserver = new (this.win as Window & typeof globalThis).ResizeObserver(() => this.position());
+        this.resizeObserver = new (this.win as Window & { ResizeObserver: typeof ResizeObserver }).ResizeObserver(() => this.position());
         this.resizeObserver.observe(this.anchor);
         this.resizeObserver.observe(this.parent);
     }
