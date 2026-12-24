@@ -89,19 +89,22 @@ export default class CrossDocSortable {
     private suppressClickUntil = 0;
     private readonly claimedEvents = new WeakSet<Event>();
 
-    private readonly onPointerDown = (e: PointerEvent): void => {
-        if (!this.claim(e)) return;
+    private readonly onPointerDown = (event: Event): void => {
+        const e = event as PointerEvent;
+        if (!this.claim(event)) return;
         if (e.pointerType === 'touch') return;
         if (e.button !== 0) return;
         this.handleDown(e, e.target, 'mouse', e.clientX, e.clientY, e.pointerId, null);
     };
-    private readonly onMouseDown = (e: MouseEvent): void => {
-        if (!this.claim(e)) return;
+    private readonly onMouseDown = (event: Event): void => {
+        const e = event as MouseEvent;
+        if (!this.claim(event)) return;
         if (e.button !== 0) return;
         this.handleDown(e, e.target, 'mouse', e.clientX, e.clientY, null, null);
     };
-    private readonly onTouchStart = (e: TouchEvent): void => {
-        if (!this.claim(e)) return;
+    private readonly onTouchStart = (event: Event): void => {
+        const e = event as TouchEvent;
+        if (!this.claim(event)) return;
         // A missing old identifier means its touchend/touchcancel was lost
         // (e.g. the row was replaced). Drop the stale session instead of
         // ignoring every new touch for the watchdog duration.
@@ -113,56 +116,63 @@ export default class CrossDocSortable {
         }
         const touch = e.changedTouches[0] ?? e.touches[0];
         if (!touch) return;
-        this.handleDown(e, e.target, 'touch', touch.clientX, touch.clientY, null, touch.identifier);
+        this.handleDown(event, e.target, 'touch', touch.clientX, touch.clientY, null, touch.identifier);
     };
 
-    private readonly onPointerMove = (e: PointerEvent): void => {
-        if (!this.claim(e)) return;
+    private readonly onPointerMove = (event: Event): void => {
+        const e = event as PointerEvent;
+        if (!this.claim(event)) return;
         const session = this.session;
         if (!session || session.source !== 'mouse' || session.pointerId !== e.pointerId) return;
         this.handleMove(e, e.clientX, e.clientY);
     };
-    private readonly onPointerUp = (e: PointerEvent): void => {
-        if (!this.claim(e)) return;
+    private readonly onPointerUp = (event: Event): void => {
+        const e = event as PointerEvent;
+        if (!this.claim(event)) return;
         const session = this.session;
         if (!session || session.source !== 'mouse' || session.pointerId !== e.pointerId) return;
         this.handleUp();
     };
-    private readonly onPointerCancel = (e: PointerEvent): void => {
-        if (!this.claim(e)) return;
+    private readonly onPointerCancel = (event: Event): void => {
+        const e = event as PointerEvent;
+        if (!this.claim(event)) return;
         const session = this.session;
         if (!session || session.source !== 'mouse' || session.pointerId !== e.pointerId) return;
         this.cancelActive();
     };
-    private readonly onMouseMove = (e: MouseEvent): void => {
-        if (!this.claim(e)) return;
+    private readonly onMouseMove = (event: Event): void => {
+        const e = event as MouseEvent;
+        if (!this.claim(event)) return;
         const session = this.session;
         if (!session || session.source !== 'mouse') return;
         this.handleMove(e, e.clientX, e.clientY);
     };
-    private readonly onMouseUp = (e: MouseEvent): void => {
-        if (!this.claim(e)) return;
+    private readonly onMouseUp = (event: Event): void => {
+        if (!this.claim(event)) return;
         const session = this.session;
         if (!session || session.source !== 'mouse') return;
         this.handleUp();
     };
-    private readonly onTouchMove = (e: TouchEvent): void => {
-        if (!this.claim(e)) return;
+    private readonly onTouchMove = (event: Event): void => {
+        const e = event as TouchEvent;
+        if (!this.claim(event)) return;
         const session = this.session;
         if (!session || session.source !== 'touch') return;
         const touch = this.findTouch(e.touches, session.touchId) ?? this.findTouch(e.changedTouches, session.touchId);
         if (!touch) return;
         this.handleMove(e, touch.clientX, touch.clientY);
     };
-    private readonly onTouchEnd = (e: TouchEvent): void => {
-        if (!this.claim(e)) return;
+    private readonly onTouchEnd = (event: Event): void => {
+        const e = event as TouchEvent;
+        if (!this.claim(event)) return;
         const session = this.session;
         if (!session || session.source !== 'touch') return;
         if (!this.hasTouch(e.changedTouches, session.touchId)) return;
         this.handleUp();
     };
-    private readonly onTouchCancel = (e: TouchEvent): void => {
-        if (!this.claim(e)) return;
+    private readonly onTouchCancel = (event: Event): void => {
+        const e = event as TouchEvent;
+        if (!this.claim(event)) return;
         const session = this.session;
         if (!session || session.source !== 'touch') return;
         if (!this.hasTouch(e.changedTouches, session.touchId)) return;
@@ -187,7 +197,8 @@ export default class CrossDocSortable {
         // normal context menu; abandon the pending gesture instead.
         this.cancelActive();
     };
-    private readonly onClickCapture = (e: MouseEvent): void => {
+    private readonly onClickCapture = (event: Event): void => {
+        const e = event as MouseEvent;
         if (this.session?.dragging || Date.now() < this.suppressClickUntil) {
             e.preventDefault();
             e.stopImmediatePropagation();
@@ -219,7 +230,7 @@ export default class CrossDocSortable {
         this.usesPointer = 'PointerEvent' in this.win;
         this.startOnWindow = options.windowStart === true;
         if (this.startOnWindow) {
-            const hosts: Array<Window | Document | HTMLElement> = [this.win, this.doc, this.el];
+            const hosts: EventTarget[] = [this.win, this.doc, this.el];
             for (const host of hosts) {
                 if (this.usesPointer) host.addEventListener('pointerdown', this.onPointerDown, true);
                 else host.addEventListener('mousedown', this.onMouseDown, true);
@@ -268,7 +279,7 @@ export default class CrossDocSortable {
         if (activeInstance === this) setActiveInstance(null);
 
         if (this.startOnWindow) {
-            const hosts: Array<Window | Document | HTMLElement> = [this.win, this.doc, this.el];
+            const hosts: EventTarget[] = [this.win, this.doc, this.el];
             for (const host of hosts) {
                 host.removeEventListener('pointerdown', this.onPointerDown, true);
                 host.removeEventListener('mousedown', this.onMouseDown, true);
@@ -571,7 +582,7 @@ export default class CrossDocSortable {
     }
 
     private bindSessionListeners(session: DragSession): void {
-        const hosts: Array<Window | Document | HTMLElement> = [this.win, this.doc, this.el];
+        const hosts: EventTarget[] = [this.win, this.doc, this.el];
         for (const host of hosts) {
             if (session.source === 'touch') {
                 host.addEventListener('touchmove', this.onTouchMove, { passive: false, capture: true });
@@ -589,7 +600,7 @@ export default class CrossDocSortable {
     }
 
     private unbindSessionListeners(): void {
-        const hosts: Array<Window | Document | HTMLElement> = [this.win, this.doc, this.el];
+        const hosts: EventTarget[] = [this.win, this.doc, this.el];
         for (const host of hosts) {
             host.removeEventListener('touchmove', this.onTouchMove, true);
             host.removeEventListener('touchend', this.onTouchEnd, true);
