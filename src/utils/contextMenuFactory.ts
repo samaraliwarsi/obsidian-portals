@@ -167,10 +167,15 @@ export class ContextMenuFactory {
                     .setIcon('bell-off')
                     .onClick(() => {
                         void (async () => {
-                            await view.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
-                                delete fm[prop];
-                            });
-                            new Notice('Reminder removed');
+                            try {
+                                await view.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+                                    delete fm[prop];
+                                });
+                                new Notice('Reminder removed');
+                            } catch (err) {
+                                console.error('[Portals] failed to remove reminder', err);
+                                new Notice('Failed to remove reminder.');
+                            }
                         })();
                     }));
             }
@@ -560,8 +565,6 @@ export class ContextMenuFactory {
         }
 
         // After existing menu items, before context‑note actions
-        menu.addSeparator();
-        
         menu.addSeparator();
         menu.addItem(item => item
             .setTitle('Reorder groups/subtags')

@@ -134,6 +134,7 @@ export class IconPickerModal extends Modal {
             favs?.splice(existingIndex, 1);
         }
         void this.plugin.saveData(this.plugin.settings).then(() => {
+            if (!this.contentEl.isConnected) return;
             this.renderIcons();
         }).catch(err => {
             console.error(err);

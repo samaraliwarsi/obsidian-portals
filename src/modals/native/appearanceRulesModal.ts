@@ -74,7 +74,7 @@ export class AppearanceRulesModal extends PortalsModal {
         const addBtn = contentEl.createEl('button', { text: '+ New Rule', cls: 'portals-reset-btn portals-ar-add-btn' });
         addBtn.addEventListener('click', () => {
             this.rules.push({
-                id: `rule-${Date.now()}`,
+                id: `rule-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
                 property: '',
                 value: '',
                 icon: 'lucide:file',

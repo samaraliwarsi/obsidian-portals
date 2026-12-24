@@ -19,7 +19,6 @@ export class JournalRenderer {
     private journalFolder: TFolder | null = null;
     private notes: TFile[] = [];
     private quotesCache = new Map<string, { text: string; date: Date; file: TFile }[]>();
-    private currentQuoteFile: TFile | null = null;
     private currentMode: 'random' | 'marked' | 'onThisDay' = 'random';
     private progressBar: HTMLElement | null = null;
     private progressInterval: number | null = null;
@@ -224,16 +223,20 @@ export class JournalRenderer {
             card.remove();
         }
 
-        if (this.currentQuoteFile?.path === path || journalState.currentQuote?.file.path === path) {
-            this.currentQuoteFile = null;
+        if (journalState.currentQuote?.file.path === path) {
+            this.stopRotation();
             journalState.currentQuote = null;
             journalState.startTime = 0;
 
-            const quoteDisplay = this.container.querySelector('.journal-quote-display');
+            const quoteDisplay = this.container.querySelector<HTMLElement>('.journal-quote-display');
 
             if (quoteDisplay) {
+                quoteDisplay.onclick = null;
                 quoteDisplay.empty();
                 quoteDisplay.setText('Quote removed (file deleted).');
+            }
+            if (this.progressBar) {
+                this.progressBar.setCssProps({ '--journal-progress': '0%' });
             }
         }
     }
@@ -574,6 +577,11 @@ export class JournalRenderer {
 
             const quote = getNextQuote();
             if (!quote) {
+                this.stopRotation();
+                quoteDisplay.onclick = null;
+                if (this.progressBar) {
+                    this.progressBar.setCssProps({ '--journal-progress': '0%' });
+                }
                 if (this.currentMode === 'onThisDay' && this.allQuotes.length > 0) {
                     quoteDisplay.setText('No quotes from this day in previous months of this year, or from this date & month in the last 10 years.');
                     quoteDisplay.addClass('journal-quote-text');

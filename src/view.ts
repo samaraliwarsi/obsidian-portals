@@ -1281,8 +1281,11 @@ export class PortalsView extends ItemView {
         if (keys.length === 0) return;
 
         for (const key of keys) {
-            await this.hideItem(key, true);
+            this.plugin.settings.hiddenItems[key] = true;
         }
+        await this.plugin.saveSettings('tree:structure', { reason: 'hidden items changed' });
+        this.plugin.refreshSidePortal('hidden');
+        this.plugin.refreshAltRightPanelContent('hidden');
         this.clearSelection();
         new Notice(`Hidden ${keys.length} item(s)`);
     }
@@ -1941,7 +1944,6 @@ export class PortalsView extends ItemView {
             // Collapse icon
             const collapseIcon = secondaryHeader.createSpan({ cls: 'portals-collapse-icon' });
             collapseIcon.textContent = this.plugin.settings.secondaryPanelCollapsed ? '▲' : '▼';
-            this.attachTooltip(collapseIcon, 'Right-click to edit', 300, 'right');
 
             if (!Platform.isMobile) {
                 collapseIcon.addEventListener('mouseenter', () => {

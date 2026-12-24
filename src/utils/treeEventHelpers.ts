@@ -206,7 +206,12 @@ export class TreeEventHelpers {
             e.stopPropagation();
             const note = getContextNote(view.app, view.plugin, target);
             if (note) {
-                await view.app.workspace.getLeaf().openFile(note);
+                try {
+                    await view.app.workspace.getLeaf().openFile(note);
+                } catch (err) {
+                    console.error('[Portals] failed to open context note', err);
+                    new Notice('Failed to open context note.');
+                }
             } else {
                 new Notice('No context note exists for this item. Shift+Click to create.');
             }

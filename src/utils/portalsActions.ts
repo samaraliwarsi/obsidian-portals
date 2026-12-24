@@ -725,7 +725,7 @@ export class PortalsActions {
             if (input.isConnected && input.parentElement) {
                 const nameSpan = input.parentElement.createSpan({
                     cls: 'portals-item-name',
-                    text: file.basename
+                    text: view.getDisplayName(file)
                 });
                 input.replaceWith(nameSpan);
             }
@@ -936,8 +936,9 @@ export class PortalsActions {
 
     // In-place update for an already-rendered file row after a same-folder rename.
     static updateFileRowOnRename(view: PortalsView, file: TFile, oldPath: string): void {
-        const oldDir = oldPath.substring(0, oldPath.lastIndexOf('/'));
-        const newDir = file.parent?.path || '';
+        const slashIndex = oldPath.lastIndexOf('/');
+        const oldDir = slashIndex === -1 ? '/' : oldPath.substring(0, slashIndex);
+        const newDir = file.parent?.path || '/';
         if (oldDir !== newDir) {
             return;
         }

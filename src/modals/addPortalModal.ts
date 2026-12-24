@@ -38,7 +38,7 @@ export class AddPortalModal extends PortalsModal {
         this.subFolders.sort((a, b) => a.name.localeCompare(b.name));
 
         // build tag list
-        const tagsObj = (app.metadataCache as unknown as { getTags(): Record<string, number> }).getTags();
+        const tagsObj = (app.metadataCache as unknown as { getTags?: () => Record<string, number> }).getTags?.() ?? {};
         this.allTags = Object.keys(tagsObj)
             .map(t => t.slice(1))
             .filter(tag => !tag.includes('/'))

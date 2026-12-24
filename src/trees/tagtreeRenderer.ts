@@ -51,18 +51,6 @@ export class TagTreeRenderer {
         return fileTags.some(t => t === tagPath || t.startsWith(tagPath + '/'));
     }
 
-    private countTagItems(tagPath: string, tagToFiles: Map<string, TFile[]>, allTags: Set<string>): { files: number; subtags: number } {
-        const files = tagToFiles.get(tagPath)?.length || 0;
-        let subtags = 0;
-        for (const t of allTags) {
-            if (t.startsWith(tagPath + '/')) {
-                const remaining = t.slice(tagPath.length + 1);
-                if (!remaining.includes('/')) subtags++;
-            }
-        }
-        return { files, subtags };
-    }
-
     private getTagTooltip(
         tagPath: string, 
         nameSpan: HTMLElement, 

@@ -276,11 +276,13 @@ export class FrontmatterPopup extends PortalsModal {
         }
         const yamlBtnRow = yamlContent.createDiv({ cls: 'fm-yaml-btn-row' });
         this.copyYamlBtn = yamlBtnRow.createEl('button', { text: 'Copy', cls: 'portals-reset-btn fm-yaml-btn' });
-        this.view.attachTooltip(this.copyYamlBtn, 'Copy from file');
         this.pasteYamlBtn = yamlBtnRow.createEl('button', { text: 'Paste', cls: 'portals-reset-btn fm-yaml-btn' });
-        this.view.attachTooltip(this.pasteYamlBtn, 'Paste to files');
         this.clearYamlBtn = yamlBtnRow.createEl('button', { text: 'Clear', cls: 'portals-reset-btn fm-yaml-btn warning' });
-        this.view.attachTooltip(this.clearYamlBtn, 'Clear all');
+        if (!Platform.isMobile) {
+            this.view.attachTooltip(this.copyYamlBtn, 'Copy from file');
+            this.view.attachTooltip(this.pasteYamlBtn, 'Paste to files');
+            this.view.attachTooltip(this.clearYamlBtn, 'Clear all');
+        }
         this.copyYamlBtn.disabled = this.files.length !== 1;
 
         // Copy action

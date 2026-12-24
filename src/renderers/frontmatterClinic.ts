@@ -1,4 +1,4 @@
-import { App, TFile, Menu, Platform, EventRef } from 'obsidian';
+import { App, TFile, Menu, Notice, Platform, EventRef } from 'obsidian';
 import PortalsPlugin from '../main';
 import { SearchPopover } from '../modals/popovers/searchPopover';
 import { showMenuAt } from '../utils/menuHelpers';
@@ -844,15 +844,20 @@ export class FrontmatterClinicRenderer {
                         const selectedRaw = selected === 'none' ? 'none' : typedValues.get(selected);
                         const newValue = selectedRaw === undefined ? selected : selectedRaw;
                         void (async () => {
-                            await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
-                                if (selected === 'none') {
-                                    delete fm[badgeProperty];
-                                } else if (propertyType === 'list' && !Array.isArray(newValue)) {
-                                    fm[badgeProperty] = mergeInlineListValue(fm[badgeProperty], newValue);
-                                } else {
-                                    fm[badgeProperty] = newValue;
-                                }
-                            });
+                            try {
+                                await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+                                    if (selected === 'none') {
+                                        delete fm[badgeProperty];
+                                    } else if (propertyType === 'list' && !Array.isArray(newValue)) {
+                                        fm[badgeProperty] = mergeInlineListValue(fm[badgeProperty], newValue);
+                                    } else {
+                                        fm[badgeProperty] = newValue;
+                                    }
+                                });
+                            } catch (err) {
+                                console.error('[Portals] failed to update frontmatter property', err);
+                                new Notice('Failed to update property.');
+                            }
                         })();
                     });
                 });

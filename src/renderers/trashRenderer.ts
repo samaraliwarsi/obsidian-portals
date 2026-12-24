@@ -123,6 +123,7 @@ export class TrashRenderer {
     }
 
     public async refresh() {
+        if (this.destroyed) return;
         if (this.refreshTimer) this.container.win.clearTimeout(this.refreshTimer);
         this.refreshTimer = this.container.win.setTimeout(() => {
             this.refreshTimer = null;
@@ -130,7 +131,7 @@ export class TrashRenderer {
         }, 150);
     }
     private async doRefresh() {
-        if (this.rendering) return;
+        if (this.destroyed || this.rendering) return;
         this.loadId++
         this.items = [];
         await this.render();
@@ -201,6 +202,7 @@ export class TrashRenderer {
                                 });
                             }
                             item.children = children;
+                            if (this.destroyed || !details.isConnected) return;
                             childrenContainer.empty();
                             this.renderTree(children, childrenContainer);
                         } catch (e) {
@@ -355,6 +357,10 @@ export class TrashRenderer {
         let count = 0;
         const trashPath = '.trash';
         try {
+            if (!(await this.app.vault.adapter.exists(trashPath))) {
+                new Notice('Trash is already empty.');
+                return;
+            }
             const removeRecursive = async (path: string) => {
                 const { files, folders } = await this.app.vault.adapter.list(path);
                 for (const file of files) {

@@ -122,7 +122,7 @@ export function isContextNote(app: App, plugin: PortalsPlugin, file: TFile, targ
         }
     } else {
         const folderPath = plugin.settings.tagNotesFolderPath;
-        const expectedParent = folderPath || '';
+        const expectedParent = folderPath || '/';
         if (file.parent?.path !== expectedParent) return false;
 
         const cache = app.metadataCache.getFileCache(file);

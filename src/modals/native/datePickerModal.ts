@@ -32,9 +32,14 @@ export class DatePickerModal extends Modal {
             cls: 'portals-fm-modal-select-status'
         });
         
+        const initialValue = existingDate instanceof Date
+            ? formatLocalDate(existingDate)
+            : (typeof existingDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(existingDate)
+                ? existingDate
+                : formatLocalDate(new Date()));
         const input = contentEl.createEl('input', { 
             type: 'date', 
-            value: (existingDate as string) || formatLocalDate(new Date()),
+            value: initialValue,
             cls: 'portals-date-input'
         });
         
